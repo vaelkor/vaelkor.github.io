@@ -23,7 +23,8 @@ const MOI = {
 //
 //  titre       : le nom du projet
 //  type        : "Jeu", "Site", "3D", "Graphisme"... (sert aux boutons de filtre)
-//  statut      : "En cours", "Terminé" ou "En ligne"
+//  statut      : "En cours", "Terminé", "En ligne"
+//                ou "Prévu" = va dans la partie « Mes prochains projets »
 //  date        : quand tu l'as fait
 //  resume      : une phrase courte, affichée sur la carte
 //  description : le texte complet, affiché quand on clique sur le projet
@@ -79,19 +80,6 @@ const PROJETS = [
   },
 
   {
-    titre: "Cadeau pour les profs",
-    type: "3D",
-    statut: "Terminé",
-    date: "Décembre 2026",
-    resume: "Un cœur « Merci pour tout » avec un sapin, modélisé en 3D pour l'impression 3D.",
-    description: "Un petit objet de bureau pour remercier les profs à Noël : un cœur avec un bonnet, l'inscription « Merci pour tout ! », un sapin et « Joyeux Noël » sur le socle. Modélisé en 3D puis préparé pour l'imprimante 3D, avec un plateau pour en imprimer 30 d'un coup.",
-    images: ["images/cadeau-profs.jpg"],
-    emoji: "🎁",
-    outils: ["OpenSCAD", "Impression 3D"],
-    liens: [],
-  },
-
-  {
     titre: "Affiche Cringe Christmas",
     type: "Graphisme",
     statut: "Terminé",
@@ -102,6 +90,80 @@ const PROJETS = [
     emoji: "🎄",
     outils: ["HTML / CSS"],
     liens: [],
+  },
+
+  // ---------------- MES PROCHAINS PROJETS (statut "Prévu") ----------------
+
+  {
+    titre: "Phantom Time Puzzle 3D dans le navigateur",
+    type: "Jeu",
+    statut: "Prévu",
+    resume: "Mon jeu jouable directement sur un lien, sans rien télécharger.",
+    emoji: "🌐",
+    outils: ["Godot 4", "Web"],
+  },
+
+  {
+    titre: "Quiz multijoueur de la classe",
+    type: "Site",
+    statut: "Prévu",
+    resume: "Un quiz en direct à la Kahoot : chacun rejoint avec un code sur son tel, classement en temps réel.",
+    emoji: "🏆",
+    outils: ["HTML / CSS / JS"],
+  },
+
+  {
+    titre: "Simulateur de note du brevet",
+    type: "Site",
+    statut: "Prévu",
+    resume: "Tu rentres tes notes, il calcule tes points sur 800 et la mention que tu peux avoir.",
+    emoji: "🧮",
+    outils: ["HTML / CSS / JS"],
+  },
+
+  {
+    titre: "Appli de vocabulaire",
+    type: "Appli",
+    statut: "Prévu",
+    resume: "Des cartes pour apprendre l'allemand et l'anglais, qui te remontrent plus souvent les mots que tu rates.",
+    emoji: "🗣️",
+    outils: ["HTML / CSS / JS"],
+  },
+
+  {
+    titre: "Agenda de devoirs",
+    type: "Appli",
+    statut: "Prévu",
+    resume: "Mes devoirs et mes contrôles au même endroit, avec un rappel la veille.",
+    emoji: "📅",
+    outils: ["HTML / CSS / JS"],
+  },
+
+  {
+    titre: "Bande-annonce de Phantom Time Puzzle",
+    type: "Vidéo",
+    statut: "Prévu",
+    resume: "Une vraie bande-annonce de mon jeu, avec les plus beaux paysages et les boss.",
+    emoji: "🎬",
+    outils: ["Montage vidéo"],
+  },
+
+  {
+    titre: "Tenon : nouveaux mondes",
+    type: "Jeu",
+    statut: "Prévu",
+    resume: "Après le Berceau, de nouveaux mondes à débloquer avec de nouvelles briques.",
+    emoji: "🗺️",
+    outils: ["Godot 4"],
+  },
+
+  {
+    titre: "Un mini-jeu pour téléphone",
+    type: "Jeu",
+    statut: "Prévu",
+    resume: "Un petit jeu d'arcade rapide, pour jouer 2 minutes entre deux cours.",
+    emoji: "📱",
+    outils: ["Godot 4"],
   },
 
 ];

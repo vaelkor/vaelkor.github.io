@@ -67,6 +67,7 @@ Copie ce bloc et colle-le dans la liste `PROJETS` (entre `const PROJETS = [` et 
 À savoir :
 - **`type`** : ce que tu veux (`"Jeu"`, `"Site"`, `"3D"`, `"Graphisme"`, `"Vidéo"`…). Un nouveau type crée tout seul un nouveau bouton de filtre.
 - **`statut`** : `"En cours"` (jaune), `"Terminé"` (vert) ou `"En ligne"` (bleu qui clignote).
+- **Un projet pas encore commencé ?** Mets `statut: "Prévu",` : il va tout seul dans la partie **« Mes prochains projets »** (pas besoin d'image, juste un `emoji` et un `resume`). Quand tu le commences, change en `"En cours"` et il passe dans « Tous mes projets ».
 - **Pas d'image ?** Mets `images: [],` et c'est l'`emoji` qui s'affiche en grand.
 - **Plusieurs images ?** `images: ["images/a.jpg", "images/b.jpg"],` : on peut les faire défiler quand on clique sur le projet.
 - **Pas de lien ?** Mets `liens: [],`.

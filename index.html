@@ -80,11 +80,19 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--bo
 .statut.encours{background:rgba(251,191,36,.15);color:#fcd34d}
 .statut.termine{background:rgba(74,222,128,.14);color:#86efac}
 .statut.enligne{background:rgba(56,189,248,.15);color:#7dd3fc}
+.statut.prevu{background:rgba(192,132,252,.16);color:#e9d5ff}
 .statut.enligne::before{content:"● ";animation:clign 1.6s infinite}
 @keyframes clign{50%{opacity:.25}}
 .date{color:var(--doux)}
 .outils{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .outils span{font-size:12px;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.06);color:#d6ccf0}
+
+/* --- prochains projets --- */
+.prochain{border-radius:18px;padding:20px;border:1.5px dashed rgba(192,132,252,.45);background:rgba(76,29,149,.12);display:flex;gap:16px;align-items:flex-start;animation:apparait .45s both;transition:border-color .25s,transform .25s}
+.prochain:hover{border-color:#f0abfc;transform:translateY(-4px)}
+.prochain .em{font-size:40px;line-height:1;flex:none;width:58px;height:58px;display:grid;place-items:center;border-radius:16px;background:rgba(168,85,247,.16)}
+.prochain h3{font-size:18px;margin:6px 0 4px}
+.prochain p{color:var(--doux);font-size:14.5px}
 
 /* --- à propos --- */
 .apropos{padding:28px 30px;border-radius:22px;background:var(--carte);border:1px solid var(--bord);font-size:17px}
@@ -146,6 +154,11 @@ footer b{color:var(--texte)}
   <div class="grille" id="grille"></div>
  </section>
 
+ <section id="bloc-prochains">
+  <h2>🔮 Mes prochains projets</h2>
+  <div class="grille prochains" id="prochains"></div>
+ </section>
+
  <section>
   <h2>👋 Qui je suis</h2>
   <div class="apropos" id="apropos"></div>
@@ -169,14 +182,17 @@ function el(tag, classe, texte) {
 }
 const liste = v => Array.isArray(v) ? v : (v ? [v] : []);
 const lienSur = u => /^https:\/\//i.test(u) || /^[\w\-./]+$/.test(u);   // https://... ou un fichier du site
-const classeStatut = s => ({"en cours": "encours", "terminé": "termine", "termine": "termine", "en ligne": "enligne"})[String(s || "").toLowerCase()] || "encours";
+const classeStatut = s => ({"en cours": "encours", "terminé": "termine", "termine": "termine", "en ligne": "enligne", "prévu": "prevu", "prevu": "prevu", "bientôt": "prevu"})[String(s || "").toLowerCase()] || "encours";
 
+let FAITS = [], PREVUS = [];
 function demarrer() {
   if (typeof MOI === "undefined" || typeof PROJETS === "undefined") {
     const e = el("div", "erreur", "⚠️ Le fichier mes-infos.js a une erreur (souvent une virgule ou un guillemet oublié). Regarde la dernière ligne que tu as modifiée, ou ouvre COMMENT-MODIFIER.md.");
     document.body.prepend(e);
     return;
   }
+  FAITS = PROJETS.filter(p => classeStatut(p.statut) !== "prevu");
+  PREVUS = PROJETS.filter(p => classeStatut(p.statut) === "prevu");
   const pseudo = MOI.pseudo || "vaelkor";
   document.title = pseudo + " · mes projets";
   $("#pseudo").textContent = pseudo;
@@ -186,16 +202,17 @@ function demarrer() {
   liste(MOI.competences).forEach(c => $("#competences").append(el("span", "puce", c)));
 
   // les chiffres
-  const nb = (f) => PROJETS.filter(f).length;
-  [[PROJETS.length, PROJETS.length > 1 ? "projets" : "projet"],
+  const nb = (f) => FAITS.filter(f).length;
+  [[FAITS.length, FAITS.length > 1 ? "projets" : "projet"],
    [nb(p => p.type === "Jeu"), "jeux vidéo"],
-   [nb(p => classeStatut(p.statut) === "encours"), "en cours"]].forEach(([n, t]) => {
+   [nb(p => classeStatut(p.statut) === "encours"), "en cours"],
+   [PREVUS.length, "à venir"]].forEach(([n, t]) => {
     if (!n) return;
     const d = el("div", "chiffre"); d.append(el("b", "", n), el("span", "", t)); $("#chiffres").append(d);
   });
 
   // le projet vedette
-  const ved = PROJETS.find(p => p.vedette) || PROJETS[0];
+  const ved = FAITS.find(p => p.vedette) || FAITS[0];
   if (ved) {
     const v = el("article", "vedette");
     v.append(visuel(ved));
@@ -207,7 +224,7 @@ function demarrer() {
   }
 
   // les filtres (un bouton par type)
-  const types = ["Tout", ...new Set(PROJETS.map(p => p.type).filter(Boolean))];
+  const types = ["Tout", ...new Set(FAITS.map(p => p.type).filter(Boolean))];
   types.forEach((ty, i) => {
     const b = el("button", i ? "" : "actif", ty);
     b.onclick = () => {
@@ -217,6 +234,17 @@ function demarrer() {
     $("#filtres").append(b);
   });
   grille("Tout");
+
+  // les prochains projets
+  if (!PREVUS.length) $("#bloc-prochains").remove();
+  PREVUS.forEach((p, i) => {
+    const c = el("article", "prochain");
+    c.style.animationDelay = (i * 50) + "ms";
+    const t = el("div");
+    t.append(entete(p), el("h3", "", p.titre), el("p", "", p.resume || ""));
+    c.append(el("div", "em", p.emoji || "✨"), t);
+    $("#prochains").append(c);
+  });
 
   $("#pied").append("Site créé par ", el("b", "", pseudo), " · " + new Date().getFullYear());
 }
@@ -243,7 +271,7 @@ function outils(p) {
 
 function grille(type) {
   const g = $("#grille"); g.textContent = "";
-  PROJETS.filter(p => type === "Tout" || p.type === type).forEach((p, i) => {
+  FAITS.filter(p => type === "Tout" || p.type === type).forEach((p, i) => {
     const c = el("article", "carte");
     c.style.animationDelay = (i * 60) + "ms";
     c.append(visuel(p));
