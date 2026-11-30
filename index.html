@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08050e">
+<title>vaelkor · mes projets</title>
+<meta name="description" content="Les projets de vaelkor : jeux vidéo, sites web et créations 3D.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23c084fc'/><stop offset='1' stop-color='%23f472b6'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='%2308050e'/><text x='32' y='45' font-family='Arial' font-weight='900' font-size='40' text-anchor='middle' fill='url(%23g)'>V</text></svg>">
+<!-- ⚠️ Pas besoin de modifier ce fichier : tes infos et tes projets sont dans mes-infos.js -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--fond:#08050e;--carte:rgba(24,14,42,.72);--bord:rgba(168,85,247,.22);--texte:#ece6ff;--doux:#a99bc9;--c:#a855f7;--c2:#f472b6}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--fond);color:var(--texte);min-height:100vh;overflow-x:hidden;line-height:1.55}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:
+ radial-gradient(900px 600px at 12% -5%,rgba(168,85,247,.28),transparent 60%),
+ radial-gradient(700px 500px at 95% 15%,rgba(236,72,153,.16),transparent 60%),
+ radial-gradient(800px 600px at 50% 110%,rgba(109,40,217,.22),transparent 60%)}
+#etoiles{position:fixed;inset:0;z-index:-1;pointer-events:none}
+a{color:inherit}
+.contenu{max-width:1120px;margin:0 auto;padding:0 22px}
+
+/* --- en-tête --- */
+header{padding:90px 0 40px;text-align:center}
+.avatar{width:96px;height:96px;margin:0 auto 22px;border-radius:28px;display:grid;place-items:center;font-size:50px;font-weight:900;color:#fff;
+ background:linear-gradient(135deg,#7c3aed,#c026d3 60%,#f472b6);box-shadow:0 0 60px rgba(168,85,247,.55);animation:flotte 5s ease-in-out infinite}
+@keyframes flotte{50%{transform:translateY(-8px) rotate(-3deg)}}
+.salut{color:var(--doux);font-size:18px;letter-spacing:.04em}
+h1{font-size:clamp(52px,11vw,104px);line-height:1;font-weight:900;letter-spacing:-.03em;margin:6px 0 14px;
+ background:linear-gradient(90deg,#c084fc,#f0abfc,#f472b6,#a855f7,#c084fc);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+ animation:degrade 8s linear infinite;filter:drop-shadow(0 0 28px rgba(168,85,247,.45))}
+@keyframes degrade{to{background-position:300% 0}}
+.phrase{font-size:clamp(18px,2.6vw,23px);max-width:640px;margin:0 auto}
+.puces{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:24px}
+.puce{padding:6px 14px;border-radius:99px;border:1px solid var(--bord);background:rgba(168,85,247,.1);font-size:14px}
+.chiffres{display:flex;justify-content:center;gap:16px;margin-top:38px;flex-wrap:wrap}
+.chiffre{min-width:130px;padding:16px 20px;border-radius:18px;background:var(--carte);border:1px solid var(--bord);backdrop-filter:blur(8px)}
+.chiffre b{display:block;font-size:34px;line-height:1.1;background:linear-gradient(90deg,#c084fc,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chiffre span{color:var(--doux);font-size:14px}
+.descendre{display:inline-block;margin-top:34px;padding:13px 26px;border-radius:14px;font-weight:700;text-decoration:none;color:#12081f;
+ background:linear-gradient(90deg,#c084fc,#f472b6);box-shadow:0 8px 30px rgba(236,72,153,.35);transition:transform .2s}
+.descendre:hover{transform:translateY(-3px)}
+
+h2{font-size:30px;margin:64px 0 18px;display:flex;align-items:center;gap:12px}
+h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--bord),transparent)}
+
+/* --- projet vedette --- */
+.vedette{display:grid;grid-template-columns:1.35fr 1fr;border-radius:26px;overflow:hidden;background:var(--carte);border:1px solid var(--bord);cursor:pointer;
+ box-shadow:0 20px 70px rgba(88,28,135,.35);transition:transform .25s,box-shadow .25s}
+.vedette:hover{transform:translateY(-4px);box-shadow:0 26px 80px rgba(168,85,247,.4)}
+.vedette .visuel{min-height:330px}
+.vedette .texte{padding:30px}
+.vedette h3{font-size:30px;line-height:1.15;margin:10px 0}
+.plus{margin-top:22px;font-weight:700;color:#f0abfc}
+.vedette:hover .plus{text-decoration:underline}
+.etiq-vedette{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#12081f;background:linear-gradient(90deg,#fde68a,#f9a8d4);padding:4px 10px;border-radius:8px}
+
+/* --- filtres + grille --- */
+.filtres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.filtres button{font:inherit;font-size:15px;padding:8px 16px;border-radius:99px;border:1px solid var(--bord);background:rgba(255,255,255,.03);color:var(--texte);cursor:pointer;transition:.2s}
+.filtres button:hover{border-color:var(--c)}
+.filtres button.actif{background:linear-gradient(90deg,#a855f7,#d946ef);border-color:transparent;color:#fff;font-weight:700}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.carte{border-radius:20px;overflow:hidden;background:var(--carte);border:1px solid var(--bord);cursor:pointer;display:flex;flex-direction:column;
+ transition:transform .25s,border-color .25s,box-shadow .25s;animation:apparait .45s both}
+.carte:hover{transform:translateY(-6px);border-color:rgba(192,132,252,.6);box-shadow:0 18px 50px rgba(124,58,237,.35)}
+@keyframes apparait{from{opacity:0;transform:translateY(16px)}}
+.carte .visuel{height:190px}
+.carte .texte{padding:18px 20px 20px;flex:1;display:flex;flex-direction:column}
+.carte h3{font-size:21px;margin:8px 0 6px}
+.carte p{color:var(--doux);font-size:15px;flex:1}
+.visuel{position:relative;overflow:hidden;background:linear-gradient(135deg,#2e1065,#701a75)}
+.visuel img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.carte:hover .visuel img,.vedette:hover .visuel img{transform:scale(1.05)}
+.visuel .emoji{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5))}
+.haut{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.type{font-weight:700;color:#d8b4fe}
+.statut{padding:2px 9px;border-radius:99px;font-weight:700;font-size:12px}
+.statut.encours{background:rgba(251,191,36,.15);color:#fcd34d}
+.statut.termine{background:rgba(74,222,128,.14);color:#86efac}
+.statut.enligne{background:rgba(56,189,248,.15);color:#7dd3fc}
+.statut.enligne::before{content:"● ";animation:clign 1.6s infinite}
+@keyframes clign{50%{opacity:.25}}
+.date{color:var(--doux)}
+.outils{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.outils span{font-size:12px;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.06);color:#d6ccf0}
+
+/* --- à propos --- */
+.apropos{padding:28px 30px;border-radius:22px;background:var(--carte);border:1px solid var(--bord);font-size:17px}
+
+footer{text-align:center;color:var(--doux);font-size:14px;padding:70px 0 40px}
+footer b{color:var(--texte)}
+
+/* --- fenêtre détail --- */
+#fenetre{position:fixed;inset:0;z-index:10;background:rgba(5,2,10,.78);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto}
+#fenetre.ouverte{display:flex;animation:fondu .2s}
+@keyframes fondu{from{opacity:0}}
+.boite{position:relative;width:100%;max-width:820px;border-radius:24px;overflow:hidden;background:#140b24;border:1px solid var(--bord);box-shadow:0 30px 100px rgba(0,0,0,.6);animation:monte .25s}
+@keyframes monte{from{transform:translateY(24px);opacity:0}}
+.boite .grande{aspect-ratio:16/10;background:linear-gradient(135deg,#2e1065,#701a75);position:relative}
+.boite .grande img{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.miniatures{display:flex;gap:8px;padding:10px 24px 0}
+.miniatures img{width:84px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;opacity:.5;border:2px solid transparent;transition:.2s}
+.miniatures img.actif,.miniatures img:hover{opacity:1;border-color:var(--c)}
+.boite .texte{padding:22px 26px 28px}
+.boite h3{font-size:30px;margin:8px 0 12px;line-height:1.15}
+.boite p{font-size:16.5px}
+.liens{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.liens a{padding:11px 20px;border-radius:12px;font-weight:700;text-decoration:none;color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);transition:transform .2s}
+.liens a:hover{transform:translateY(-2px)}
+.fermer{position:absolute;top:12px;right:12px;z-index:2;width:42px;height:42px;border-radius:50%;border:0;font-size:22px;cursor:pointer;color:#fff;background:rgba(0,0,0,.55)}
+.fermer:hover{background:var(--c)}
+
+.erreur{margin:40px auto;max-width:700px;padding:20px;border-radius:14px;background:#3b0d1c;border:1px solid #f43f5e;color:#fecdd3}
+
+@media (max-width:760px){
+ header{padding-top:60px}
+ .vedette{grid-template-columns:1fr}
+ .vedette .visuel{min-height:210px}
+ .vedette .texte{padding:22px}
+ .grille{grid-template-columns:1fr}
+ .chiffre{min-width:100px;padding:12px 14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="etoiles"></canvas>
+<div class="contenu">
+ <header>
+  <div class="avatar" id="initiale">V</div>
+  <div class="salut">Salut, moi c'est</div>
+  <h1 id="pseudo"></h1>
+  <p class="phrase" id="phrase"></p>
+  <div class="puces" id="competences"></div>
+  <div class="chiffres" id="chiffres"></div>
+  <a class="descendre" href="#projets">Voir mes projets ↓</a>
+ </header>
+
+ <section id="projets">
+  <h2>⭐ Projet phare</h2>
+  <div id="vedette"></div>
+  <h2>🚀 Tous mes projets</h2>
+  <div class="filtres" id="filtres"></div>
+  <div class="grille" id="grille"></div>
+ </section>
+
+ <section>
+  <h2>👋 Qui je suis</h2>
+  <div class="apropos" id="apropos"></div>
+ </section>
+
+ <footer id="pied"></footer>
+</div>
+
+<div id="fenetre" role="dialog" aria-modal="true"><div class="boite" id="boite"></div></div>
+
+<script src="mes-infos.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+// petit outil : créer un élément avec du texte (jamais de HTML, comme ça rien ne peut casser la page)
+function el(tag, classe, texte) {
+  const e = document.createElement(tag);
+  if (classe) e.className = classe;
+  if (texte != null) e.textContent = texte;
+  return e;
+}
+const liste = v => Array.isArray(v) ? v : (v ? [v] : []);
+const lienSur = u => /^https:\/\//i.test(u) || /^[\w\-./]+$/.test(u);   // https://... ou un fichier du site
+const classeStatut = s => ({"en cours": "encours", "terminé": "termine", "termine": "termine", "en ligne": "enligne"})[String(s || "").toLowerCase()] || "encours";
+
+function demarrer() {
+  if (typeof MOI === "undefined" || typeof PROJETS === "undefined") {
+    const e = el("div", "erreur", "⚠️ Le fichier mes-infos.js a une erreur (souvent une virgule ou un guillemet oublié). Regarde la dernière ligne que tu as modifiée, ou ouvre COMMENT-MODIFIER.md.");
+    document.body.prepend(e);
+    return;
+  }
+  const pseudo = MOI.pseudo || "vaelkor";
+  document.title = pseudo + " · mes projets";
+  $("#pseudo").textContent = pseudo;
+  $("#initiale").textContent = pseudo.charAt(0).toUpperCase();
+  $("#phrase").textContent = MOI.phrase || "";
+  $("#apropos").textContent = MOI.apropos || "";
+  liste(MOI.competences).forEach(c => $("#competences").append(el("span", "puce", c)));
+
+  // les chiffres
+  const nb = (f) => PROJETS.filter(f).length;
+  [[PROJETS.length, PROJETS.length > 1 ? "projets" : "projet"],
+   [nb(p => p.type === "Jeu"), "jeux vidéo"],
+   [nb(p => classeStatut(p.statut) === "encours"), "en cours"]].forEach(([n, t]) => {
+    if (!n) return;
+    const d = el("div", "chiffre"); d.append(el("b", "", n), el("span", "", t)); $("#chiffres").append(d);
+  });
+
+  // le projet vedette
+  const ved = PROJETS.find(p => p.vedette) || PROJETS[0];
+  if (ved) {
+    const v = el("article", "vedette");
+    v.append(visuel(ved));
+    const t = el("div", "texte");
+    t.append(el("span", "etiq-vedette", "Projet phare"), entete(ved), el("h3", "", ved.titre), el("p", "", ved.resume || ""), outils(ved), el("div", "plus", "En savoir plus →"));
+    v.append(t);
+    v.onclick = () => ouvrir(ved);
+    $("#vedette").append(v);
+  }
+
+  // les filtres (un bouton par type)
+  const types = ["Tout", ...new Set(PROJETS.map(p => p.type).filter(Boolean))];
+  types.forEach((ty, i) => {
+    const b = el("button", i ? "" : "actif", ty);
+    b.onclick = () => {
+      document.querySelectorAll(".filtres button").forEach(x => x.classList.remove("actif"));
+      b.classList.add("actif"); grille(ty);
+    };
+    $("#filtres").append(b);
+  });
+  grille("Tout");
+
+  $("#pied").append("Site créé par ", el("b", "", pseudo), " · " + new Date().getFullYear());
+}
+
+function visuel(p) {
+  const d = el("div", "visuel");
+  const img = liste(p.images).filter(lienSur)[0];
+  if (img) { const i = el("img"); i.src = img; i.alt = p.titre || ""; i.loading = "lazy"; i.onerror = () => { i.remove(); d.append(el("div", "emoji", p.emoji || "✨")); }; d.append(i); }
+  else d.append(el("div", "emoji", p.emoji || "✨"));
+  return d;
+}
+function entete(p) {
+  const h = el("div", "haut");
+  if (p.type) h.append(el("span", "type", p.type));
+  if (p.statut) h.append(el("span", "statut " + classeStatut(p.statut), p.statut));
+  if (p.date) h.append(el("span", "date", p.date));
+  return h;
+}
+function outils(p) {
+  const o = el("div", "outils");
+  liste(p.outils).forEach(x => o.append(el("span", "", x)));
+  return o;
+}
+
+function grille(type) {
+  const g = $("#grille"); g.textContent = "";
+  PROJETS.filter(p => type === "Tout" || p.type === type).forEach((p, i) => {
+    const c = el("article", "carte");
+    c.style.animationDelay = (i * 60) + "ms";
+    c.append(visuel(p));
+    const t = el("div", "texte");
+    t.append(entete(p), el("h3", "", p.titre), el("p", "", p.resume || ""), outils(p));
+    c.append(t);
+    c.onclick = () => ouvrir(p);
+    g.append(c);
+  });
+}
+
+// la fenêtre avec tous les détails
+function ouvrir(p) {
+  const b = $("#boite"); b.textContent = "";
+  const x = el("button", "fermer", "✕"); x.onclick = fermer; x.setAttribute("aria-label", "Fermer");
+  b.append(x);
+  const imgs = liste(p.images).filter(lienSur);
+  const grande = el("div", "grande");
+  if (imgs.length) {
+    const i = el("img"); i.src = imgs[0]; i.alt = p.titre || ""; grande.append(i);
+    b.append(grande);
+    if (imgs.length > 1) {
+      const m = el("div", "miniatures");
+      imgs.forEach((src, k) => {
+        const t = el("img", k ? "" : "actif"); t.src = src; t.alt = "";
+        t.onclick = () => { i.src = src; m.querySelectorAll("img").forEach(z => z.classList.remove("actif")); t.classList.add("actif"); };
+        m.append(t);
+      });
+      b.append(m);
+    }
+  } else { grande.style.aspectRatio = "16/6"; grande.append(el("div", "emoji", p.emoji || "✨")); grande.querySelector(".emoji").style.cssText = "position:absolute;inset:0;display:grid;place-items:center;font-size:90px"; b.append(grande); }
+  const t = el("div", "texte");
+  t.append(entete(p), el("h3", "", p.titre), el("p", "", p.description || p.resume || ""), outils(p));
+  const l = el("div", "liens");
+  liste(p.liens).forEach(k => {
+    if (!k || !k.url || !lienSur(k.url)) return;
+    const a = el("a", "", (k.texte || "Voir") + " →"); a.href = k.url; a.target = "_blank"; a.rel = "noopener"; l.append(a);
+  });
+  t.append(l);
+  b.append(t);
+  $("#fenetre").classList.add("ouverte");
+  document.body.style.overflow = "hidden";
+}
+function fermer() { $("#fenetre").classList.remove("ouverte"); document.body.style.overflow = ""; }
+$("#fenetre").onclick = e => { if (e.target.id === "fenetre") fermer(); };
+addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
+
+// les étoiles qui scintillent au fond
+(function () {
+  const c = $("#etoiles"), x = c.getContext("2d");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let et = [];
+  function taille() {
+    c.width = innerWidth; c.height = innerHeight;
+    et = Array.from({length: Math.round(innerWidth * innerHeight / 9000)}, () => ({x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 1.4 + .2, p: Math.random() * 6, v: .5 + Math.random()}));
+  }
+  taille(); addEventListener("resize", taille);
+  (function boucle(t) {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const s of et) {
+      x.globalAlpha = .25 + .75 * Math.abs(Math.sin(s.p + t / 1000 * s.v));
+      x.fillStyle = s.r > 1.2 ? "#f0abfc" : "#e9d5ff";
+      x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill();
+    }
+    requestAnimationFrame(boucle);
+  })(0);
+})();
+
+demarrer();
+</script>
+</body>
+</html>
