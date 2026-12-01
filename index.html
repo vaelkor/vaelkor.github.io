@@ -52,6 +52,8 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--bo
 .vedette .visuel{min-height:330px}
 .vedette .texte{padding:30px}
 .vedette h3{font-size:30px;line-height:1.15;margin:10px 0}
+.visiter{display:inline-block;align-self:flex-start;margin-top:16px;padding:10px 18px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);box-shadow:0 6px 22px rgba(236,72,153,.3);transition:transform .2s}
+.visiter:hover{transform:translateY(-2px)}
 .plus{margin-top:22px;font-weight:700;color:#f0abfc}
 .vedette:hover .plus{text-decoration:underline}
 .etiq-vedette{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#12081f;background:linear-gradient(90deg,#fde68a,#f9a8d4);padding:4px 10px;border-radius:8px}
@@ -219,7 +221,7 @@ function demarrer() {
     const v = el("article", "vedette");
     v.append(visuel(ved));
     const t = el("div", "texte");
-    t.append(el("span", "etiq-vedette", "Projet phare"), entete(ved), el("h3", "", ved.titre), el("p", "", ved.resume || ""), outils(ved), el("div", "plus", "En savoir plus →"));
+    t.append(el("span", "etiq-vedette", "Projet phare"), entete(ved), el("h3", "", ved.titre), el("p", "", ved.resume || ""), outils(ved), visiter(ved), el("div", "plus", "En savoir plus →"));
     v.append(t);
     v.onclick = () => ouvrir(ved);
     $("#vedette").append(v);
@@ -271,6 +273,16 @@ function outils(p) {
   return o;
 }
 
+// le bouton « Visiter » (premier lien du projet), qui ouvre directement le projet
+function visiter(p) {
+  const k = liste(p.liens).find(k => k && k.url && lienSur(k.url));
+  if (!k) return document.createTextNode("");
+  const a = el("a", "visiter", "🚀 " + (k.texte || "Visiter le projet") + " →");
+  a.href = k.url;
+  a.onclick = e => e.stopPropagation();
+  return a;
+}
+
 function grille(type) {
   const g = $("#grille"); g.textContent = "";
   FAITS.filter(p => type === "Tout" || p.type === type).forEach((p, i) => {
@@ -278,7 +290,7 @@ function grille(type) {
     c.style.animationDelay = (i * 60) + "ms";
     c.append(visuel(p));
     const t = el("div", "texte");
-    t.append(entete(p), el("h3", "", p.titre), el("p", "", p.resume || ""), outils(p));
+    t.append(entete(p), el("h3", "", p.titre), el("p", "", p.resume || ""), outils(p), visiter(p));
     c.append(t);
     c.onclick = () => ouvrir(p);
     g.append(c);
@@ -310,7 +322,7 @@ function ouvrir(p) {
   const l = el("div", "liens");
   liste(p.liens).forEach(k => {
     if (!k || !k.url || !lienSur(k.url)) return;
-    const a = el("a", "", (k.texte || "Voir") + " →"); a.href = k.url; a.target = "_blank"; a.rel = "noopener"; l.append(a);
+    const a = el("a", "", (k.texte || "Voir") + " →"); a.href = k.url; if (/^https:/i.test(k.url)) { a.target = "_blank"; a.rel = "noopener"; } l.append(a);
   });
   t.append(l);
   b.append(t);

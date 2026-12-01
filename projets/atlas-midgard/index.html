@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atlas de Midgard</title>
+<meta name="description" content="Atlas de Midgard : la carte interactive du monde ouvert de Phantom Time Puzzle 3D, un jeu d'aventure viking. Villages, donjons, sanctuaires, grottes, boss… (en construction).">
+<meta name="theme-color" content="#08050e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%2308050e'/><circle cx='32' cy='32' r='20' fill='none' stroke='%23e8cf94' stroke-width='3'/><path d='M32 8l5 24-5 24-5-24z' fill='%23f472b6'/><path d='M8 32l24-5 24 5-24 5z' fill='%23a855f7'/></svg>">
+<style>
+:root{
+  --fond:#08050e;--verre:rgba(20,12,36,.86);--verre2:rgba(30,18,52,.92);--bord:rgba(168,85,247,.28);
+  --texte:#ece6ff;--doux:#a99bc9;--c:#a855f7;--c2:#f472b6;
+  --or:#e8cf94;--or2:#c9a35a;--parch:#ead9ae;--parch2:#cdb07a;--encre:#3a2714;
+  --serif:"Palatino Linotype","Book Antiqua",Palatino,"URW Palladio L",Georgia,serif;
+  --runes:"Segoe UI Historic","Noto Sans Runic","Segoe UI Symbol",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--fond)}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--texte);line-height:1.45;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+a{color:var(--c2)}
+
+/* ------------------------------------------------ la scene */
+#scene{position:fixed;inset:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:
+    radial-gradient(1200px 700px at 70% 10%,rgba(168,85,247,.16),transparent 60%),
+    radial-gradient(900px 600px at 10% 90%,rgba(244,114,182,.10),transparent 60%),
+    repeating-linear-gradient(0deg,rgba(232,207,148,.035) 0 1px,transparent 1px 64px),
+    repeating-linear-gradient(90deg,rgba(232,207,148,.035) 0 1px,transparent 1px 64px),
+    #0b0714}
+#scene.tire{cursor:grabbing}
+#monde{position:absolute;left:0;top:0;width:1020px;height:1020px;transform-origin:0 0}
+#monde img{position:absolute;inset:0;width:100%;height:100%;display:block;filter:sepia(.22) saturate(.92) contrast(1.03) brightness(.97);
+  -webkit-user-drag:none;pointer-events:none}
+#monde .papier{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.38;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .40  0 0 0 0 .20  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");background-size:110px 110px}
+#monde .vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px 18px rgba(52,30,10,.55),0 0 0 2px rgba(232,207,148,.5),0 0 0 7px rgba(20,12,36,.9),0 0 0 8px rgba(168,85,247,.55),0 30px 80px rgba(0,0,0,.6)}
+
+/* ------------------------------------------------ marqueurs */
+#calque{position:absolute;inset:0;pointer-events:none}
+.mq{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:none;cursor:pointer;padding:0;
+  --t:26px;width:var(--t);height:var(--t);margin:calc(var(--t) / -2) 0 0 calc(var(--t) / -2)}
+.mq .pas{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#2b1a46,#120a20 70%);border:2px solid var(--cc);
+  box-shadow:0 0 0 1px rgba(0,0,0,.65),0 2px 6px rgba(0,0,0,.55),0 0 10px color-mix(in srgb,var(--cc) 45%,transparent);
+  font-size:calc(var(--t) * .55);line-height:1;transition:transform .15s,box-shadow .15s}
+.mq .pas.glyphe{font-family:var(--runes);font-weight:700;color:var(--cc);font-size:calc(var(--t) * .58)}
+.mq:hover .pas,.mq:focus-visible .pas{transform:scale(1.18);box-shadow:0 0 0 2px #fff,0 0 16px var(--cc)}
+.mq:focus-visible{outline:none}
+.mq .nom{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);white-space:nowrap;
+  font-family:var(--serif);font-size:12.5px;font-weight:700;color:#fff6dd;letter-spacing:.02em;
+  text-shadow:0 0 3px #000,0 0 6px #000,0 1px 2px #000;opacity:0;transition:opacity .15s;pointer-events:none}
+.mq.etiq .nom,.mq:hover .nom,.mq:focus-visible .nom,.mq.actif .nom{opacity:1}
+.mq.grand{--t:34px}.mq.moyen{--t:29px}.mq.petit{--t:22px}
+.mq.mini{--t:9px}
+.mq.mini .pas{font-size:0;background:var(--cc);border-width:1.5px;border-color:rgba(10,6,18,.9);box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.mq.mini .nom{display:none}
+.mq.mini:hover{--t:12px}
+.mq.actif{z-index:5}
+.mq.actif .pas{transform:scale(1.25);box-shadow:0 0 0 2px #fff,0 0 22px var(--cc)}
+.mq.actif::before{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid var(--cc);animation:pouls 1.6s ease-out infinite}
+@keyframes pouls{from{transform:scale(.6);opacity:1}to{transform:scale(1.6);opacity:0}}
+.region{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:none;white-space:nowrap;
+  font-family:var(--serif);font-style:italic;font-weight:700;letter-spacing:.22em;text-transform:uppercase;font-size:15px;
+  color:rgba(255,244,214,.92);text-shadow:0 0 4px rgba(30,16,4,.95),0 0 12px rgba(30,16,4,.8);transition:opacity .25s}
+
+/* ------------------------------------------------ cadre runique */
+#cadre{position:fixed;inset:0;pointer-events:none;z-index:3}
+#cadre .bord{position:absolute;inset:8px;border:2px solid rgba(232,207,148,.55);border-radius:6px;
+  box-shadow:0 0 0 4px rgba(20,12,36,.9),0 0 0 5px rgba(168,85,247,.5),inset 0 0 0 1px rgba(244,114,182,.25),inset 0 0 90px rgba(8,5,14,.85)}
+#cadre .runes{position:absolute;left:50%;transform:translateX(-50%);font-family:var(--runes);font-size:11px;letter-spacing:.55em;
+  color:rgba(232,207,148,.6);white-space:nowrap;background:#0b0714;padding:0 12px;line-height:14px}
+#cadre .runes.haut{top:2px}#cadre .runes.bas{bottom:2px}
+#cadre .coin{position:absolute;width:44px;height:44px}
+#cadre .coin.hg{left:0;top:0}#cadre .coin.hd{right:0;top:0;transform:scaleX(-1)}
+#cadre .coin.bg{left:0;bottom:0;transform:scaleY(-1)}#cadre .coin.bd{right:0;bottom:0;transform:scale(-1,-1)}
+
+/* ------------------------------------------------ cartouche */
+#cartouche{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:6;text-align:center;pointer-events:none;
+  padding:10px 46px 11px;color:var(--encre);
+  background:
+    radial-gradient(120% 140% at 50% 0%,rgba(255,250,230,.55),transparent 60%),
+    linear-gradient(180deg,var(--parch),var(--parch2));
+  border-radius:4px;
+  box-shadow:0 0 0 2px #7a5a2c,0 0 0 5px rgba(20,12,36,.95),0 0 0 6px rgba(168,85,247,.7),0 12px 30px rgba(0,0,0,.55),0 0 40px rgba(168,85,247,.25)}
+#cartouche::before,#cartouche::after{content:"";position:absolute;top:50%;width:26px;height:70%;transform:translateY(-50%);
+  background:linear-gradient(180deg,#a855f7,#f472b6);clip-path:polygon(0 0,100% 12%,100% 88%,0 100%,40% 50%)}
+#cartouche::before{left:-32px}#cartouche::after{right:-32px;transform:translateY(-50%) scaleX(-1)}
+#cartouche h1{font-family:var(--serif);font-size:27px;letter-spacing:.06em;line-height:1.1;font-weight:700;
+  text-shadow:0 1px 0 rgba(255,255,255,.45)}
+#cartouche h1 .orne{color:#7a2fb8;font-size:.7em;vertical-align:.15em;margin:0 .35em}
+#cartouche .rn{font-family:var(--runes);font-size:11px;letter-spacing:.42em;color:#6b4a22;margin-top:2px}
+#cartouche .st{font-size:12px;color:#5a4020;font-style:italic;font-family:var(--serif)}
+.bientot{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12px;letter-spacing:.02em;color:#fff;
+  background:linear-gradient(135deg,#a855f7,#f472b6);border-radius:999px;padding:4px 11px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.25),0 4px 14px rgba(244,114,182,.35);white-space:nowrap}
+#cartouche .bientot{position:absolute;right:-18px;bottom:-14px;transform:rotate(-4deg);pointer-events:auto;cursor:help}
+
+/* ------------------------------------------------ panneau (legende, recherche) */
+.panneau{position:fixed;z-index:7;background:var(--verre);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--bord);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.04)}
+#panneau{left:26px;top:26px;bottom:26px;width:310px;display:flex;flex-direction:column;overflow:hidden}
+#panneau header{padding:14px 16px 10px;border-bottom:1px solid rgba(168,85,247,.18)}
+#panneau .retour{font-size:12.5px;color:var(--doux);text-decoration:none}
+#panneau .retour:hover{color:var(--c2)}
+#panneau h2{font-family:var(--serif);color:var(--or);font-size:19px;margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#panneau h2 .bientot{font-size:10.5px;padding:3px 8px}
+#panneau .intro{font-size:12.5px;color:var(--doux);margin-top:4px}
+.onglets{display:flex;gap:4px;padding:10px 12px 0}
+.onglet{flex:1;border:1px solid rgba(168,85,247,.25);background:rgba(255,255,255,.03);border-radius:9px 9px 0 0;border-bottom:0;
+  padding:7px 4px;font-size:12.5px;cursor:pointer;color:var(--doux);position:relative}
+.onglet.on{background:rgba(168,85,247,.18);color:#fff;font-weight:700}
+.onglet[aria-disabled="true"]{opacity:.62;cursor:not-allowed}
+.onglet small{display:block;font-size:9.5px;color:var(--c2);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.corps{flex:1;overflow:auto;padding:12px 14px 14px;border-top:1px solid rgba(168,85,247,.25);scrollbar-width:thin;scrollbar-color:rgba(168,85,247,.4) transparent}
+.cherche{position:relative}
+.cherche input{width:100%;background:rgba(8,5,14,.7);border:1px solid rgba(168,85,247,.35);border-radius:10px;padding:9px 34px 9px 34px;outline:none;font-size:14px}
+.cherche input:focus{border-color:var(--c2);box-shadow:0 0 0 3px rgba(244,114,182,.18)}
+.cherche .loupe{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.7;font-size:14px;pointer-events:none}
+.cherche .effacer{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;cursor:pointer;color:var(--doux);font-size:16px;padding:4px 6px;display:none}
+.cherche.plein .effacer{display:block}
+#resultats{list-style:none;margin-top:6px}
+#resultats li button{width:100%;display:flex;align-items:center;gap:9px;text-align:left;border:0;background:none;padding:6px 8px;border-radius:8px;cursor:pointer}
+#resultats li button:hover,#resultats li button.sel{background:rgba(168,85,247,.2)}
+#resultats .ic{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--cc);font-size:12px;background:#140c24;font-family:var(--runes)}
+#resultats .t{font-size:13.5px;line-height:1.2}
+#resultats .t small{display:block;color:var(--doux);font-size:11.5px}
+#resultats .vide{color:var(--doux);font-size:13px;padding:6px 8px}
+.titre-sec{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 6px;font-family:var(--serif);color:var(--or);font-size:14.5px;letter-spacing:.04em}
+.titre-sec button{border:0;background:none;color:var(--doux);font-size:11.5px;cursor:pointer;text-decoration:underline;font-family:inherit}
+.titre-sec button:hover{color:var(--c2)}
+#legende{list-style:none;display:grid;gap:3px}
+#legende button{width:100%;display:flex;align-items:center;gap:10px;border:1px solid transparent;background:rgba(255,255,255,.025);border-radius:9px;padding:6px 9px;cursor:pointer;text-align:left;transition:background .15s,opacity .15s}
+#legende button:hover{background:rgba(168,85,247,.14);border-color:rgba(168,85,247,.25)}
+#legende .ic{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;border:2px solid var(--cc);background:#140c24;font-size:13px;font-family:var(--runes);color:var(--cc);font-weight:700}
+#legende .nm{flex:1;font-size:13.5px}
+#legende .nb{font-size:11.5px;color:var(--doux);font-variant-numeric:tabular-nums;background:rgba(255,255,255,.05);border-radius:999px;padding:1px 8px}
+#legende .ok{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--cc);display:grid;place-items:center;font-size:11px;color:#0b0714;background:var(--cc)}
+#legende button[aria-pressed="false"]{opacity:.45}
+#legende button[aria-pressed="false"] .ok{background:transparent;color:transparent}
+.feuille{margin-top:14px;padding:11px 12px;border-radius:11px;background:linear-gradient(135deg,rgba(168,85,247,.12),rgba(244,114,182,.08));border:1px dashed rgba(244,114,182,.4)}
+.feuille h3{font-family:var(--serif);font-size:14px;color:var(--or);margin-bottom:5px}
+.feuille ul{list-style:none;font-size:12.5px;color:var(--doux);display:grid;gap:3px}
+.feuille li::before{content:"ᛜ ";font-family:var(--runes);color:var(--c2)}
+.feuille .fait::before{content:"✓ ";color:#8fe08a;font-family:inherit}
+.note{font-size:11.5px;color:var(--doux);margin-top:10px}
+.vue-bientot{display:none;text-align:center;padding:22px 8px;color:var(--doux);font-size:13.5px}
+.vue-bientot .gros{font-size:40px;margin-bottom:8px}
+.vue-bientot h3{font-family:var(--serif);color:var(--or);margin-bottom:6px}
+
+/* ------------------------------------------------ fiche */
+#fiche{right:26px;top:110px;width:340px;max-height:calc(100% - 140px);overflow:auto;display:none;padding:0}
+#fiche.ouvert{display:block;animation:entre .22s ease-out}
+@keyframes entre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#fiche .tete{position:relative;padding:16px 46px 12px 16px;display:flex;gap:12px;align-items:center;
+  background:linear-gradient(180deg,rgba(234,217,174,.16),rgba(234,217,174,.03));border-bottom:1px solid rgba(232,207,148,.25);border-radius:14px 14px 0 0}
+#fiche .gemme{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:26px;border:2.5px solid var(--cc);
+  background:radial-gradient(circle at 35% 30%,#2b1a46,#120a20 70%);box-shadow:0 0 18px color-mix(in srgb,var(--cc) 50%,transparent);font-family:var(--runes);color:var(--cc);font-weight:700}
+#fiche h3{font-family:var(--serif);font-size:19px;line-height:1.2;color:#fff7e0}
+#fiche .cat{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--cc);
+  border:1px solid color-mix(in srgb,var(--cc) 55%,transparent);border-radius:999px;padding:1px 8px}
+#fiche .fermer{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.25);cursor:pointer;font-size:15px}
+#fiche .fermer:hover{background:rgba(244,114,182,.25)}
+#fiche .contenu{padding:12px 16px 16px}
+#fiche .sous{font-size:13px;color:var(--or);font-family:var(--serif);font-style:italic;margin-bottom:8px}
+#fiche .desc{font-size:14px;color:#e4dcf7}
+#fiche .extra{margin-top:10px;font-size:13px;color:#fff;background:rgba(168,85,247,.12);border-left:3px solid var(--c);padding:7px 10px;border-radius:0 8px 8px 0}
+#fiche .coords{margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--doux);font-variant-numeric:tabular-nums}
+#fiche .coords span{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:2px 8px}
+#fiche .actions{margin-top:14px;display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid rgba(168,85,247,.45);background:rgba(168,85,247,.16);border-radius:9px;padding:6px 11px;font-size:12.5px;cursor:pointer;font-weight:600}
+.btn:hover{background:rgba(168,85,247,.32)}
+.btn[disabled]{opacity:.55;cursor:not-allowed;border-style:dashed;background:transparent}
+.btn[disabled] em{font-style:normal;color:var(--c2);font-size:10.5px;font-weight:800;text-transform:uppercase;margin-left:4px}
+
+/* ------------------------------------------------ outils de la carte */
+#zoom{position:fixed;right:26px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:6px}
+#fiche.ouvert~#zoom{right:384px}
+#zoom button{width:40px;height:40px;border-radius:11px;border:1px solid var(--bord);background:var(--verre);backdrop-filter:blur(8px);cursor:pointer;font-size:20px;font-weight:700;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#zoom button:hover{background:rgba(168,85,247,.3);border-color:var(--c2)}
+#zoom .niv{font-size:11px;text-align:center;color:var(--doux);font-variant-numeric:tabular-nums}
+#rose{position:fixed;right:30px;bottom:34px;z-index:6;width:104px;height:104px;pointer-events:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+#echelle{position:fixed;left:352px;bottom:34px;z-index:6;pointer-events:none;font-size:11.5px;color:#fff3d6;text-shadow:0 0 3px #000,0 0 6px #000}
+#echelle .barre{height:8px;border:1.5px solid #fff3d6;border-top:0;margin-bottom:3px;
+  background:linear-gradient(90deg,rgba(255,243,214,.85) 0 25%,rgba(20,12,36,.8) 25% 50%,rgba(255,243,214,.85) 50% 75%,rgba(20,12,36,.8) 75%);box-shadow:0 0 4px #000}
+#echelle .pos{margin-top:4px;color:var(--doux);font-variant-numeric:tabular-nums}
+#credit{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;font-size:11.5px;color:rgba(232,207,148,.8);
+  background:rgba(11,7,20,.85);padding:2px 12px;border-radius:999px;white-space:nowrap}
+#credit a{color:var(--c2);text-decoration:none;font-weight:700}
+#credit a:hover{text-decoration:underline}
+#bascule{display:none}
+#toast{position:fixed;left:50%;top:112px;transform:translate(-50%,-10px);z-index:20;background:var(--verre2);border:1px solid rgba(244,114,182,.5);
+  padding:9px 16px;border-radius:11px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:min(92vw,420px);text-align:center}
+#toast.vu{opacity:1;transform:translate(-50%,0)}
+#chargement{position:fixed;inset:0;display:grid;place-items:center;z-index:30;background:#0b0714;font-family:var(--serif);color:var(--or);transition:opacity .4s}
+#chargement.fini{opacity:0;pointer-events:none}
+#chargement .r{font-family:var(--runes);letter-spacing:.5em;animation:clign 1.2s ease-in-out infinite;margin-top:8px;text-align:center}
+@keyframes clign{50%{opacity:.35}}
+
+/* ------------------------------------------------ petits ecrans */
+@media (max-width:820px){
+  #panneau{left:10px;right:10px;top:auto;bottom:10px;width:auto;max-height:62vh;transform:translateY(calc(100% + 20px));transition:transform .28s ease}
+  #panneau.ouvert{transform:none}
+  #bascule{display:flex;position:fixed;left:16px;bottom:22px;z-index:8;align-items:center;gap:6px;border:1px solid var(--bord);background:var(--verre);backdrop-filter:blur(8px);
+    border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  #panneau.ouvert~#bascule{display:none}
+  #fiche{left:10px;right:10px;top:auto;bottom:10px;width:auto;max-height:58vh;z-index:9}
+  #fiche.ouvert~#zoom{right:18px}
+  #zoom{right:18px;top:auto;bottom:150px;transform:none}
+  #zoom .niv{display:none}
+  #rose{right:16px;bottom:62px;width:74px;height:74px}
+  #echelle{left:auto;right:100px;bottom:70px}
+  #echelle .pos{display:none}
+  #cartouche{top:16px;padding:7px 26px 8px;max-width:calc(100vw - 90px)}
+  #cartouche h1{font-size:19px}
+  #cartouche h1 .orne{display:none}
+  #cartouche .st{display:none}
+  #cartouche::before,#cartouche::after{width:16px;height:60%}
+  #cartouche::before{left:-20px}#cartouche::after{right:-20px}
+  #cartouche .bientot{right:-30px;bottom:-16px;font-size:10.5px;padding:3px 8px}
+  #credit{bottom:auto;top:auto;left:auto;right:12px;transform:none;bottom:14px;font-size:10.5px;display:none}
+  #cadre .runes{font-size:9px;letter-spacing:.35em}
+  .mq.grand{--t:27px}.mq.moyen{--t:23px}.mq.petit{--t:19px}.mq.mini{--t:7px}
+  .mq .nom{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="chargement"><div><div style="font-size:22px">Atlas de Midgard</div><div class="r">ᚨᛏᛚᚨᛋ</div></div></div>
+
+<div id="scene" aria-label="Carte du monde de Midgard (glisser pour déplacer, molette ou pincer pour zoomer)">
+  <div id="monde">
+    <img id="fond" src="carte.webp" alt="Carte du monde ouvert de Phantom Time Puzzle 3D" width="1020" height="1020" draggable="false">
+    <div class="papier"></div>
+    <div class="vignette"></div>
+  </div>
+  <div id="calque"></div>
+</div>
+
+<div id="cadre" aria-hidden="true">
+  <div class="bord"></div>
+  <div class="runes haut">ᚠᚢᚦᚨᚱᚲ ᚷᚹ ᚺᚾᛁᛃ ᛇᛈᛉᛊ ᛏᛒᛖᛗ ᛚᛜᛞᛟ</div>
+  <div class="runes bas">ᛗᛁᛞᚷᚨᚱᛞ · ᚤᚷᚷᛞᚱᚨᛊᛁᛚ · ᛒᛁᚠᚱᛟᛊᛏ</div>
+  <svg class="coin hg" viewBox="0 0 44 44"><path d="M6 38V12Q6 6 12 6h26" fill="none" stroke="#e8cf94" stroke-width="2"/><path d="M11 33V15q0-4 4-4h18" fill="none" stroke="#a855f7" stroke-width="1.5"/><circle cx="12" cy="12" r="3.2" fill="#f472b6"/></svg>
+  <svg class="coin hd" viewBox="0 0 44 44"><path d="M6 38V12Q6 6 12 6h26" fill="none" stroke="#e8cf94" stroke-width="2"/><path d="M11 33V15q0-4 4-4h18" fill="none" stroke="#a855f7" stroke-width="1.5"/><circle cx="12" cy="12" r="3.2" fill="#f472b6"/></svg>
+  <svg class="coin bg" viewBox="0 0 44 44"><path d="M6 38V12Q6 6 12 6h26" fill="none" stroke="#e8cf94" stroke-width="2"/><path d="M11 33V15q0-4 4-4h18" fill="none" stroke="#a855f7" stroke-width="1.5"/><circle cx="12" cy="12" r="3.2" fill="#f472b6"/></svg>
+  <svg class="coin bd" viewBox="0 0 44 44"><path d="M6 38V12Q6 6 12 6h26" fill="none" stroke="#e8cf94" stroke-width="2"/><path d="M11 33V15q0-4 4-4h18" fill="none" stroke="#a855f7" stroke-width="1.5"/><circle cx="12" cy="12" r="3.2" fill="#f472b6"/></svg>
+</div>
+
+<div id="cartouche">
+  <h1><span class="orne">◆</span>Atlas de Midgard<span class="orne">◆</span></h1>
+  <div class="rn">ᚨᛏᛚᚨᛋ ᛞᛖ ᛗᛁᛞᚷᚨᚱᛞ</div>
+  <div class="st">le monde ouvert de Phantom Time Puzzle 3D</div>
+  <span class="bientot" title="Première version : l'atlas est encore en construction">🚧 Bientôt fini</span>
+</div>
+
+<aside id="panneau" class="panneau" aria-label="Légende et recherche">
+  <header>
+    <a class="retour" href="../../">← Retour au portfolio</a>
+    <h2>Atlas de Midgard <span class="bientot">🚧 Bientôt fini</span></h2>
+    <p class="intro">Les Neuf Mondes de mon jeu viking, vus d'en haut. Clique sur un symbole pour découvrir le lieu.</p>
+  </header>
+  <div class="onglets" role="tablist">
+    <button class="onglet on" role="tab" aria-selected="true" data-onglet="carte">🗺️ Carte</button>
+    <button class="onglet" role="tab" aria-selected="false" aria-disabled="true" data-onglet="itineraires">🧭 Itinéraires<small>bientôt</small></button>
+    <button class="onglet" role="tab" aria-selected="false" aria-disabled="true" data-onglet="bestiaire">🐺 Bestiaire<small>bientôt</small></button>
+  </div>
+  <div class="corps">
+    <div id="vue-carte">
+      <div class="cherche" id="cherche">
+        <span class="loupe">🔍</span>
+        <input id="q" type="search" placeholder="Chercher un lieu… (ex. Hellisborg)" autocomplete="off" spellcheck="false" aria-label="Chercher un lieu">
+        <button class="effacer" id="effacer" aria-label="Effacer">✕</button>
+      </div>
+      <ul id="resultats"></ul>
+      <div class="titre-sec"><span>Légende</span><span><button id="tout">tout</button> · <button id="rien">rien</button></span></div>
+      <ul id="legende"></ul>
+      <div class="feuille">
+        <h3>🚧 Feuille de route de l'atlas</h3>
+        <ul>
+          <li class="fait">Carte du monde, zoom et déplacement</li>
+          <li class="fait">Lieux tirés des données du jeu</li>
+          <li>Itinéraires le long des routes</li>
+          <li>Bestiaire : où vivent les animaux</li>
+          <li>Brouillard « déjà visité » comme dans le jeu</li>
+          <li>Captures d'écran des lieux</li>
+        </ul>
+      </div>
+      <p class="note">Les positions viennent directement des fichiers du jeu. Coordonnées en unités du jeu (x vers l'est, z vers le sud).</p>
+    </div>
+    <div class="vue-bientot" id="vue-itineraires"><div class="gros">🧭</div><h3>Itinéraires — bientôt</h3><p>Choisir un départ et une arrivée, et l'atlas tracera le chemin le long des routes, avec les pierres du Bifrost pour aller plus vite.</p></div>
+    <div class="vue-bientot" id="vue-bestiaire"><div class="gros">🐺</div><h3>Bestiaire — bientôt</h3><p>Les animaux et les créatures des Neuf Mondes, et les régions où les trouver.</p></div>
+  </div>
+</aside>
+
+<article id="fiche" class="panneau" aria-live="polite">
+  <div class="tete">
+    <div class="gemme" id="f-gemme"></div>
+    <div><h3 id="f-nom"></h3><span class="cat" id="f-cat"></span></div>
+    <button class="fermer" id="f-fermer" aria-label="Fermer la fiche">✕</button>
+  </div>
+  <div class="contenu">
+    <div class="sous" id="f-sous"></div>
+    <p class="desc" id="f-desc"></p>
+    <div class="extra" id="f-extra"></div>
+    <div class="coords" id="f-coords"></div>
+    <div class="actions">
+      <button class="btn" id="f-centrer">🎯 Centrer</button>
+      <button class="btn" id="f-lien">🔗 Copier le lien</button>
+      <button class="btn" disabled title="Bientôt : tracer le chemin depuis Skógheim">🧭 Itinéraire <em>bientôt</em></button>
+    </div>
+  </div>
+</article>
+
+<button id="bascule" aria-controls="panneau">☰ Légende &amp; recherche</button>
+
+<div id="zoom">
+  <button id="z-plus" aria-label="Zoomer" title="Zoomer (+)">+</button>
+  <button id="z-moins" aria-label="Dézoomer" title="Dézoomer (−)">−</button>
+  <button id="z-tout" aria-label="Voir toute la carte" title="Toute la carte (0)" style="font-size:17px">⌂</button>
+  <div class="niv" id="niv">×1</div>
+</div>
+
+<svg id="rose" viewBox="-60 -60 120 120" aria-hidden="true">
+  <circle r="44" fill="rgba(11,7,20,.75)" stroke="#e8cf94" stroke-width="1.5"/>
+  <circle r="38" fill="none" stroke="#a855f7" stroke-width="1" stroke-dasharray="2 3"/>
+  <g fill="#c9a35a" opacity=".85">
+    <path d="M0-30L5-5 30 0 5 5 0 30-5 5-30 0-5-5z" transform="rotate(45)" />
+  </g>
+  <path d="M0-42L7-7 0 0z" fill="#f472b6"/><path d="M0-42L-7-7 0 0z" fill="#b83280"/>
+  <path d="M0 42L7 7 0 0z" fill="#e8cf94"/><path d="M0 42L-7 7 0 0z" fill="#a88648"/>
+  <path d="M42 0L7 7 0 0z" fill="#e8cf94"/><path d="M42 0L7-7 0 0z" fill="#a88648"/>
+  <path d="M-42 0L-7 7 0 0z" fill="#e8cf94"/><path d="M-42 0L-7-7 0 0z" fill="#a88648"/>
+  <circle r="4" fill="#a855f7" stroke="#fff" stroke-width="1"/>
+  <g font-family="Palatino Linotype,Georgia,serif" font-weight="700" font-size="11" fill="#fff3d6" text-anchor="middle">
+    <text y="-47">N</text><text y="55">S</text><text x="52" y="4">E</text><text x="-52" y="4">O</text>
+  </g>
+</svg>
+
+<div id="echelle"><div class="barre" id="e-barre" style="width:100px"></div><div id="e-txt">—</div><div class="pos" id="e-pos"></div></div>
+<div id="credit">Atlas de Midgard · v0.1 · par <a href="../../">vaelkor</a></div>
+<div id="toast" role="status"></div>
+
+<script id="donnees" type="application/json">{"etendue":76000,"monde_r":36000,"regions":[{"n":"Midgard","x":-12400,"z":13200,"l":"Plaines de Midgard"},{"n":"Jötunheim","x":2300,"z":-13400,"l":"Hautes terres de Jötunheim"},{"n":"Niflheim","x":-19100,"z":-3700,"l":"Côte gelée de Niflheim"},{"n":"Muspelheim","x":25000,"z":23200,"l":"Terres brûlées de Muspelheim"},{"n":"Ásgard","x":-11500,"z":-28600,"l":"Les hauts plateaux d'Ásgard"},{"n":"Helheim","x":-4000,"z":30600,"l":"Le gouffre de Helheim"},{"n":"Désert d'Útgarðr","x":27000,"z":-9500,"l":"Le désert d'Útgarðr"},{"n":"Jungle de Járnviðr","x":-18500,"z":24000,"l":"La jungle de Járnviðr"},{"n":"Prairies de Vanaheim","x":9000,"z":-7500,"l":"Les prairies de Vanaheim"}],"poi":[{"id":"vil0","c":"villages","n":"Skógheim","x":-15000,"z":9000,"d":"Ton village. Le Grand Foyer s'est éteint cette nuit, et le givre avale les maisons une à une. Deux voisins sont déjà figés dans la glace. Astrid, la cheffe du village, t'attend près du foyer. Au nord, dix sanctuaires runiques se sont ouverts : ils mènent aux épreuves du temps.","s":"Village de Midgard · Chapitre 1","e":"🌲","x2":"Cœur du village : le Grand Foyer · héros : Astrid, cheffe du village · Jarl Ragnvald"},{"id":"vil1","c":"villages","n":"Camp de Bergelmir","x":-1500,"z":-18000,"d":"Le pays des géants. La montagne tremble : Hrímþurs a gelé sa Pierre-Cœur, et les géants deviennent méchants. Tous ne le sont pas. Bergelmir, un géant au grand cœur, a besoin de quelqu'un d'assez petit pour l'aider.","s":"Village de Jötunheim · Chapitre 2","e":"⛰️","x2":"Cœur du village : la Pierre-Cœur · héros : Bergelmir, le gentil géant · Jarl Hrungnir"},{"id":"vil2","c":"villages","n":"Brumeval","x":-18500,"z":-8500,"d":"Le monde des brumes glacées. Ici, la brume change les gens en statues de glace. Eir, la guérisseuse, cherche un remède. Et Huginn murmure : « Plus tu avances, plus il te faudra de fantômes. »","s":"Village de Niflheim · Chapitre 3","e":"❄️","x2":"Cœur du village : la Source Chaude · héros : Eir, la guérisseuse · Jarl Ingrid"},{"id":"vil3","c":"villages","n":"Nidavellir","x":13500,"z":14500,"d":"Le royaume du feu. Surt, le géant de flammes, s'est allié à Hrímþurs. Il a volé les outils de Brokkr, le nain qui a forgé le marteau de Thor : la Grande Forge s'emballe et la lave déborde.","s":"Forge de Muspelheim · Chapitre 4","e":"🔥","x2":"Cœur du village : la Grande Forge · héros : Brokkr, le nain forgeron · Jarl Eldgrim"},{"id":"vil4","c":"villages","n":"Cour d'Ásgard","x":-17500,"z":-25000,"d":"La demeure des dieux. Les halls dorés sont vides, et le métier à tisser du temps est brisé. Urd, l'aînée des Nornes, t'attend. Tout en haut, devant le trône d'Odin, Hrímþurs garde le dernier Bifröst. Seul, personne ne peut le vaincre. Mais toi, tu n'es plus jamais seul.","s":"Demeure des dieux · Chapitre 5","e":"✨","x2":"Cœur du village : le Métier des Nornes · héros : Urd, la Norne du passé · Jarl Forseti"},{"id":"vil5","c":"villages","n":"Gjallarbrú","x":0,"z":23000,"d":"Le royaume des morts. Un pont d'or au-dessus de la rivière Gjöll, des lanternes éteintes, et des âmes qui errent. Móðguðr, la gardienne du pont, ne laisse passer personne… sauf celui qui rallumera le chemin. Loki t'attend au bout, avec le dernier fil d'or.","s":"Pont de Helheim · Chapitre 6","e":"💀","x2":"Cœur du village : la Lanterne des Âmes · héros : Móðguðr, la gardienne du pont · Jarl Hervor"},{"id":"ham_breiðavík","c":"hameaux","n":"Breiðavík","x":-5500,"z":13000,"d":"Un gros bourg sur la route, avec sa grande statue de pierre.","s":"Bourg"},{"id":"ham_austrborg","c":"hameaux","n":"Austrborg","x":10500,"z":2500,"d":"Un gros bourg sur la route, avec sa grande statue de pierre.","s":"Bourg"},{"id":"ham_bergheim","c":"hameaux","n":"Bergheim","x":-22000,"z":-16000,"d":"Quelques maisons accrochées à la montagne.","s":"Hameau de montagne"},{"id":"ham_skarð","c":"hameaux","n":"Skarð","x":-9300,"z":-22000,"d":"Quelques maisons accrochées à la montagne. Une pierre du Bifrost se dresse tout près (« Col d'Ásgard »).","s":"Hameau de montagne"},{"id":"ham_eyjaþorp","c":"hameaux","n":"Eyjaþorp","x":-31500,"z":1500,"d":"Un village de pêcheurs au bord de la mer de l'Ouest. Une pierre du Bifrost se dresse tout près (« Île d'Eyjaþorp »).","s":"Village de pêcheurs"},{"id":"ham_ísvík","c":"hameaux","n":"Ísvík","x":-32000,"z":-11000,"d":"Un village de pêcheurs au bord de la mer de l'Ouest.","s":"Village de pêcheurs"},{"id":"ham_suðurey","c":"hameaux","n":"Suðurey","x":-33500,"z":25000,"d":"Un village de pêcheurs au bord de la mer de l'Ouest.","s":"Village de pêcheurs"},{"id":"ham_sandvík","c":"hameaux","n":"Sandvík","x":-21300,"z":1500,"d":"Un village de pêcheurs au bord de la mer de l'Ouest.","s":"Village de pêcheurs"},{"id":"ham_sólheimr","c":"hameaux","n":"Sólheimr","x":31500,"z":-500,"d":"Une oasis du désert d'Útgarðr, gardée par une statue d'or.","s":"Oasis"},{"id":"ham_halt_des_caravanes","c":"hameaux","n":"Halt des caravanes","x":23500,"z":-9000,"d":"Un petit hameau sur les routes du monde ouvert.","s":"Hameau"},{"id":"ham_eldborg","c":"hameaux","n":"Eldborg","x":16500,"z":21300,"d":"Un fort au pied du volcan de Muspelheim.","s":"Fort"},{"id":"ham_vanagarðr","c":"hameaux","n":"Vanagarðr","x":13000,"z":-11000,"d":"Un petit hameau sur les routes du monde ouvert.","s":"Hameau"},{"id":"ham_myrkvíð","c":"hameaux","n":"Myrkvíð","x":-20500,"z":29000,"d":"Un petit hameau sur les routes du monde ouvert.","s":"Hameau"},{"id":"ham_norðrholt","c":"hameaux","n":"Norðrholt","x":15500,"z":-21000,"d":"Un petit hameau sur les routes du monde ouvert.","s":"Hameau"},{"id":"ham_grænahlíð","c":"hameaux","n":"Grænahlíð","x":-11500,"z":-1500,"d":"Un petit hameau sur les routes du monde ouvert.","s":"Hameau"},{"id":"ham_austrfjöll","c":"hameaux","n":"Austrfjöll","x":29600,"z":-30800,"d":"Un petit hameau sur les routes du monde ouvert.","s":"Hameau"},{"id":"ham_lindarbrunnr","c":"hameaux","n":"Lindarbrunnr","x":24900,"z":-1300,"d":"Une oasis du désert d'Útgarðr, gardée par une statue d'or. Une pierre du Bifrost se dresse tout près (« Oasis du désert »).","s":"Oasis"},{"id":"hellisborg","c":"hameaux","n":"Hellisborg","x":-8000,"z":-27950,"d":"« Le fort des grottes » : un village troglodyte creusé dans la falaise des Hautes terres de Jötunheim, au fond d'une vallée glaciaire. Terrasses de maisons taillées dans la roche, ponts de corde, une grande caverne avec sa forge et un petit arbre sacré sous un puits de lumière, et une cascade derrière laquelle se cache un coffre…","s":"Village troglodyte"},{"id":"donjon1","c":"donjons","n":"Donjon 1 — Skjaldbaka, la tortue-île","x":-23050,"z":13500,"d":"Une tortue grande comme une île dort dans la mer, la tête posée sur la plage ; sur sa carapace, un temple d'engrenages construit par les nains. On entre par sa gueule : ses quatre engrenages-cœurs sont grippés, il faut les réparer puis vaincre le parasite qui la ronge.","s":"Midgard · mer de l'Ouest","e":"🐢","x2":"Boss : Járnkló, le crabe-parasite · pouvoir gagné : 🛡️ Carapace de Skjaldbaka"},{"id":"donjon2","c":"donjons","n":"Donjon 2 — Hjartfrost, le géant pris dans la glace","x":-1600,"z":-26420,"d":"Un jötunn colossal agenouillé dans un glacier, au flanc d'une montagne, un bras levé vers le ciel et une lueur rouge dans la poitrine : son cœur gelé. On entre par la Faille, au pied du glacier, pour faire circuler la chaleur dans ses veines.","s":"Jötunheim","e":"🧊","x2":"Boss : Kuldgrafr, le ver qui boit le cœur · pouvoir gagné : ❄️ Pas de givre"},{"id":"donjon3","c":"donjons","n":"Donjon 3 — Glóðhvalr, la baleine-forge","x":27968,"z":30150,"d":"Une baleine colossale de fer et de pierre qui flotte dans un lac de lave retenu par un barrage nain, au flanc du volcan. On entre par sa gueule, posée sur un quai de basalte ; dedans coule la fonte, qui va là où la baleine penche.","s":"Muspelheim","e":"🐋","x2":"Boss : Le Fondeur Sans Visage, le parasite de la forge · pouvoir gagné : 🔥 Ruée de braise"},{"id":"donjon4","c":"donjons","n":"Donjon 4 — Árstíðaskr, l'Horloge-Arbre des Saisons","x":-27442,"z":-31250,"d":"Un frêne-automate géant dont le tronc renferme une horloge. Chaque salle a sa saison : l'eau gèle en hiver, le vent tombe en été, les lianes poussent au printemps…","s":"Ásgard","e":"🌳","x2":"Boss : Gaukr, le Coucou des Ères · pouvoir gagné : ⏳ Sablier des saisons"},{"id":"donjon5","c":"donjons","n":"Donjon 5 — Norðurljós, le drakkar-fantôme","x":-2345,"z":30714,"d":"Un drakkar d'ossements qui flotte au-dessus du bord du gouffre de Helheim ; on y monte par la chaîne d'ancre. À bord : un équipage d'âmes, des voiles d'aurore et un navire qui tangue.","s":"Helheim","e":"⛵","x2":"Boss : Vargskeggi, le Capitaine des Âmes · pouvoir gagné : 🌌 Voile d'aurore"},{"id":"niv0","c":"sanctuaires","n":"Sanctuaire 1 — Le Seuil de Midgard","x":-4915,"z":9048,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 1 · Midgard"},{"id":"niv1","c":"sanctuaires","n":"Sanctuaire 2 — Le Pont des Glaces","x":-17457,"z":17719,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 2 · Midgard"},{"id":"niv2","c":"sanctuaires","n":"Sanctuaire 3 — Les Tambours du Tonnerre","x":-18525,"z":1698,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 3 · Midgard"},{"id":"niv3","c":"sanctuaires","n":"Sanctuaire 4 — Le Gué des Fantômes","x":-7437,"z":2882,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 4 · Midgard"},{"id":"niv4","c":"sanctuaires","n":"Sanctuaire 5 — La Salle des Deux Runes","x":-21795,"z":3822,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 5 · Midgard"},{"id":"niv5","c":"sanctuaires","n":"Sanctuaire 6 — La Forteresse du Jarl","x":-11605,"z":16953,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 6 · Midgard"},{"id":"niv6","c":"sanctuaires","n":"Sanctuaire 7 — Le Fjord Gelé","x":-9442,"z":14973,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 7 · Midgard"},{"id":"niv7","c":"sanctuaires","n":"Sanctuaire 8 — Le Hall de Valhalla","x":-7242,"z":4773,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 8 · Midgard"},{"id":"niv8","c":"sanctuaires","n":"Sanctuaire 9 — Les Marches de Jötunheim","x":-19338,"z":14820,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 9 · Midgard"},{"id":"niv9","c":"sanctuaires","n":"Sanctuaire 10 — Les Feux Follets","x":-18393,"z":19197,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 10 · Midgard"},{"id":"niv10","c":"sanctuaires","n":"Sanctuaire 1 — Le Gué de Glace","x":-6616,"z":-12091,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 11 · Jötunheim"},{"id":"niv11","c":"sanctuaires","n":"Sanctuaire 2 — Les Crocs de Fenrir","x":6799,"z":-23479,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 12 · Jötunheim"},{"id":"niv12","c":"sanctuaires","n":"Sanctuaire 3 — Le Pont Brisé","x":-10428,"z":-14348,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 13 · Jötunheim"},{"id":"niv13","c":"sanctuaires","n":"Sanctuaire 4 — La Forge de Brokkr","x":-6532,"z":-13784,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 14 · Jötunheim"},{"id":"niv14","c":"sanctuaires","n":"Sanctuaire 5 — Les Racines d'Yggdrasil","x":-4378,"z":-10645,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 15 · Jötunheim"},{"id":"niv15","c":"sanctuaires","n":"Sanctuaire 6 — Le Fleuve des Morts","x":-1381,"z":-8942,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 16 · Jötunheim"},{"id":"niv16","c":"sanctuaires","n":"Sanctuaire 7 — La Toile des Nornes","x":-6888,"z":-21612,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 17 · Jötunheim"},{"id":"niv17","c":"sanctuaires","n":"Sanctuaire 8 — Les Halls de Hel","x":-270,"z":-11869,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 18 · Jötunheim"},{"id":"niv18","c":"sanctuaires","n":"Sanctuaire 9 — Le Crépuscule des Dieux","x":7727,"z":-19299,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 19 · Jötunheim"},{"id":"niv19","c":"sanctuaires","n":"Sanctuaire 10 — Ragnarök","x":2659,"z":-23781,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 20 · Jötunheim"},{"id":"niv20","c":"sanctuaires","n":"Sanctuaire 1 — Le Seuil de Niflheim","x":-9825,"z":-8432,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 21 · Niflheim"},{"id":"niv21","c":"sanctuaires","n":"Sanctuaire 2 — Les Geysers d'Hvergelmir","x":-12997,"z":-1741,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 22 · Niflheim"},{"id":"niv22","c":"sanctuaires","n":"Sanctuaire 3 — La Lame du Pendule","x":-10968,"z":-8115,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 23 · Niflheim"},{"id":"niv23","c":"sanctuaires","n":"Sanctuaire 4 — Le Gouffre de Ginnungagap","x":-11147,"z":-9578,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 24 · Niflheim"},{"id":"niv24","c":"sanctuaires","n":"Sanctuaire 5 — Les Marches de Bilskirnir","x":-13440,"z":-3535,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 25 · Niflheim"},{"id":"niv25","c":"sanctuaires","n":"Sanctuaire 6 — Le Souffle de Hræsvelgr","x":-19903,"z":-14386,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 26 · Niflheim"},{"id":"niv26","c":"sanctuaires","n":"Sanctuaire 7 — La Fosse des Draugar","x":-22843,"z":-4436,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 27 · Niflheim"},{"id":"niv27","c":"sanctuaires","n":"Sanctuaire 8 — Les Ponts de Bifröst","x":-19411,"z":-15721,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 28 · Niflheim"},{"id":"niv28","c":"sanctuaires","n":"Sanctuaire 9 — Le Glacier de Thrymheim","x":-11795,"z":-13181,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 29 · Niflheim"},{"id":"niv29","c":"sanctuaires","n":"Sanctuaire 10 — La Forge de Völund","x":-25502,"z":-5201,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 30 · Niflheim"},{"id":"niv30","c":"sanctuaires","n":"Sanctuaire 1 — Les Crocs de Jörmungand","x":23170,"z":14590,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 31 · Muspelheim"},{"id":"niv31","c":"sanctuaires","n":"Sanctuaire 2 — La Vapeur d'Élivágar","x":7585,"z":11940,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 32 · Muspelheim"},{"id":"niv32","c":"sanctuaires","n":"Sanctuaire 3 — Le Labyrinthe de Loki","x":14742,"z":22594,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 33 · Muspelheim"},{"id":"niv33","c":"sanctuaires","n":"Sanctuaire 4 — Les Murs d'Ásgard","x":22429,"z":10866,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 34 · Muspelheim"},{"id":"niv34","c":"sanctuaires","n":"Sanctuaire 5 — La Chasse Sauvage","x":20951,"z":17798,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 35 · Muspelheim"},{"id":"niv35","c":"sanctuaires","n":"Sanctuaire 6 — Le Puits de Mímir","x":19149,"z":8124,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 36 · Muspelheim"},{"id":"niv36","c":"sanctuaires","n":"Sanctuaire 7 — Les Cendres de Muspell","x":5893,"z":13617,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 37 · Muspelheim"},{"id":"niv37","c":"sanctuaires","n":"Sanctuaire 8 — La Colère de Thor","x":10098,"z":21463,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 38 · Muspelheim"},{"id":"niv38","c":"sanctuaires","n":"Sanctuaire 9 — Le Navire Naglfar","x":20858,"z":9537,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 39 · Muspelheim"},{"id":"niv39","c":"sanctuaires","n":"Sanctuaire 10 — Les Corbeaux d'Odin","x":14362,"z":8216,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 40 · Muspelheim"},{"id":"niv40","c":"sanctuaires","n":"Sanctuaire 1 — Le Trône de Hliðskjálf","x":-10435,"z":-24923,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 41 · Ásgard"},{"id":"niv41","c":"sanctuaires","n":"Sanctuaire 2 — La Lance de Gungnir","x":-18381,"z":-15288,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 42 · Ásgard"},{"id":"niv42","c":"sanctuaires","n":"Sanctuaire 3 — Les Loups Sköll et Hati","x":-12769,"z":-17132,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 43 · Ásgard"},{"id":"niv43","c":"sanctuaires","n":"Sanctuaire 4 — La Source d'Urd","x":-13927,"z":-17294,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 44 · Ásgard"},{"id":"niv44","c":"sanctuaires","n":"Sanctuaire 5 — Le Pont de Gjallarbrú","x":-18507,"z":-16562,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 45 · Ásgard"},{"id":"niv45","c":"sanctuaires","n":"Sanctuaire 6 — Le Banquet des Einherjar","x":-16524,"z":-14622,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 46 · Ásgard"},{"id":"niv46","c":"sanctuaires","n":"Sanctuaire 7 — La Dernière Garde de Heimdall","x":-10215,"z":-19061,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 47 · Ásgard"},{"id":"niv47","c":"sanctuaires","n":"Sanctuaire 8 — Le Feu de Surt","x":-16040,"z":-16125,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 48 · Ásgard"},{"id":"niv48","c":"sanctuaires","n":"Sanctuaire 9 — Le Crépuscule Éternel","x":-20495,"z":-17493,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 49 · Ásgard"},{"id":"niv49","c":"sanctuaires","n":"Sanctuaire 10 — Le Trône d'Odin","x":-7509,"z":-22539,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 50 · Ásgard"},{"id":"niv50","c":"sanctuaires","n":"Sanctuaire 1 — Les Brumes de Niflhel","x":4550,"z":23056,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 51 · Helheim"},{"id":"niv51","c":"sanctuaires","n":"Sanctuaire 2 — Le Pont de Gjöll","x":-4508,"z":25761,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 52 · Helheim"},{"id":"niv52","c":"sanctuaires","n":"Sanctuaire 3 — Les Draugar Éveillés","x":-212,"z":27597,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 53 · Helheim"},{"id":"niv53","c":"sanctuaires","n":"Sanctuaire 4 — Le Chenil de Garm","x":2718,"z":19507,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 54 · Helheim"},{"id":"niv54","c":"sanctuaires","n":"Sanctuaire 5 — La Rivière des Lames","x":2143,"z":27762,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 55 · Helheim"},{"id":"niv55","c":"sanctuaires","n":"Sanctuaire 6 — Le Hall d'Éljúðnir","x":-4162,"z":19054,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 56 · Helheim"},{"id":"niv56","c":"sanctuaires","n":"Sanctuaire 7 — Les Racines Pourries","x":564,"z":28608,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 57 · Helheim"},{"id":"niv57","c":"sanctuaires","n":"Sanctuaire 8 — Les Ongles de Naglfar","x":2700,"z":18220,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 58 · Helheim"},{"id":"niv58","c":"sanctuaires","n":"Sanctuaire 9 — La Prison de Fenrir","x":-238,"z":18595,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 59 · Helheim"},{"id":"niv59","c":"sanctuaires","n":"Sanctuaire 10 — La Ruse de Loki","x":-1009,"z":17127,"d":"Un petit temple nordique ancien : deux menhirs gravés de runes et un voile de lumière qui s'écarte quand on approche. Il mène à une épreuve du temps.","s":"Épreuve 60 · Helheim"},{"id":"pv_v0","c":"bifrost","n":"Pierre du Bifrost — Skógheim","x":-14580,"z":10650,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_v1","c":"bifrost","n":"Pierre du Bifrost — Camp de Bergelmir","x":-1080,"z":-16350,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_v2","c":"bifrost","n":"Pierre du Bifrost — Brumeval","x":-18080,"z":-6850,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_v3","c":"bifrost","n":"Pierre du Bifrost — Nidavellir","x":13920,"z":16150,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_v4","c":"bifrost","n":"Pierre du Bifrost — Cour d'Ásgard","x":-17080,"z":-23350,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_v5","c":"bifrost","n":"Pierre du Bifrost — Gjallarbrú","x":420,"z":24650,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_ygg","c":"bifrost","n":"Pierre du Bifrost — Racines d'Yggdrasil","x":1500,"z":600,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_cime","c":"bifrost","n":"Pierre du Bifrost — Cime d'Yggdrasil","x":0,"z":-500,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_bordhel","c":"bifrost","n":"Pierre du Bifrost — Bord du gouffre","x":8400,"z":22700,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_volcan","c":"bifrost","n":"Pierre du Bifrost — Pied du volcan","x":20300,"z":18300,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_falaises","c":"bifrost","n":"Pierre du Bifrost — Rivage de l'ouest","x":-21000,"z":-2600,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_desert","c":"bifrost","n":"Pierre du Bifrost — Oasis du désert","x":24900,"z":-900,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_iles","c":"bifrost","n":"Pierre du Bifrost — Île d'Eyjaþorp","x":-31500,"z":3100,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_col","c":"bifrost","n":"Pierre du Bifrost — Col d'Ásgard","x":-8000,"z":-20500,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"pv_cratere","c":"bifrost","n":"Pierre du Bifrost — Bord du cratère","x":23000,"z":25000,"d":"Touche la pierre pour l'éveiller : ensuite, tu peux y revenir en un instant depuis la carte du monde.","s":"Pierre du Bifrost"},{"id":"vigie_midgard","c":"tours","n":"Tour de vigie des Plaines","x":-11000,"z":15500,"d":"Une haute tour de pierre et de bois à escalader. Au sommet, sonne la corne Gjallarhorn de Heimdall : la région se dévoile sur la carte et la tour devient un point de voyage rapide. Du haut, on saute et on plane !","s":"Plaines de Midgard"},{"id":"vigie_jotun","c":"tours","n":"Tour de vigie de Jötunheim","x":6750,"z":-13000,"d":"Une haute tour de pierre et de bois à escalader. Au sommet, sonne la corne Gjallarhorn de Heimdall : la région se dévoile sur la carte et la tour devient un point de voyage rapide. Du haut, on saute et on plane !","s":"Hautes terres de Jötunheim"},{"id":"vigie_nifl","c":"tours","n":"Tour de vigie de Niflheim","x":-16500,"z":1000,"d":"Une haute tour de pierre et de bois à escalader. Au sommet, sonne la corne Gjallarhorn de Heimdall : la région se dévoile sur la carte et la tour devient un point de voyage rapide. Du haut, on saute et on plane !","s":"Côte gelée de Niflheim"},{"id":"vigie_muspel","c":"tours","n":"Tour de vigie de Muspelheim","x":19750,"z":15500,"d":"Une haute tour de pierre et de bois à escalader. Au sommet, sonne la corne Gjallarhorn de Heimdall : la région se dévoile sur la carte et la tour devient un point de voyage rapide. Du haut, on saute et on plane !","s":"Terres brûlées de Muspelheim"},{"id":"vigie_asgard","c":"tours","n":"Tour de vigie d'Ásgard","x":-11000,"z":-26500,"d":"Une haute tour de pierre et de bois à escalader. Au sommet, sonne la corne Gjallarhorn de Heimdall : la région se dévoile sur la carte et la tour devient un point de voyage rapide. Du haut, on saute et on plane !","s":"Les hauts plateaux d'Ásgard"},{"id":"vigie_hel","c":"tours","n":"Tour de vigie de Helheim","x":-6000,"z":20000,"d":"Une haute tour de pierre et de bois à escalader. Au sommet, sonne la corne Gjallarhorn de Heimdall : la région se dévoile sur la carte et la tour devient un point de voyage rapide. Du haut, on saute et on plane !","s":"Le gouffre de Helheim"},{"id":"vigie_desert","c":"tours","n":"Tour de vigie d'Útgarðr","x":28250,"z":-10750,"d":"Une haute tour de pierre et de bois à escalader. Au sommet, sonne la corne Gjallarhorn de Heimdall : la région se dévoile sur la carte et la tour devient un point de voyage rapide. Du haut, on saute et on plane !","s":"Le désert d'Útgarðr"},{"id":"vigie_jungle","c":"tours","n":"Tour de vigie de Járnviðr","x":-18500,"z":24250,"d":"Une haute tour de pierre et de bois à escalader. Au sommet, sonne la corne Gjallarhorn de Heimdall : la région se dévoile sur la carte et la tour devient un point de voyage rapide. Du haut, on saute et on plane !","s":"La jungle de Járnviðr"},{"id":"vigie_vanaheim","c":"tours","n":"Tour de vigie de Vanaheim","x":10500,"z":-7000,"d":"Une haute tour de pierre et de bois à escalader. Au sommet, sonne la corne Gjallarhorn de Heimdall : la région se dévoile sur la carte et la tour devient un point de voyage rapide. Du haut, on saute et on plane !","s":"Les prairies de Vanaheim"},{"id":"camp_lande","c":"camps","n":"Camp de la Lande grise","x":-14600,"z":17000,"d":"Une bande de trollins vit ici autour d'un feu, derrière une palissade, avec un guetteur grimmark en haut de sa tour et le Jarl-troll pour chef. Le camp vidé, le coffre du chef s'ouvre.","s":"Trollins des marais · ★☆☆☆☆"},{"id":"camp_frene","c":"camps","n":"Camp du Vieux-Frêne","x":1000,"z":7400,"d":"Une bande de trollins vit ici autour d'un feu, derrière une palissade, avec un guetteur grimmark en haut de sa tour et le Jarl-troll pour chef. Le camp vidé, le coffre du chef s'ouvre.","s":"Trollins des marais · ★☆☆☆☆"},{"id":"camp_jungle","c":"camps","n":"Repaire de Járnviðr","x":-23000,"z":20200,"d":"Une bande de trollins vit ici autour d'un feu, derrière une palissade, avec un guetteur grimmark en haut de sa tour et le Jarl-troll pour chef. Le camp vidé, le coffre du chef s'ouvre.","s":"Trollins des marais · ★★☆☆☆"},{"id":"camp_prairie","c":"camps","n":"Camp des Hautes-Herbes","x":9400,"z":-9000,"d":"Une bande de trollins vit ici autour d'un feu, derrière une palissade, avec un guetteur grimmark en haut de sa tour et le Jarl-troll pour chef. Le camp vidé, le coffre du chef s'ouvre.","s":"Trollins des marais · ★★☆☆☆"},{"id":"camp_dunes","c":"camps","n":"Camp des Dunes rouges","x":24600,"z":-15400,"d":"Une bande de trollins vit ici autour d'un feu, derrière une palissade, avec un guetteur grimmark en haut de sa tour et le Jarl-troll pour chef. Le camp vidé, le coffre du chef s'ouvre.","s":"Trollins des sables · ★★★☆☆"},{"id":"camp_col","c":"camps","n":"Camp du Col des Géants","x":7000,"z":-17400,"d":"Une bande de trollins vit ici autour d'un feu, derrière une palissade, avec un guetteur grimmark en haut de sa tour et le Jarl-troll pour chef. Le camp vidé, le coffre du chef s'ouvre.","s":"Trollins de givre · ★★★☆☆"},{"id":"camp_nifl","c":"camps","n":"Camp de la Côte gelée","x":-14600,"z":-14600,"d":"Une bande de trollins vit ici autour d'un feu, derrière une palissade, avec un guetteur grimmark en haut de sa tour et le Jarl-troll pour chef. Le camp vidé, le coffre du chef s'ouvre.","s":"Trollins de givre · ★★★★☆"},{"id":"camp_braises","c":"camps","n":"Camp des Braises","x":21400,"z":13400,"d":"Une bande de trollins vit ici autour d'un feu, derrière une palissade, avec un guetteur grimmark en haut de sa tour et le Jarl-troll pour chef. Le camp vidé, le coffre du chef s'ouvre.","s":"Trollins de cendre · ★★★★☆"},{"id":"camp_ossements","c":"camps","n":"Camp des Ossements","x":200,"z":30200,"d":"Une bande de trollins vit ici autour d'un feu, derrière une palissade, avec un guetteur grimmark en haut de sa tour et le Jarl-troll pour chef. Le camp vidé, le coffre du chef s'ouvre.","s":"Trollins de Hel · ★★★★★"},{"id":"bandits_coupe_jarrets","c":"camps","n":"Camp des Coupe-Jarrets","x":-9400,"z":18600,"d":"Un camp de bandits : trois tentes, un feu, une palissade de pieux et une bannière noire. Bandits à l'épée, archers… et le coffre-butin du chef.","s":"Bandits · chef : Ulf le Borgne · ★☆☆"},{"id":"bandits_loups_gris","c":"camps","n":"Repaire des Loups-Gris","x":5400,"z":-5800,"d":"Un camp de bandits : trois tentes, un feu, une palissade de pieux et une bannière noire. Bandits à l'épée, archers… et le coffre-butin du chef.","s":"Bandits · chef : Hrafn Dent-Noire · ★☆☆"},{"id":"bandits_col_venteux","c":"camps","n":"Camp du Col venteux","x":-3800,"z":-7000,"d":"Un camp de bandits : trois tentes, un feu, une palissade de pieux et une bannière noire. Bandits à l'épée, archers… et le coffre-butin du chef.","s":"Bandits · chef : Bjørn Casse-Os · ★★☆"},{"id":"bandits_gue_maudit","c":"camps","n":"Camp du Gué maudit","x":15800,"z":-3800,"d":"Un camp de bandits : trois tentes, un feu, une palissade de pieux et une bannière noire. Bandits à l'épée, archers… et le coffre-butin du chef.","s":"Bandits · chef : Sigrid la Rouge · ★★☆"},{"id":"bandits_pillards","c":"camps","n":"Camp des Pillards du sable","x":18600,"z":3800,"d":"Un camp de bandits : trois tentes, un feu, une palissade de pieux et une bannière noire. Bandits à l'épée, archers… et le coffre-butin du chef.","s":"Bandits · chef : Kári Œil-de-Faucon · ★★★"},{"id":"bandits_naufrageurs","c":"camps","n":"Repaire des Naufrageurs","x":-30600,"z":16200,"d":"Un camp de bandits : trois tentes, un feu, une palissade de pieux et une bannière noire. Bandits à l'épée, archers… et le coffre-butin du chef.","s":"Bandits · chef : Gríma la Noyée · ★★★"},{"id":"boss_geant","c":"boss","n":"Hrímgrímnir, le Géant de givre","x":-8804,"z":-18219,"d":"Un des six énormes boss du monde ouvert, dix fois plus grand que le viking, dans son arène de pierres runiques (une colonne de lumière la signale de loin). Trois phases, des attaques annoncées au sol, des points faibles qui brillent.","s":"Boss · Hautes terres de Jötunheim","e":"🧊","x2":"Récompense : 🪓 Jökulbrandr"},{"id":"boss_ver","c":"boss","n":"Glóðormr, le Ver de lave","x":15005,"z":6605,"d":"Un des six énormes boss du monde ouvert, dix fois plus grand que le viking, dans son arène de pierres runiques (une colonne de lumière la signale de loin). Trois phases, des attaques annoncées au sol, des points faibles qui brillent.","s":"Boss · Terres brûlées de Muspelheim","e":"🔥","x2":"Récompense : 🗡️ Surtalogi"},{"id":"boss_troll","c":"boss","n":"Mýrkjaftr, le Troll des marais","x":-14343,"z":22001,"d":"Un des six énormes boss du monde ouvert, dix fois plus grand que le viking, dans son arène de pierres runiques (une colonne de lumière la signale de loin). Trois phases, des attaques annoncées au sol, des points faibles qui brillent.","s":"Boss · Jungle de Járnviðr","e":"🧌","x2":"Récompense : 🔨 Mosabrjótr"},{"id":"boss_draug","c":"boss","n":"Draugkonungr, le Roi-Draug","x":-5090,"z":29405,"d":"Un des six énormes boss du monde ouvert, dix fois plus grand que le viking, dans son arène de pierres runiques (une colonne de lumière la signale de loin). Trois phases, des attaques annoncées au sol, des points faibles qui brillent.","s":"Boss · Au sud du gouffre de Helheim","e":"💀","x2":"Récompense : ⚔️ Náttkló"},{"id":"boss_loup","c":"boss","n":"Grárúlfr, le Loup des tempêtes","x":8617,"z":-4693,"d":"Un des six énormes boss du monde ouvert, dix fois plus grand que le viking, dans son arène de pierres runiques (une colonne de lumière la signale de loin). Trois phases, des attaques annoncées au sol, des points faibles qui brillent.","s":"Boss · Prairies de Vanaheim","e":"🐺","x2":"Récompense : 🏹 Úlfsauga"},{"id":"boss_gardien","c":"boss","n":"Rúnvörðr, le Colosse runique","x":25955,"z":-12418,"d":"Un des six énormes boss du monde ouvert, dix fois plus grand que le viking, dans son arène de pierres runiques (une colonne de lumière la signale de loin). Trois phases, des attaques annoncées au sol, des points faibles qui brillent.","s":"Boss · Désert d'Útgarðr","e":"🗿","x2":"Récompense : 🔱 Rúnspjót"},{"id":"mb_troll","c":"boss","n":"Bjálki, le Troll des bois","x":1000,"z":11000,"d":"Un mini-boss coriace. Chaque attaque est annoncée par un cercle rouge au sol : sors de la zone, fais une roulade ou saute ! Après un gros coup, son point faible brille.","s":"Mini-boss · Bois de Midgard","e":"🧌","x2":"Trophée : 🦷 Dent du Troll des bois"},{"id":"mb_geant","c":"boss","n":"Bergrisi, le Géant de pierre","x":2200,"z":-25800,"d":"Un mini-boss coriace. Chaque attaque est annoncée par un cercle rouge au sol : sors de la zone, fais une roulade ou saute ! Après un gros coup, son point faible brille.","s":"Mini-boss · Montagnes de Jötunheim","e":"🗿","x2":"Trophée : 💎 Cœur de pierre du Géant"},{"id":"mb_dragon","c":"boss","n":"Glóðvængr, le petit Dragon de braise","x":15000,"z":25800,"d":"Un mini-boss coriace. Chaque attaque est annoncée par un cercle rouge au sol : sors de la zone, fais une roulade ou saute ! Après un gros coup, son point faible brille.","s":"Mini-boss · Terres brûlées de Muspelheim","e":"🐉","x2":"Trophée : 🔥 Écaille de braise du Dragon"},{"id":"c_lance","c":"boss","n":"Coffre d'armes runique","x":-11800,"z":4200,"d":"Un coffre runique caché dans la nature. Indice : Forêt de Midgard, au nord du village.","s":"Trésor","e":"🎁","x2":"Contient : 🔱 Lance de frêne"},{"id":"c_arc","c":"boss","n":"Coffre d'armes runique","x":4300,"z":-3600,"d":"Un coffre runique caché dans la nature. Indice : Collines à l'est d'Yggdrasil.","s":"Trésor","e":"🎁","x2":"Contient : 🏹 Arc d'if"},{"id":"c_dagues","c":"boss","n":"Coffre d'armes runique","x":-3000,"z":15000,"d":"Un coffre runique caché dans la nature. Indice : Lande au sud, vers le gouffre.","s":"Trésor","e":"🎁","x2":"Contient : ⚔️ Dagues jumelles"},{"id":"grotte_lucioles","c":"grottes","n":"Grotte des Lucioles","x":-7800,"z":-3000,"d":"Une grotte moussue où brillent mille champignons. Rochers à casser, un mur fissuré qui cache une salle secrète, et au fond le grand coffre.","s":"Grotte","x2":"Esprit : Lyssa, l'esprit des lucioles · relique : 🏮 Lanterne des lucioles"},{"id":"grotte_glace","c":"grottes","n":"Grotte de glace de Hrím","x":7500,"z":-14700,"d":"Une grotte de glace bleue, froide comme le souffle d'un géant. Rochers à casser, un mur fissuré qui cache une salle secrète, et au fond le grand coffre.","s":"Grotte","x2":"Esprit : Frosti, l'esprit du givre · relique : 🧊 Cœur de glace éternel"},{"id":"grotte_cristal","c":"grottes","n":"Caverne de cristal des Cimes","x":2100,"z":-27600,"d":"Une caverne hérissée de cristaux qui chantent. Rochers à casser, un mur fissuré qui cache une salle secrète, et au fond le grand coffre.","s":"Grotte","x2":"Esprit : Glimr, l'esprit des cristaux · relique : 🔮 Prisme d'Álfheim"},{"id":"grotte_englouti","c":"grottes","n":"Lac englouti de Niflheim","x":-9900,"z":-11700,"d":"Un lac souterrain aux eaux turquoise, où l'eau goutte sans fin. Rochers à casser, un mur fissuré qui cache une salle secrète, et au fond le grand coffre.","s":"Grotte","x2":"Esprit : Unna, l'esprit des eaux dormantes · relique : 🦪 Perle de la Marée gelée"},{"id":"grotte_lave","c":"grottes","n":"Antre de lave de Surt","x":25800,"z":17400,"d":"Un antre brûlant où coule la lave de Muspelheim. Rochers à casser, un mur fissuré qui cache une salle secrète, et au fond le grand coffre.","s":"Grotte","x2":"Esprit : Eldi, le petit esprit du feu · relique : 🔥 Œil de Surt"},{"id":"grotte_ossements","c":"grottes","n":"Crypte des Ossements","x":-7200,"z":21000,"d":"Une crypte creusée dans la roche, pleine d'os et de feux follets. Rochers à casser, un mur fissuré qui cache une salle secrète, et au fond le grand coffre.","s":"Grotte","x2":"Esprit : Sölvi, l'esprit pâle de la crypte · relique : 🐕 Croc de Garm"},{"id":"grotte_sables","c":"grottes","n":"Grotte des Sables d'Útgarðr","x":22200,"z":-18600,"d":"Une grotte de grès doré, aux piliers gravés par un peuple oublié. Rochers à casser, un mur fissuré qui cache une salle secrète, et au fond le grand coffre.","s":"Grotte","x2":"Esprit : Sandi, l'esprit des sables · relique : 🪲 Scarabée d'or d'Útgarðr"},{"id":"grotte_foret","c":"grottes","n":"La Forêt engloutie","x":-19200,"z":21900,"d":"Une forêt engloutie : des arbres géants poussent sous la terre. Rochers à casser, un mur fissuré qui cache une salle secrète, et au fond le grand coffre.","s":"Grotte","x2":"Esprit : Rót, l'esprit des racines · relique : 🌰 Graine de l'Arbre englouti"},{"id":"grotte_araignees","c":"grottes","n":"Nid des Araignées de Vanaheim","x":4200,"z":-8100,"d":"Un nid d'araignées géantes : des toiles partout !. Rochers à casser, un mur fissuré qui cache une salle secrète, et au fond le grand coffre.","s":"Grotte","x2":"Esprit : Vefja, la fileuse des grottes · relique : 🕸️ Fuseau d'argent de la Fileuse"},{"id":"mine","c":"activites","n":"Mine de Grjótheim","x":-2700,"z":1700,"d":"« Le pays des pierres » : un rocher-montagne sur le flanc ouest de la colline d'Yggdrasil. Une galerie étayée, une grande caverne à deux étages, un lac souterrain et une alcove de cristaux de runes. Pierre, cuivre, fer, argent, or : à la pioche !","s":"Mine","e":"⛏️"},{"id":"hache0","c":"activites","n":"Lancer de hache","x":-9197,"z":11208,"d":"Un pas de tir et ses cibles : vise juste pour battre ton record (sur 50).","s":"Activité · Skógheim","e":"🎯"},{"id":"hache1","c":"activites","n":"Lancer de hache","x":3382,"z":-16142,"d":"Un pas de tir et ses cibles : vise juste pour battre ton record (sur 50).","s":"Activité · Camp de Bergelmir","e":"🎯"},{"id":"hache2","c":"activites","n":"Lancer de hache","x":-14515,"z":-9955,"d":"Un pas de tir et ses cibles : vise juste pour battre ton record (sur 50).","s":"Activité · Brumeval","e":"🎯"},{"id":"hache3","c":"activites","n":"Lancer de hache","x":8548,"z":13880,"d":"Un pas de tir et ses cibles : vise juste pour battre ton record (sur 50).","s":"Activité · Nidavellir","e":"🎯"},{"id":"hache4","c":"activites","n":"Lancer de hache","x":-12033,"z":-26996,"d":"Un pas de tir et ses cibles : vise juste pour battre ton record (sur 50).","s":"Activité · Cour d'Ásgard","e":"🎯"},{"id":"hache5","c":"activites","n":"Lancer de hache","x":3868,"z":24472,"d":"Un pas de tir et ses cibles : vise juste pour battre ton record (sur 50).","s":"Activité · Gjallarbrú","e":"🎯"},{"id":"course","c":"activites","n":"Course de Sleipnir","x":-9000,"z":8600,"d":"Passe sous l'arche et galope sur Sleipnir, le cheval à huit jambes d'Odin, le long du parcours : bats le chrono !","s":"Activité","e":"🏁"},{"id":"relais","c":"activites","n":"Relais de Sleipnir (étable)","x":-9120,"z":9930,"d":"L'étable près de Skógheim : choisis ta monture avec Hrafn le palefrenier. Ulfr le loup blanc, Bjorn l'ours des cavernes et Elgr l'élan géant, une fois apprivoisés, t'y attendent.","s":"Montures","e":"🐴"},{"id":"cuisine","c":"activites","n":"Cuisine de Hilda","x":-14880,"z":10000,"d":"La maison-cuisine de Hilda, à Skógheim : la grande marmite, le four à pizza en pierre, le livre de recettes… et dehors le potager, les poules et la ruche.","s":"Skógheim","e":"🍳"},{"id":"savoir_s0","c":"savoirs","n":"Pierre de savoir n°1","x":-20910,"z":-19875,"d":"« Avant le temps, il n'y avait que Ginnungagap, le grand vide. Le givre de Niflheim et le feu de Muspelheim s'y rencontrèrent, et de la vapeur naquit le premier géant. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s1","c":"savoirs","n":"Pierre de savoir n°2","x":-8014,"z":-15631,"d":"« Odin et ses frères tuèrent le géant Ymir. De sa chair ils firent la terre, de ses os les montagnes, de son sang la mer, et de son crâne le ciel. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s2","c":"savoirs","n":"Pierre de savoir n°3","x":25391,"z":16142,"d":"« Yggdrasil porte les neuf mondes sur ses branches. Un aigle vit à sa cime, et le dragon Níðhöggr ronge ses racines dans l'ombre. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s3","c":"savoirs","n":"Pierre de savoir n°4","x":17315,"z":24305,"d":"« Les trois Nornes arrosent chaque jour les racines d'Yggdrasil avec l'eau de la source d'Urd, pour que l'arbre ne meure jamais. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s4","c":"savoirs","n":"Pierre de savoir n°5","x":32423,"z":18622,"d":"« Le Bifröst est fait de feu, d'eau et d'air. Heimdall le garde : il entend l'herbe pousser et voit à cent lieues, de jour comme de nuit. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s5","c":"savoirs","n":"Pierre de savoir n°6","x":-11853,"z":-20913,"d":"« Huginn est la Pensée, Muninn est la Mémoire. Chaque matin ils survolent les mondes ; chaque soir ils racontent tout à Odin. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s6","c":"savoirs","n":"Pierre de savoir n°7","x":-4267,"z":-24709,"d":"« Sleipnir, le cheval d'Odin, a huit jambes. Il court sur la terre, sur la mer et dans les airs, plus vite que le vent. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s7","c":"savoirs","n":"Pierre de savoir n°8","x":-12807,"z":16034,"d":"« Loki est le fils de géants, mais il vit parmi les dieux. Ses ruses les ont sauvés aussi souvent qu'elles les ont mis en danger. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s8","c":"savoirs","n":"Pierre de savoir n°9","x":629,"z":-11947,"d":"« Quand viendra le Ragnarök, le loup Fenrir brisera ses chaînes et le serpent Jörmungand sortira de la mer. Mais après la fin, un monde nouveau verdira. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s9","c":"savoirs","n":"Pierre de savoir n°10","x":-29274,"z":-30106,"d":"« Les draugar sont les morts qui refusent de rester dans leur tombe. Ils gardent jalousement leurs trésors et détestent la lumière. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s10","c":"savoirs","n":"Pierre de savoir n°11","x":10010,"z":-3664,"d":"« Les nains de Nidavellir ont forgé Mjöllnir, le marteau de Thor, Gungnir, la lance d'Odin, et Draupnir, l'anneau qui se multiplie. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"savoir_s11","c":"savoirs","n":"Pierre de savoir n°12","x":-22471,"z":14903,"d":"« On dit que celui qui marche assez longtemps sur ses propres pas finit par se rencontrer lui-même. Les fantômes du temps sont peut-être nés ainsi. »","s":"Une page de l'histoire des Neuf Mondes","e":"ᚱ"},{"id":"yggdrasil","c":"curiosites","n":"Yggdrasil","x":0,"z":0,"d":"L'arbre-monde, au centre des Neuf Mondes. On peut grimper jusqu'à sa cime (34 marches taillées autour du tronc) ; ses racines plongent jusqu'au gouffre de Helheim.","s":"L'arbre-monde","e":"🌳"},{"id":"labo","c":"curiosites","n":"Laboratoire d'Yggdrasil","x":-382,"z":-680,"d":"Une porte scellée au pied d'Yggdrasil, qui s'ouvre après le Donjon 1. Dedans, des savants et, au dernier étage, des portails pour voyager dans le temps…","s":"Au pied du tronc","e":"🔬"},{"id":"gouffre","c":"curiosites","n":"Le gouffre de Helheim","x":0,"z":23000,"d":"Un immense cratère où plongent les racines d'Yggdrasil. Tout au fond, le pont d'or de Gjallarbrú et le royaume des morts.","s":"Helheim","e":"🕳️"},{"id":"volcan","c":"curiosites","n":"Le grand volcan","x":25000,"z":25000,"d":"Au sud-est fume un immense volcan : les Terres brûlées de Muspelheim. Une pierre du Bifrost attend au bord du cratère.","s":"Muspelheim","e":"🌋"}]}</script>
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const T = 1020;                          // taille du fond de carte (pixels)
+let D;
+try { D = JSON.parse($("#donnees").textContent); } catch (e) { D = null; }
+
+// ----------------------------------------------------------- categories
+const CATS = [
+  {id:"villages",   nom:"Grands villages",       ic:"🏘️", cc:"#ffd76a", taille:"grand", zmin:0},
+  {id:"hameaux",    nom:"Hameaux et bourgs",     ic:"🏠", cc:"#e9b872", taille:"moyen", zmin:1.35},
+  {id:"donjons",    nom:"Donjons-colosses",      ic:"🗿", cc:"#f472b6", taille:"grand", zmin:0},
+  {id:"sanctuaires",nom:"Sanctuaires",           ic:"ᛟ",  cc:"#5ad8ff", taille:"petit", zmin:2.1, glyphe:true},
+  {id:"bifrost",    nom:"Pierres du Bifrost",    ic:"🌈", cc:"#b77dff", taille:"petit", zmin:1.35},
+  {id:"tours",      nom:"Tours de vigie",        ic:"🗼", cc:"#8fb8ff", taille:"moyen", zmin:0},
+  {id:"camps",      nom:"Campements",            ic:"⚔️", cc:"#ff9a4a", taille:"petit", zmin:1.35},
+  {id:"boss",       nom:"Boss et trésors",       ic:"💀", cc:"#ff4d5e", taille:"moyen", zmin:0.9},
+  {id:"grottes",    nom:"Grottes",               ic:"🕳️", cc:"#c9a6ff", taille:"petit", zmin:1.35},
+  {id:"activites",  nom:"Mine et activités",     ic:"⛏️", cc:"#8fe08a", taille:"petit", zmin:2.1},
+  {id:"savoirs",    nom:"Pierres de savoir",     ic:"ᚱ",  cc:"#f0e2ff", taille:"petit", zmin:2.1, glyphe:true},
+  {id:"curiosites", nom:"Curiosités",            ic:"✨", cc:"#7dffcf", taille:"grand", zmin:0},
+];
+const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
+
+function icone(p) {
+  const c = CAT[p.c];
+  if (p.c === "hameaux") {
+    const s = p.s || "";
+    if (s.startsWith("Village de pêcheurs")) return "⚓";
+    if (s.startsWith("Oasis")) return "🌴";
+    if (s.startsWith("Fort")) return "🏰";
+    if (s.startsWith("Hameau de montagne")) return "🏔️";
+    if (s.startsWith("Village troglodyte")) return "⛰️";
+    if (s.startsWith("Bourg")) return "🏘️";
+    return "🏠";
+  }
+  if (p.c === "camps") return p.id.startsWith("bandits_") ? "🏴" : "⚔️";
+  if (p.c === "bifrost" || p.c === "tours" || p.c === "grottes" || p.c === "sanctuaires" || p.c === "savoirs") return c.ic;
+  return p.e || c.ic;
+}
+const norm = s => (s || "").toLowerCase().replace(/ð/g, "d").replace(/þ/g, "th").replace(/æ/g, "ae").replace(/ø/g, "o").replace(/œ/g, "oe")
+  .normalize("NFD").replace(/[̀-ͯ]/g, "");
+const fmt = n => (n < 0 ? "−" : "") + Math.abs(Math.round(n)).toLocaleString("fr-FR").replace(/ | /g, " ");
+
+// ----------------------------------------------------------- projection (comme ui_monde.gd : le fond couvre [-E/2, E/2])
+const E = D ? D.etendue : 76000;
+const versCarte = (x, z) => [(x + E / 2) / E * T, (z + E / 2) / E * T];
+const versMonde = (u, v) => [u / T * E - E / 2, v / T * E - E / 2];
+
+// ----------------------------------------------------------- etat
+const scene = $("#scene"), monde = $("#monde"), calque = $("#calque");
+const vue = {k: 1, tx: 0, ty: 0};
+let kFit = 1, W = 0, H = 0;
+const visibles = {};
+let charge = null;
+try { charge = JSON.parse(localStorage.getItem("atlas-midgard-cats") || "null"); } catch (e) {}
+CATS.forEach(c => visibles[c.id] = charge && typeof charge[c.id] === "boolean" ? charge[c.id] : true);
+const params = new URLSearchParams(location.search);
+if (params.get("cats")) { const l = params.get("cats").split(","); CATS.forEach(c => visibles[c.id] = l.includes(c.id)); }
+
+// ----------------------------------------------------------- marqueurs
+const POI = D ? D.poi : [];
+const parId = {};
+POI.forEach(p => {
+  const c = CAT[p.c]; if (!c) return;
+  [p.u, p.v] = versCarte(p.x, p.z);
+  p.ic = icone(p);
+  p.court = p.c === "donjons" ? p.n.split(" — ")[1].split(",")[0] : p.c === "sanctuaires" ? p.n.split(" — ")[1] : p.n.replace(/^Pierre du Bifrost — /, "");
+  p.zlab = (p.c === "sanctuaires" || p.c === "savoirs" || p.c === "bifrost" || p.c === "activites") ? 5.5 : 3.4;
+  p.cle = norm(p.n + " " + (p.s || "") + " " + c.nom);
+  const b = document.createElement("button");
+  b.className = "mq " + c.taille;
+  b.style.setProperty("--cc", c.cc);
+  b.setAttribute("aria-label", p.n + " (" + c.nom + ")");
+  b.innerHTML = '<span class="pas' + (c.glyphe ? " glyphe" : "") + '"></span><span class="nom"></span>';
+  b.firstChild.textContent = p.ic;
+  b.lastChild.textContent = p.court;
+  b.addEventListener("click", ev => { ev.stopPropagation(); if (!glisse) ouvrir(p, false); });
+  b.addEventListener("pointerdown", ev => ev.stopPropagation());
+  p.el = b; calque.appendChild(b); parId[p.id] = p;
+});
+// les plus importants au-dessus
+const ORDRE = ["savoirs", "activites", "sanctuaires", "camps", "grottes", "bifrost", "hameaux", "boss", "tours", "curiosites", "donjons", "villages"];
+POI.forEach(p => p.el.style.zIndex = 1 + ORDRE.indexOf(p.c));
+const REGIONS = (D ? D.regions : []).map(r => {
+  const el = document.createElement("div"); el.className = "region"; el.textContent = r.n; el.title = r.l;
+  calque.prepend(el); const [u, v] = versCarte(r.x, r.z); return {el, u, v};
+});
+
+// ----------------------------------------------------------- dessin
+let planifie = false;
+function planifier() { if (!planifie) { planifie = true; requestAnimationFrame(dessiner); } }
+function dessiner() {
+  planifie = false;
+  const {k, tx, ty} = vue;
+  monde.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${k})`;
+  const z = k / kFit;
+  for (const p of POI) {
+    const c = CAT[p.c];
+    const on = visibles[p.c] || p === actif;
+    if (!on) { if (p.el.style.display !== "none") p.el.style.display = "none"; continue; }
+    const sx = p.u * k + tx, sy = p.v * k + ty;
+    if (sx < -60 || sy < -60 || sx > W + 60 || sy > H + 60) { if (p.el.style.display !== "none") p.el.style.display = "none"; continue; }
+    if (p.el.style.display === "none") p.el.style.display = "";
+    p.el.style.transform = `translate3d(${sx}px,${sy}px,0)`;
+    const mini = z < c.zmin && p !== actif;
+    p.el.classList.toggle("mini", mini);
+    p.el.classList.toggle("etiq", !mini && (p.c === "villages" || p.c === "donjons" || (p.c === "curiosites" && z > 1.4) || z >= p.zlab));
+  }
+  const op = z < 2.2 ? 1 : Math.max(0, 1 - (z - 2.2) / 0.8);
+  for (const r of REGIONS) {
+    r.el.style.opacity = op;
+    r.el.style.transform = `translate3d(${r.u * k + tx}px,${r.v * k + ty}px,0) translate(-50%,-50%)`;
+    r.el.style.fontSize = Math.max(11, Math.min(19, 12 * Math.sqrt(z))) + "px";
+  }
+  $("#niv").textContent = "×" + (z < 10 ? z.toFixed(1) : Math.round(z));
+  // l'echelle
+  const parPx = E / T / k, cible = 110 * parPx;
+  const pas = [500, 1000, 2000, 2500, 5000, 10000, 20000, 25000];
+  let l = pas[0]; for (const s of pas) if (s <= cible) l = s;
+  $("#e-barre").style.width = (l / parPx) + "px";
+  $("#e-txt").textContent = fmt(l) + " unités du jeu";
+}
+
+// ----------------------------------------------------------- vue : bornes, zoom, animation
+function insets() {
+  const etroit = innerWidth <= 820;
+  const g = etroit ? 12 : 350;
+  const d = etroit ? 12 : $("#fiche").classList.contains("ouvert") ? 380 : 70;
+  return {g, d, h: etroit ? 70 : 104, b: etroit ? 70 : 30};
+}
+function mesurer() {
+  W = innerWidth; H = innerHeight;
+  const m = insets();
+  kFit = Math.min((W - m.g - m.d) / T, (H - m.h - m.b) / T);
+  kFit = Math.max(kFit, 0.2);
+}
+const kMin = () => kFit * 0.75, kMax = () => kFit * 9;
+function borner() {
+  vue.k = Math.min(kMax(), Math.max(kMin(), vue.k));
+  const s = T * vue.k;
+  // le centre de l'ecran doit rester au-dessus de la carte (avec un peu de marge)
+  const mx = W * 0.5, my = H * 0.5;
+  vue.tx = Math.min(mx + s * 0.08, Math.max(mx - s * 1.08, vue.tx));
+  vue.ty = Math.min(my + s * 0.08, Math.max(my - s * 1.08, vue.ty));
+}
+let anim = null;              // animation en cours
+function stopAnim() { anim = null; }
+function boucle() {
+  if (!anim) return;
+  const fin = anim.pas();
+  borner(); planifier();
+  if (fin) anim = null; else requestAnimationFrame(boucle);
+}
+function lancer(a) { const deja = !!anim; anim = a; if (!deja) requestAnimationFrame(boucle); }
+// zoom doux autour d'un point de l'ecran
+let zc = null;
+function zoomerVers(facteur, sx, sy) {
+  if (!anim || anim.type !== "zoom") zc = {k: vue.k};
+  zc.k = Math.min(kMax(), Math.max(kMin(), zc.k * facteur));
+  const wu = (sx - vue.tx) / vue.k, wv = (sy - vue.ty) / vue.k;
+  lancer({type: "zoom", pas() {
+    const lk = Math.log(vue.k), lc = Math.log(zc.k), n = lk + (lc - lk) * 0.24;
+    vue.k = Math.abs(lc - n) < 0.002 ? zc.k : Math.exp(n);
+    vue.tx = sx - wu * vue.k; vue.ty = sy - wv * vue.k;
+    return vue.k === zc.k;
+  }});
+}
+// vol vers un point de la carte (u, v) au zoom k2
+function volerVers(u, v, k2, duree = 700) {
+  const m = insets();
+  const cx = (m.g + (W - m.d)) / 2, cy = (m.h + (H - m.b)) / 2;
+  const k0 = vue.k, k1 = Math.min(kMax(), Math.max(kMin(), k2));
+  const u0 = (cx - vue.tx) / k0, v0 = (cy - vue.ty) / k0;
+  const t0 = performance.now();
+  lancer({type: "vol", pas() {
+    let t = Math.min(1, (performance.now() - t0) / duree);
+    const e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    vue.k = Math.exp(Math.log(k0) + (Math.log(k1) - Math.log(k0)) * e);
+    const uu = u0 + (u - u0) * e, vv = v0 + (v - v0) * e;
+    vue.tx = cx - uu * vue.k; vue.ty = cy - vv * vue.k;
+    return t >= 1;
+  }});
+}
+function toutVoir(duree = 600) { mesurer(); volerVers(T / 2, T / 2, kFit, duree); }
+
+// ----------------------------------------------------------- souris, doigts
+const doigts = new Map();
+let glisse = false, depart = null, pince = null, vitesse = {x: 0, y: 0, t: 0};
+scene.addEventListener("pointerdown", ev => {
+  if (ev.button !== 0 && ev.pointerType === "mouse") return;
+  scene.setPointerCapture(ev.pointerId);
+  doigts.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+  stopAnim();
+  if (doigts.size === 1) { depart = {x: ev.clientX, y: ev.clientY, tx: vue.tx, ty: vue.ty}; glisse = false; vitesse = {x: 0, y: 0, t: performance.now()}; }
+  if (doigts.size === 2) pince = null;
+  scene.classList.add("tire");
+});
+scene.addEventListener("pointermove", ev => {
+  // la position sous la souris
+  if (ev.pointerType === "mouse") {
+    const [x, z] = versMonde((ev.clientX - vue.tx) / vue.k, (ev.clientY - vue.ty) / vue.k);
+    $("#e-pos").textContent = Math.abs(x) <= E / 2 && Math.abs(z) <= E / 2 ? "x " + fmt(x) + " · z " + fmt(z) : "";
+  }
+  if (!doigts.has(ev.pointerId)) return;
+  const avant = doigts.get(ev.pointerId);
+  doigts.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
+  if (doigts.size === 1 && depart) {
+    const dx = ev.clientX - depart.x, dy = ev.clientY - depart.y;
+    if (Math.hypot(dx, dy) > 4) glisse = true;
+    vue.tx = depart.tx + dx; vue.ty = depart.ty + dy;
+    const now = performance.now(), dt = Math.max(1, now - vitesse.t);
+    vitesse = {x: (ev.clientX - avant.x) / dt * 16, y: (ev.clientY - avant.y) / dt * 16, t: now};
+    borner(); planifier();
+  } else if (doigts.size === 2) {
+    const [a, b] = [...doigts.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    if (!pince) pince = {d, mx, my, k: vue.k, wu: (mx - vue.tx) / vue.k, wv: (my - vue.ty) / vue.k};
+    vue.k = Math.min(kMax(), Math.max(kMin(), pince.k * d / pince.d));
+    vue.tx = mx - pince.wu * vue.k; vue.ty = my - pince.wv * vue.k;
+    glisse = true; borner(); planifier();
+  }
+});
+function lacher(ev) {
+  if (!doigts.has(ev.pointerId)) return;
+  doigts.delete(ev.pointerId);
+  if (doigts.size === 1) { const [r] = [...doigts.values()]; depart = {x: r.x, y: r.y, tx: vue.tx, ty: vue.ty}; pince = null; }
+  if (doigts.size === 0) {
+    scene.classList.remove("tire");
+    // un peu d'elan
+    if (glisse && !pince && performance.now() - vitesse.t < 80 && Math.hypot(vitesse.x, vitesse.y) > 1) {
+      let vx = vitesse.x, vy = vitesse.y;
+      lancer({type: "elan", pas() { vue.tx += vx; vue.ty += vy; vx *= .92; vy *= .92; return Math.hypot(vx, vy) < .3; }});
+    }
+    pince = null; depart = null;
+    setTimeout(() => { glisse = false; }, 0);
+  }
+}
+scene.addEventListener("pointerup", lacher);
+scene.addEventListener("pointercancel", lacher);
+scene.addEventListener("click", () => { if (!glisse) fermer(); });
+scene.addEventListener("wheel", ev => {
+  ev.preventDefault();
+  const d = ev.deltaMode === 1 ? ev.deltaY * 33 : ev.deltaMode === 2 ? ev.deltaY * 400 : ev.deltaY;
+  zoomerVers(Math.exp(-Math.max(-300, Math.min(300, d)) * (ev.ctrlKey ? 0.01 : 0.0022)), ev.clientX, ev.clientY);
+}, {passive: false});
+scene.addEventListener("dblclick", ev => zoomerVers(2, ev.clientX, ev.clientY));
+const centreEcran = () => { const m = insets(); return [(m.g + W - m.d) / 2, (m.h + H - m.b) / 2]; };
+$("#z-plus").onclick = () => zoomerVers(1.6, ...centreEcran());
+$("#z-moins").onclick = () => zoomerVers(1 / 1.6, ...centreEcran());
+$("#z-tout").onclick = () => toutVoir();
+addEventListener("keydown", ev => {
+  if (ev.target.tagName === "INPUT") { if (ev.key === "Escape") ev.target.blur(); return; }
+  const p = 90;
+  if (ev.key === "+" || ev.key === "=") zoomerVers(1.5, ...centreEcran());
+  else if (ev.key === "-" || ev.key === "_") zoomerVers(1 / 1.5, ...centreEcran());
+  else if (ev.key === "0") toutVoir();
+  else if (ev.key === "Escape") fermer();
+  else if (ev.key === "/") { ev.preventDefault(); ouvrirPanneau(true); $("#q").focus(); }
+  else if (ev.key.startsWith("Arrow")) {
+    stopAnim();
+    vue.tx += ev.key === "ArrowLeft" ? p : ev.key === "ArrowRight" ? -p : 0;
+    vue.ty += ev.key === "ArrowUp" ? p : ev.key === "ArrowDown" ? -p : 0;
+    borner(); planifier();
+  } else return;
+});
+addEventListener("resize", () => { const z = vue.k / kFit; mesurer(); vue.k = kFit * z; borner(); planifier(); });
+
+// ----------------------------------------------------------- fiche
+let actif = null;
+function ouvrir(p, voler = true, zoom) {
+  if (actif) actif.el.classList.remove("actif");
+  actif = p; p.el.classList.add("actif");
+  if (!visibles[p.c]) basculerCat(p.c, true);
+  const c = CAT[p.c];
+  const f = $("#fiche"); f.style.setProperty("--cc", c.cc);
+  $("#f-gemme").textContent = p.ic;
+  $("#f-nom").textContent = p.n;
+  $("#f-cat").textContent = c.nom;
+  $("#f-sous").textContent = p.s || "";
+  $("#f-sous").style.display = p.s ? "" : "none";
+  $("#f-desc").textContent = p.d || "";
+  $("#f-extra").textContent = p.x2 || "";
+  $("#f-extra").style.display = p.x2 ? "" : "none";
+  const co = $("#f-coords"); co.innerHTML = "";
+  ["x " + fmt(p.x), "z " + fmt(p.z), dirDepuis(p)].forEach(t => { if (!t) return; const s = document.createElement("span"); s.textContent = t; co.appendChild(s); });
+  f.classList.add("ouvert");
+  if (innerWidth <= 820) $("#panneau").classList.remove("ouvert");
+  mesurer();
+  if (voler) volerVers(p.u, p.v, zoom || Math.max(vue.k, kFit * 3));
+  else {
+    // garde le point visible si la fiche le cache
+    const sx = p.u * vue.k + vue.tx, m = insets();
+    if (sx > W - m.d - 20 || sx < m.g + 20) volerVers(p.u, p.v, vue.k, 450);
+  }
+  try { const q = new URLSearchParams(location.search); q.set("ouvrir", p.id); history.replaceState(null, "", "?" + q.toString()); } catch (e) {}
+  planifier();
+}
+function fermer() {
+  if (!actif) return;
+  actif.el.classList.remove("actif"); actif = null;
+  $("#fiche").classList.remove("ouvert");
+  try { const q = new URLSearchParams(location.search); q.delete("ouvrir"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "")); } catch (e) {}
+  mesurer(); planifier();
+}
+// direction et distance depuis Skogheim (le village du joueur)
+function dirDepuis(p) {
+  const s = parId.vil0; if (!s || p === s) return p === s ? "🏡 ton village" : "";
+  const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz);
+  if (d < 1500) return "tout près de Skógheim";
+  const a = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360;
+  const R = ["nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest"];
+  return "à " + fmt(Math.round(d / 100) * 100) + " u. au " + R[Math.round(a / 45) % 8] + " de Skógheim";
+}
+$("#f-fermer").onclick = fermer;
+$("#f-centrer").onclick = () => actif && volerVers(actif.u, actif.v, Math.max(vue.k, kFit * 4));
+$("#f-lien").onclick = () => {
+  if (!actif) return;
+  const url = location.href.split("?")[0].split("#")[0] + "?ouvrir=" + encodeURIComponent(actif.id);
+  const ok = () => toast("🔗 Lien copié : il ouvre directement ce lieu.");
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, () => toast(url));
+  else toast(url);
+};
+
+// ----------------------------------------------------------- legende
+const nbParCat = {}; POI.forEach(p => nbParCat[p.c] = (nbParCat[p.c] || 0) + 1);
+const ul = $("#legende");
+CATS.forEach(c => {
+  if (!nbParCat[c.id]) return;
+  const li = document.createElement("li"), b = document.createElement("button");
+  b.style.setProperty("--cc", c.cc); b.dataset.cat = c.id;
+  b.innerHTML = '<span class="ic"></span><span class="nm"></span><span class="nb"></span><span class="ok">✓</span>';
+  b.querySelector(".ic").textContent = c.ic; b.querySelector(".nm").textContent = c.nom; b.querySelector(".nb").textContent = nbParCat[c.id];
+  b.setAttribute("aria-pressed", visibles[c.id]);
+  b.onclick = () => basculerCat(c.id);
+  li.appendChild(b); ul.appendChild(li);
+});
+function sauverCats() { try { localStorage.setItem("atlas-midgard-cats", JSON.stringify(visibles)); } catch (e) {} }
+function basculerCat(id, val) {
+  visibles[id] = val === undefined ? !visibles[id] : val;
+  const b = ul.querySelector(`[data-cat="${id}"]`); if (b) b.setAttribute("aria-pressed", visibles[id]);
+  sauverCats(); planifier();
+}
+$("#tout").onclick = () => CATS.forEach(c => basculerCat(c.id, true));
+$("#rien").onclick = () => CATS.forEach(c => basculerCat(c.id, false));
+
+// ----------------------------------------------------------- recherche
+const q = $("#q"), res = $("#resultats");
+let liste = [], sel = 0;
+function chercher() {
+  const t = norm(q.value.trim());
+  $("#cherche").classList.toggle("plein", !!q.value);
+  res.innerHTML = ""; liste = []; sel = 0;
+  if (!t) return;
+  const mots = t.split(/\s+/);
+  liste = POI.filter(p => mots.every(m => p.cle.includes(m)))
+    .map(p => ({p, s: (norm(p.n).startsWith(t) ? 0 : norm(p.n).includes(t) ? 1 : 2) + ORDRE.length - ORDRE.indexOf(p.c) / 100}))
+    .sort((a, b) => a.s - b.s).slice(0, 9).map(o => o.p);
+  if (!liste.length) { res.innerHTML = '<li class="vide">Aucun lieu ne porte ce nom… (pas encore ?)</li>'; return; }
+  liste.forEach((p, i) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.style.setProperty("--cc", CAT[p.c].cc);
+    b.innerHTML = '<span class="ic"></span><span class="t"><span></span><small></small></span>';
+    b.querySelector(".ic").textContent = p.ic;
+    b.querySelector(".t span").textContent = p.n;
+    b.querySelector("small").textContent = CAT[p.c].nom + (p.s ? " · " + p.s : "");
+    if (i === 0) b.classList.add("sel");
+    b.onclick = () => ouvrir(p, true);
+    li.appendChild(b); res.appendChild(li);
+  });
+}
+q.addEventListener("input", chercher);
+q.addEventListener("keydown", ev => {
+  if (!liste.length) return;
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    ev.preventDefault(); sel = (sel + (ev.key === "ArrowDown" ? 1 : liste.length - 1)) % liste.length;
+    res.querySelectorAll("button").forEach((b, i) => b.classList.toggle("sel", i === sel));
+  } else if (ev.key === "Enter") { ouvrir(liste[sel], true); }
+});
+$("#effacer").onclick = () => { q.value = ""; chercher(); q.focus(); };
+
+// ----------------------------------------------------------- onglets « bientot »
+let tToast;
+function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("vu"); clearTimeout(tToast); tToast = setTimeout(() => e.classList.remove("vu"), 2600); }
+document.querySelectorAll(".onglet").forEach(o => o.onclick = () => {
+  const id = o.dataset.onglet;
+  document.querySelectorAll(".onglet").forEach(x => { x.classList.toggle("on", x === o); x.setAttribute("aria-selected", x === o); });
+  $("#vue-carte").style.display = id === "carte" ? "" : "none";
+  $("#vue-itineraires").style.display = id === "itineraires" ? "block" : "none";
+  $("#vue-bestiaire").style.display = id === "bestiaire" ? "block" : "none";
+  if (id !== "carte") toast("🚧 Cette partie de l'atlas arrive bientôt !");
+});
+document.querySelector("#cartouche .bientot").onclick = () => toast("🚧 Première version : itinéraires, bestiaire et brouillard arrivent bientôt.");
+function ouvrirPanneau(v) { $("#panneau").classList.toggle("ouvert", v); }
+$("#bascule").onclick = () => ouvrirPanneau(true);
+
+// ----------------------------------------------------------- demarrage
+function demarrer() {
+  mesurer();
+  vue.k = kFit; const m = insets();
+  vue.tx = (m.g + W - m.d) / 2 - T / 2 * vue.k; vue.ty = (m.h + H - m.b) / 2 - T / 2 * vue.k;
+  borner();
+  if (params.get("legende") === "1") ouvrirPanneau(true);
+  if (params.get("q")) { q.value = params.get("q"); chercher(); if (innerWidth <= 820) ouvrirPanneau(true); }
+  const z = parseFloat(params.get("zoom"));
+  let foc = params.get("focus"), cible = null;
+  if (foc) {
+    if (parId[foc]) cible = [parId[foc].u, parId[foc].v];
+    else { const c = foc.split(",").map(Number); if (c.length === 2 && c.every(isFinite)) cible = versCarte(c[0], c[1]); }
+  }
+  const o = params.get("ouvrir") && parId[params.get("ouvrir")];
+  if (o) { ouvrir(o, false); cible = cible || [o.u, o.v]; mesurer(); }
+  if (cible || z) {
+    const kk = kFit * (z || (o ? 3 : 1)); const [cx, cy] = centreEcran();
+    const [u, v] = cible || [T / 2, T / 2];
+    vue.k = kk; vue.tx = cx - u * kk; vue.ty = cy - v * kk; borner();
+  }
+  dessiner();
+  $("#chargement").classList.add("fini");
+}
+if (!D) { $("#chargement").innerHTML = "<div style='text-align:center;padding:20px'>Les données de l'atlas n'ont pas pu être lues.</div>"; return; }
+const img = $("#fond");
+if (img.complete) demarrer(); else { img.addEventListener("load", demarrer); img.addEventListener("error", demarrer); }
+})();
+</script>
+</body>
+</html>

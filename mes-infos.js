@@ -53,16 +53,46 @@ const PROJETS = [
   },
 
   {
-    titre: "Affiche Cringe Christmas",
+    titre: "Concours pour l'anglais",
     type: "Graphisme",
     statut: "Terminé",
     date: "Décembre 2026",
-    resume: "L'affiche A3 du concours du pull de Noël le plus moche.",
-    description: "Une affiche au format A3 pour annoncer la « Cringe Christmas Sweater Party » : concours du pull le plus moche et chocolat chaud. Père Noël à lunettes, pull à renne et guirlandes lumineuses.",
-    images: ["images/affiche-noel.jpg"],
+    resume: "L'affiche A3 d'un concours de Noël pour le cours d'anglais.",
+    description: "Une affiche au format A3 pour annoncer un concours de Noël organisé pour l'anglais : concours du pull le plus moche et chocolat chaud. Père Noël à lunettes, pull à renne et guirlandes lumineuses.",
+    images: [],
     emoji: "🎄",
     outils: ["HTML / CSS"],
     liens: [],
+  },
+
+  {
+    titre: "Nordlys",
+    type: "Expérience 3D",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Une nuit dans un fjord sous les aurores boréales, en 3D temps réel dans le navigateur.",
+    description: "Une scène 3D calculée en direct par la carte graphique : un fjord norvégien, de l'eau qui reflète tout, des étoiles filantes et des aurores boréales qui dansent. Clique pour faire s'envoler des lanternes, change les couleurs du ciel, active la musique d'ambiance générée en direct, et passe en mode photo pour télécharger ton fond d'écran.",
+    images: ["images/nordlys.jpg"],
+    emoji: "🌌",
+    outils: ["WebGL", "Shaders GLSL", "Web Audio"],
+    liens: [
+      { texte: "Visiter Nordlys", url: "projets/nordlys/" },
+    ],
+  },
+
+  {
+    titre: "Atlas de Midgard",
+    type: "Site",
+    statut: "Bientôt fini",
+    date: "2026",
+    resume: "La carte interactive du monde de Phantom Time Puzzle 3D : 175 lieux à explorer.",
+    description: "Toute la carte du monde ouvert de mon jeu, dans le navigateur : villages, donjons, sanctuaires, campements, boss, grottes… 175 lieux placés exactement comme dans le jeu, avec leur histoire. Zoom, recherche, légende à filtrer. Encore à venir : les itinéraires et le bestiaire.",
+    images: ["images/atlas-midgard.jpg"],
+    emoji: "🗺️",
+    outils: ["HTML / CSS / JS", "Python"],
+    liens: [
+      { texte: "Visiter l'atlas", url: "projets/atlas-midgard/" },
+    ],
   },
 
   {
@@ -80,15 +110,6 @@ const PROJETS = [
     statut: "Prévu",
     resume: "Des cartes pour apprendre l'allemand et l'anglais, qui te remontrent plus souvent les mots que tu rates.",
     emoji: "🗣️",
-    outils: ["HTML / CSS / JS"],
-  },
-
-  {
-    titre: "Agenda familial",
-    type: "Appli",
-    statut: "Prévu",
-    resume: "Un agenda partagé pour toute la famille : chacun voit et ajoute les rendez-vous, les sorties et les anniversaires.",
-    emoji: "📅",
     outils: ["HTML / CSS / JS"],
   },
 
