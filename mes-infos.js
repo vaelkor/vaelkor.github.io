@@ -25,6 +25,66 @@ const PROJETS = [
   },
 
   {
+    titre: "Gravité",
+    type: "Jeu",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Crée ta galaxie : lance des planètes, fais naître des étoiles et nourris des trous noirs.",
+    description: "Un bac à sable de gravité : tu lances des astéroïdes, des planètes, des étoiles et des trous noirs au lance-pierre, et la physique fait le reste. Orbites, collisions, étoiles qui naissent, supernovas qui se transforment en trous noirs… Avec des scénarios tout prêts (dont deux galaxies qui se percutent), le mode « orbite auto » pour faire de beaux systèmes solaires en un clic, et 7 défis à réussir.",
+    images: ["images/gravite.jpg"],
+    emoji: "🌍",
+    outils: ["HTML / Canvas / JS", "Physique", "Web Audio"],
+    liens: [
+      { texte: "Jouer à Gravité", url: "projets/gravite/" },
+    ],
+  },
+
+  {
+    titre: "BeatForge",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Ma boîte à rythmes : crée tes propres beats au doigt, directement sur ton téléphone.",
+    description: "Un vrai studio de musique dans le navigateur, avec tous les sons fabriqués en direct. 10 styles (Trap, Drill, Phonk, Amapiano, Jersey club, Reggaeton, House, Lo-fi, 8-bit, Épique viking) avec chacun sa démo, des rolls de hi-hats et des 808 qui glissent, des mélodies qui sonnent toujours juste avec arpégiateur et accords tout prêts, 8 patterns à enchaîner, des pads pour jouer au doigt, ta propre voix comme instrument, un filtre DJ qui s'enregistre, un mode concert plein écran, et l'export en fichier audio (même piste par piste). Un bouton « Inspire-moi » invente un morceau entier.",
+    images: ["images/beatforge.jpg"],
+    emoji: "🎵",
+    outils: ["HTML / CSS / JS", "Web Audio", "PWA"],
+    liens: [
+      { texte: "Ouvrir BeatForge", url: "projets/beatforge/" },
+    ],
+  },
+
+  {
+    titre: "Le Décideur",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "T'arrives pas à choisir ? La roue, la pièce, les dés ou l'oracle décident pour toi.",
+    description: "L'appli pour quand personne n'arrive à se décider : une roue qui tourne avec confettis (avec des roues toutes prêtes et un lien pour la partager), pile ou face en 3D, des équipes tirées au hasard, « Qui commence ? » où tout le monde pose un doigt sur l'écran, des dés 3D et une boule magique qui répond oui ou non. S'installe sur le téléphone comme une vraie appli.",
+    images: ["images/decideur.jpg"],
+    emoji: "🎡",
+    outils: ["HTML / CSS / JS", "Web Audio", "PWA"],
+    liens: [
+      { texte: "Ouvrir Le Décideur", url: "projets/decideur/" },
+    ],
+  },
+
+  {
+    titre: "Atlas de Midgard",
+    type: "Site",
+    statut: "Bientôt fini",
+    date: "2026",
+    resume: "La carte interactive du monde de Phantom Time Puzzle 3D : 175 lieux à explorer.",
+    description: "Toute la carte du monde ouvert de mon jeu, dans le navigateur : villages, donjons, sanctuaires, campements, boss, grottes… 175 lieux placés exactement comme dans le jeu, avec leur histoire. Zoom, recherche, légende à filtrer. Encore à venir : les itinéraires et le bestiaire.",
+    images: ["images/atlas-midgard.jpg"],
+    emoji: "🗺️",
+    outils: ["HTML / CSS / JS", "Python"],
+    liens: [
+      { texte: "Visiter l'atlas", url: "projets/atlas-midgard/" },
+    ],
+  },
+
+  {
     titre: "Révisions Brevet",
     type: "Site",
     statut: "En ligne",
@@ -66,81 +126,12 @@ const PROJETS = [
   },
 
   {
-    titre: "Gravité",
-    type: "Jeu",
-    statut: "Terminé",
-    date: "2026",
-    resume: "Crée ta galaxie : lance des planètes, fais naître des étoiles et nourris des trous noirs.",
-    description: "Un bac à sable de gravité : tu lances des astéroïdes, des planètes, des étoiles et des trous noirs au lance-pierre, et la physique fait le reste. Orbites, collisions, étoiles qui naissent, supernovas qui se transforment en trous noirs… Avec des scénarios tout prêts (dont deux galaxies qui se percutent), le mode « orbite auto » pour faire de beaux systèmes solaires en un clic, et 7 défis à réussir.",
-    images: ["images/gravite.jpg"],
-    emoji: "🌍",
-    outils: ["HTML / Canvas / JS", "Physique", "Web Audio"],
-    liens: [
-      { texte: "Jouer à Gravité", url: "projets/gravite/" },
-    ],
-  },
-
-  {
-    titre: "BeatForge",
-    type: "Appli",
-    statut: "Terminé",
-    date: "2026",
-    resume: "Ma boîte à rythmes : crée tes propres beats au doigt, directement sur ton téléphone.",
-    description: "Un vrai studio de musique dans le navigateur, avec tous les sons fabriqués en direct. 10 styles (Trap, Drill, Phonk, Amapiano, Jersey club, Reggaeton, House, Lo-fi, 8-bit, Épique viking) avec chacun sa démo, des rolls de hi-hats et des 808 qui glissent, des mélodies qui sonnent toujours juste avec arpégiateur et accords tout prêts, 8 patterns à enchaîner, des pads pour jouer au doigt, ta propre voix comme instrument, un filtre DJ qui s'enregistre, un mode concert plein écran, et l'export en fichier audio (même piste par piste). Un bouton « Inspire-moi » invente un morceau entier.",
-    images: ["images/beatforge.jpg"],
-    emoji: "🎵",
-    outils: ["HTML / CSS / JS", "Web Audio", "PWA"],
-    liens: [
-      { texte: "Ouvrir BeatForge", url: "projets/beatforge/" },
-    ],
-  },
-
-  {
-    titre: "Atlas de Midgard",
-    type: "Site",
-    statut: "Bientôt fini",
-    date: "2026",
-    resume: "La carte interactive du monde de Phantom Time Puzzle 3D : 175 lieux à explorer.",
-    description: "Toute la carte du monde ouvert de mon jeu, dans le navigateur : villages, donjons, sanctuaires, campements, boss, grottes… 175 lieux placés exactement comme dans le jeu, avec leur histoire. Zoom, recherche, légende à filtrer. Encore à venir : les itinéraires et le bestiaire.",
-    images: ["images/atlas-midgard.jpg"],
-    emoji: "🗺️",
-    outils: ["HTML / CSS / JS", "Python"],
-    liens: [
-      { texte: "Visiter l'atlas", url: "projets/atlas-midgard/" },
-    ],
-  },
-
-  {
-    titre: "Le Décideur",
-    type: "Appli",
-    statut: "Terminé",
-    date: "2026",
-    resume: "T'arrives pas à choisir ? La roue, la pièce, les dés ou l'oracle décident pour toi.",
-    description: "L'appli pour quand personne n'arrive à se décider : une roue qui tourne avec confettis (avec des roues toutes prêtes et un lien pour la partager), pile ou face en 3D, des équipes tirées au hasard, « Qui commence ? » où tout le monde pose un doigt sur l'écran, des dés 3D et une boule magique qui répond oui ou non. S'installe sur le téléphone comme une vraie appli.",
-    images: ["images/decideur.jpg"],
-    emoji: "🎡",
-    outils: ["HTML / CSS / JS", "Web Audio", "PWA"],
-    liens: [
-      { texte: "Ouvrir Le Décideur", url: "projets/decideur/" },
-    ],
-  },
-
-  {
     titre: "Phantom Time Puzzle 3D dans le navigateur",
     type: "Jeu",
     statut: "Prévu",
     resume: "Mon jeu jouable directement sur un lien, sans rien télécharger.",
     emoji: "🌐",
     outils: ["Godot 4", "Web"],
-  },
-
-  {
-    titre: "Appli de vocabulaire",
-    type: "Appli",
-    statut: "Prévu",
-    resume: "Des cartes pour apprendre l'allemand et l'anglais, qui te remontrent plus souvent les mots que tu rates.",
-    emoji: "🗣️",
-    outils: ["HTML / CSS / JS"],
   },
 
   {
@@ -168,6 +159,15 @@ const PROJETS = [
     resume: "Un petit jeu d'arcade rapide, pour jouer 2 minutes entre deux cours.",
     emoji: "📱",
     outils: ["Godot 4"],
+  },
+
+  {
+    titre: "Appli de vocabulaire",
+    type: "Appli",
+    statut: "Prévu",
+    resume: "Des cartes pour apprendre l'allemand et l'anglais, qui te remontrent plus souvent les mots que tu rates.",
+    emoji: "🗣️",
+    outils: ["HTML / CSS / JS"],
   },
 
 ];
