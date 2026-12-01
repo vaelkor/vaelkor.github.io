@@ -81,21 +81,6 @@ const PROJETS = [
   },
 
   {
-    titre: "Nordlys",
-    type: "Expérience 3D",
-    statut: "Terminé",
-    date: "2026",
-    resume: "Une nuit dans un fjord sous les aurores boréales, en 3D temps réel dans le navigateur.",
-    description: "Une scène 3D calculée en direct par la carte graphique : un fjord norvégien, de l'eau qui reflète tout, des étoiles filantes et des aurores boréales qui dansent. Clique pour faire s'envoler des lanternes, change les couleurs du ciel, active la musique d'ambiance générée en direct, et passe en mode photo pour télécharger ton fond d'écran.",
-    images: ["images/nordlys.jpg"],
-    emoji: "🌌",
-    outils: ["WebGL", "Shaders GLSL", "Web Audio"],
-    liens: [
-      { texte: "Visiter Nordlys", url: "projets/nordlys/" },
-    ],
-  },
-
-  {
     titre: "Atlas de Midgard",
     type: "Site",
     statut: "Bientôt fini",
