@@ -66,21 +66,6 @@ const PROJETS = [
   },
 
   {
-    titre: "Échos",
-    type: "Jeu",
-    statut: "Terminé",
-    date: "2026",
-    resume: "Un jeu de réflexion où tes fantômes du passé t'aident à ouvrir les portes.",
-    description: "Un puzzle à boucles temporelles : à chaque fois que le temps se rembobine, un écho de toi rejoue exactement tes mouvements de la boucle d'avant. Utilise tes anciens toi pour tenir les dalles, ouvrir les portes et atteindre le portail runique… sans créer de paradoxe ! 17 niveaux, tous vérifiés par un programme qui les résout, 3 étoiles à gagner par niveau, musique et sons créés en direct. Se joue au clavier (ZQSD ou flèches) ou au doigt sur téléphone.",
-    images: ["images/echos.jpg"],
-    emoji: "👻",
-    outils: ["HTML / Canvas / JS", "Web Audio", "Python"],
-    liens: [
-      { texte: "Jouer à Échos", url: "projets/echos/" },
-    ],
-  },
-
-  {
     titre: "Atlas de Midgard",
     type: "Site",
     statut: "Bientôt fini",
