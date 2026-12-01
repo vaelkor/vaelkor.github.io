@@ -110,8 +110,28 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--bo
 .c-boutons a{padding:12px 18px;border-radius:14px;text-decoration:none;font-weight:700;border:1px solid var(--bord);background:rgba(255,255,255,.04);transition:transform .2s,border-color .2s,background .2s}
 .c-boutons a:hover{transform:translateY(-2px);border-color:var(--c);background:rgba(168,85,247,.15)}
 .c-boutons a.principal{color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);border-color:transparent;box-shadow:0 8px 26px rgba(236,72,153,.3)}
+#c-form{display:grid;gap:14px;margin:20px 0 18px}
+#c-form label{display:grid;gap:6px;font-weight:700;font-size:15px}
+#c-form label i{font-weight:400;color:var(--doux);font-style:normal}
+#c-form input,#c-form select,#c-form textarea{font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--bord);background:rgba(8,5,14,.7);color:var(--texte);outline:none;resize:vertical}
+#c-form input:focus,#c-form select:focus,#c-form textarea:focus{border-color:var(--c);box-shadow:0 0 0 3px rgba(168,85,247,.25)}
+.c-label{font-weight:700;font-size:15px}
+.c-types{display:flex;flex-wrap:wrap;gap:8px;margin-top:-6px}
+.c-types button{font:inherit;font-size:15px;font-weight:700;padding:10px 16px;border-radius:12px;border:1px solid var(--bord);background:rgba(255,255,255,.04);color:var(--texte);cursor:pointer;transition:.2s}
+.c-types button:hover{border-color:var(--c)}
+.c-types button.actif{color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);border-color:transparent}
+.c-ligne{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:600px){.c-ligne{grid-template-columns:1fr}}
+#c-pot{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.c-envoyer{justify-self:start;font:inherit;font-size:17px;font-weight:800;padding:13px 28px;border:0;border-radius:14px;cursor:pointer;color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);box-shadow:0 8px 26px rgba(236,72,153,.3);transition:transform .2s}
+.c-envoyer:hover{transform:translateY(-2px)}
+.c-envoyer:disabled{opacity:.5;cursor:default;transform:none}
+.c-etat{font-weight:700;min-height:1.4em}
+.c-etat.oui{color:#86efac}
+.c-etat.non{color:#fda4af}
 .c-adresse{color:var(--doux);font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.c-adresse a{color:#f0abfc;font-weight:700;word-break:break-all}
+.c-adresse b{color:#f0abfc;word-break:break-all}
+.c-adresse a{color:#f0abfc;font-weight:700}
 #c-copier{font:inherit;font-size:13px;padding:4px 12px;border-radius:8px;border:1px solid var(--bord);background:transparent;color:var(--texte);cursor:pointer}
 #c-copier:hover{border-color:var(--c)}
 
@@ -186,9 +206,20 @@ footer b{color:var(--texte)}
   <h2>✉️ Me contacter</h2>
   <div class="contact">
    <p class="c-intro">Une idée, une <b>suggestion d'amélioration</b>, un bug, ou juste un avis sur un de mes projets ? Écris-moi ! <b>Je prends tout, positif ou pas</b> : c'est comme ça que je m'améliore.</p>
-   <p class="c-astuce">👉 Précise bien dans ton message <b>de quel projet tu parles</b> et <b>si c'est une suggestion d'amélioration</b>. Les boutons ci-dessous préparent le mail pour toi.</p>
-   <div class="c-boutons" id="c-boutons"></div>
-   <div class="c-adresse">ou écris directement à <a id="c-mail" href="#"></a> <button id="c-copier" type="button">Copier</button></div>
+   <form id="c-form" novalidate>
+    <div class="c-label">C'est quoi ?</div>
+    <div class="c-types" id="c-types"></div>
+    <div class="c-ligne">
+     <label>Quel projet ?<select id="c-projet"><option value="Tout le site">Tout le site</option></select></label>
+     <label>Ton pseudo <i>(facultatif)</i><input id="c-pseudo" maxlength="60" autocomplete="nickname"></label>
+    </div>
+    <label>Ton message<textarea id="c-msg" rows="5" maxlength="4000" placeholder="Écris ici… (positif ou pas, je prends tout)"></textarea></label>
+    <label>Ton e-mail, si tu veux une réponse <i>(facultatif)</i><input id="c-retour" type="email" maxlength="120" autocomplete="email"></label>
+    <input type="text" name="_honey" id="c-pot" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="c-envoyer" id="c-envoyer" type="submit">Envoyer 🚀</button>
+    <div class="c-etat" id="c-etat" role="status"></div>
+   </form>
+   <div class="c-adresse">Tu préfères ta boîte mail ? Écris à <b id="c-mail"></b> <button id="c-copier" type="button">Copier</button> <a id="c-gmail" target="_blank" rel="noopener">Ouvrir dans Gmail</a></div>
   </div>
  </section>
 
@@ -278,14 +309,38 @@ function demarrer() {
   const ct = MOI.contact;
   if (ct && ct.nom && ct.domaine) {
     const mail = ct.nom + "@" + ct.domaine;
-    const lien = (objet, corps) => "mailto:" + mail + "?subject=" + encodeURIComponent(objet) + "&body=" + encodeURIComponent(corps);
-    $("#c-mail").textContent = mail; $("#c-mail").href = lien("Message depuis ton site", "");
-    [["💡 Suggestion d'amélioration", "[Suggestion d'amélioration] ", "Projet concerné : \n\nMa suggestion : \n", true],
-     ["🐛 Signaler un bug", "[Bug] ", "Projet concerné : \nAppareil (PC, téléphone…) : \n\nCe qui ne marche pas : \n"],
-     ["⭐ Donner mon avis", "[Avis] ", "Projet concerné : \n\nMon avis (positif ou pas) : \n"],
-     ["💬 Autre chose", "[Message] ", ""]].forEach(([t, objet, corps, principal]) => {
-      const a = el("a", principal ? "principal" : "", t); a.href = lien(objet + "Site de " + pseudo, corps); $("#c-boutons").append(a);
+    $("#c-mail").textContent = mail;
+    $("#c-gmail").href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(mail) + "&su=" + encodeURIComponent("[Message] Site de " + pseudo);
+    // le formulaire : envoyé par FormSubmit (service gratuit) directement dans la boîte mail, sans appli mail
+    let type = "Suggestion d'amélioration";
+    [["💡", "Suggestion d'amélioration"], ["🐛", "Bug"], ["⭐", "Avis"], ["💬", "Autre"]].forEach(([e, t], i) => {
+      const b = el("button", i ? "" : "actif", e + " " + t); b.type = "button";
+      b.onclick = () => { type = t; document.querySelectorAll("#c-types button").forEach(x => x.classList.toggle("actif", x === b)); };
+      $("#c-types").append(b);
     });
+    FAITS.forEach(p => { const o = el("option", "", p.titre); o.value = p.titre; $("#c-projet").append(o); });
+    $("#c-form").onsubmit = async e => {
+      e.preventDefault();
+      const etat = $("#c-etat"), msg = $("#c-msg").value.trim();
+      if ($("#c-pot").value) return;                       // robot
+      if (msg.length < 3) { etat.className = "c-etat non"; etat.textContent = "Écris un message d'abord 😉"; $("#c-msg").focus(); return; }
+      const btn = $("#c-envoyer"); btn.disabled = true; etat.className = "c-etat"; etat.textContent = "Envoi en cours…";
+      const projet = $("#c-projet").value, de = $("#c-pseudo").value.trim() || "Anonyme", retour = $("#c-retour").value.trim();
+      try {
+        const r = await fetch("https://formsubmit.co/ajax/" + mail, {
+          method: "POST", headers: {"Content-Type": "application/json", "Accept": "application/json"},
+          body: JSON.stringify({ _subject: "[" + type + "] " + projet + " — de " + de, _template: "table", _captcha: "false",
+            "Type": type, "Projet": projet, "De": de, "Message": msg, ...(retour ? { "Répondre à": retour, _replyto: retour } : {}) })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || String(j.success) !== "true") throw new Error(j.message || r.status);
+        etat.className = "c-etat oui"; etat.textContent = "Message envoyé ✓ Merci beaucoup !";
+        $("#c-msg").value = "";
+      } catch (err) {
+        etat.className = "c-etat non"; etat.textContent = "Oups, l'envoi n'a pas marché. Réessaie, ou écris à " + mail + ".";
+      }
+      btn.disabled = false;
+    };
     $("#c-copier").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(mail).then(() => { $("#c-copier").textContent = "Copié ✓"; setTimeout(() => $("#c-copier").textContent = "Copier", 1800); }); };
   } else $("#bloc-contact").remove();
 
