@@ -113,7 +113,72 @@
       }
     }
   };
-  BF.KIT_ORDER = ['trap', 'house', 'lofi', 'bit8', 'viking'];
+  Object.assign(BF.KITS, {
+    phonk: {
+      nom: 'Phonk', bpm: 130, swing: 0, synth: 'cowbell', bass: '808sat', gammes: ['phrygien', 'mineur', 'harmonique'],
+      fx: { rev: 0.22, del: 0.18, pump: 0.15 }, revSize: 2, sends: SENDS, color: 9500, crackle: 0.02,
+      noms: { perc: 'Cowbell' },
+      voices: {
+        kick: { f0: 210, f1: 50, pd: 0.05, dec: 0.3, click: 0.8, drive: 4 },
+        snare: { body: 230, bodyG: 0.5, hp: 1500, ndec: 0.14, nG: 0.9 },
+        clap: { f: 1400, dec: 0.16, g: 1.35 },
+        ch: { dec: 0.03, g: 0.62 }, oh: { dec: 0.22 },
+        perc: { type: 'cowbell', f: 600, dec: 0.3, g: 0.5 },
+        b808: { dec: 1.2, drive: 6 }
+      }
+    },
+    drill: {
+      nom: 'Drill', bpm: 142, swing: 0, synth: 'piano', bass: 'drill808', gammes: ['harmonique', 'mineur', 'phrygien'],
+      fx: { rev: 0.3, del: 0.22, pump: 0 }, revSize: 2.4, sends: SENDS,
+      voices: {
+        kick: { f0: 170, f1: 50, pd: 0.05, dec: 0.28, click: 0.6, drive: 2.4 },
+        snare: { body: 240, bodyG: 0.35, hp: 2000, ndec: 0.15, nG: 0.95 },
+        clap: { f: 1600, dec: 0.18, g: 1.25 },
+        ch: { dec: 0.03, g: 0.62 }, oh: { dec: 0.25 },
+        rim: { f1: 1900, f2: 520 },
+        perc: { type: 'conga', f: 420, dec: 0.2, g: 0.55 },
+        b808: { dec: 1.5, drive: 3 }
+      }
+    },
+    afro: {
+      nom: 'Amapiano', bpm: 113, swing: 14, synth: 'epiano', bass: 'logdrum', gammes: ['dorien', 'mineur', 'majeur'],
+      fx: { rev: 0.3, del: 0.25, pump: 0.1 }, revSize: 2.6, sends: SENDS,
+      noms: { tomL: 'Conga ↓', tomH: 'Conga ↑', perc: 'Shaker' },
+      voices: {
+        kick: { f0: 120, f1: 46, pd: 0.06, dec: 0.35, click: 0.2, drive: 1.4 },
+        clap: { f: 1250, dec: 0.25, g: 1.2 },
+        ch: { dec: 0.04, g: 0.6 }, oh: { dec: 0.25 },
+        tomL: { f: 150, dec: 0.28, noise: 0.06, pd: 0.03 }, tomH: { f: 225, dec: 0.24, noise: 0.06, pd: 0.03 },
+        rim: { f1: 1500, f2: 500 },
+        perc: { type: 'shaker', g: 0.9 },
+        b808: { dec: 0.8 }
+      }
+    },
+    jersey: {
+      nom: 'Jersey club', bpm: 140, swing: 0, synth: 'voix', bass: 'sub', gammes: ['mineur', 'dorien', 'majeur'],
+      fx: { rev: 0.25, del: 0.2, pump: 0.3 }, revSize: 2, sends: SENDS,
+      noms: { perc: 'Grince' },
+      voices: {
+        kick: { f0: 185, f1: 50, pd: 0.05, dec: 0.3, click: 0.6, drive: 2.2 },
+        clap: { f: 1300, dec: 0.22, g: 1.3 },
+        ch: { dec: 0.035, g: 0.62 },
+        perc: { type: 'squeak', f: 1300, g: 0.35 }
+      }
+    },
+    reggaeton: {
+      nom: 'Reggaeton', bpm: 94, swing: 0, synth: 'pluck', bass: 'sub', gammes: ['mineur', 'harmonique', 'dorien'],
+      fx: { rev: 0.25, del: 0.22, pump: 0.2 }, revSize: 2.2, sends: SENDS,
+      noms: { perc: 'Timbal', snare: 'Dembow' },
+      voices: {
+        kick: { f0: 150, f1: 48, pd: 0.06, dec: 0.32, click: 0.4, drive: 2 },
+        snare: { body: 205, bodyG: 0.55, hp: 1300, ndec: 0.16, nG: 0.8 },
+        rim: { f1: 1600, f2: 450, dec: 0.05 },
+        tomH: { f: 210, dec: 0.3 },
+        perc: { type: 'timbale', f: 520, dec: 0.35, g: 0.5 }
+      }
+    }
+  });
+  BF.KIT_ORDER = ['trap', 'drill', 'phonk', 'house', 'jersey', 'afro', 'reggaeton', 'lofi', 'bit8', 'viking'];
 
   // Sons du synthé mélodique et de la basse
   BF.SYNTHS = {
@@ -122,21 +187,27 @@
     pad:    { nom: 'Nappe', kind: 'sub', oct: -1, o: [{ w: 'sawtooth', d: -14, g: 0.35 }, { w: 'sawtooth', d: 0, g: 0.35 }, { w: 'sawtooth', d: 14, g: 0.35 }, { w: 'triangle', oct: 1, g: 0.2 }], fb: 700, fe: 1300, fa: 0.5, fd: 0.8, fs: 0.5, q: 1, a: 0.3, d: 0.5, s: 0.8, r: 0.9, gain: 0.21 },
     cloche: { nom: 'Cloche', kind: 'fm', ratio: 3.5, i0: 3.5, i1: 0.25, id: 0.9, a: 0.002, d: 1.4, s: 0, r: 0.6, gain: 0.26 },
     epiano: { nom: 'Piano électrique', kind: 'fm', ratio: 1, i0: 2, i1: 0.35, id: 0.8, ratio2: 14, i2: 0.5, i2d: 0.04, a: 0.003, d: 1.8, s: 0.18, r: 0.25, gain: 0.22 },
-    chip:   { nom: 'Chiptune', kind: 'sub', o: [{ w: 'pulse', g: 0.5 }], fb: 12000, fe: 0, q: 0.5, a: 0.001, d: 0.1, s: 0.7, r: 0.03, vib: [6, 15, 0.3], gain: 0.36 },
+    chip:   { nom: 'Chiptune', kind: 'sub', o: [{ w: 'pulse', g: 0.5 }], fb: 12000, fe: 0, q: 0.5, a: 0.001, d: 0.1, s: 0.7, r: 0.03, vib: [6, 15, 0.3], gain: 0.46 },
     cor:    { nom: 'Cor viking', kind: 'sub', oct: -1, o: [{ w: 'sawtooth', d: -7, g: 0.4 }, { w: 'sawtooth', d: 0, g: 0.4 }, { w: 'sawtooth', d: 7, g: 0.4 }], fb: 350, fe: 1700, fa: 0.09, fd: 0.35, fs: 0.55, q: 2.2, a: 0.07, d: 0.3, s: 0.85, r: 0.35, vib: [5, 9, 0.35], gain: 0.24 },
+    piano:  { nom: 'Piano', kind: 'fm', ratio: 1, i0: 1.7, i1: 0.12, id: 0.5, ratio2: 4, i2: 0.35, i2d: 0.08, a: 0.002, d: 1.5, s: 0.06, r: 0.3, gain: 0.26 },
+    cowbell: { nom: 'Cowbell (phonk)', kind: 'sub', ft: 'bandpass', fbRel: 2.3, fe: 0, q: 1.4, o: [{ w: 'square', g: 0.5 }, { w: 'square', r: 1.48, g: 0.5 }], a: 0.001, d: 0.35, s: 0, r: 0.1, gain: 0.5 },
+    voix:   { nom: 'Voix (chop)', kind: 'vox', o: [{ w: 'sawtooth', d: -6, g: 0.5 }, { w: 'sawtooth', d: 6, g: 0.5 }], a: 0.006, d: 0.25, s: 0.55, r: 0.08, vib: [5.5, 18, 0.12], gain: 0.5 },
     stab:   { nom: 'Stab house', kind: 'sub', o: [{ w: 'sawtooth', d: -12, g: 0.4 }, { w: 'sawtooth', d: 12, g: 0.4 }, { w: 'square', oct: -1, g: 0.25 }], fb: 300, fe: 5200, fa: 0.002, fd: 0.14, fs: 0.05, q: 7, a: 0.002, d: 0.25, s: 0.15, r: 0.1, gain: 0.24 }
   };
-  BF.SYNTH_ORDER = ['pluck', 'lead', 'pad', 'cloche', 'epiano', 'chip', 'cor', 'stab'];
+  BF.SYNTH_ORDER = ['pluck', 'lead', 'pad', 'cloche', 'epiano', 'piano', 'cowbell', 'voix', 'chip', 'cor', 'stab'];
 
   BF.BASSES = {
-    '808':    { nom: '808 glissée', kind: 'sub', o: [{ w: 'sine', g: 1 }], fb: 8000, fe: 0, q: 0.5, a: 0.003, d: 1.4, s: 0.35, r: 0.12, pe: [2.4, 0.045], drive: 3, gain: 0.5 },
+    '808':    { nom: '808 glissée', kind: 'sub', o: [{ w: 'sine', g: 1 }], fb: 8000, fe: 0, q: 0.5, a: 0.003, d: 1.4, s: 0.35, r: 0.12, pe: [2.4, 0.045], drive: 3, glide: 0.07, gain: 0.5 },
+    drill808: { nom: '808 drill', kind: 'sub', o: [{ w: 'sine', g: 1 }, { w: 'triangle', g: 0.15 }], fb: 6000, fe: 0, q: 0.5, a: 0.003, d: 1.8, s: 0.55, r: 0.15, pe: [2, 0.04], drive: 3.5, glide: 0.11, gain: 0.48 },
+    '808sat': { nom: '808 saturée', kind: 'sub', o: [{ w: 'sine', g: 1 }], fb: 5000, fe: 0, q: 0.5, a: 0.002, d: 1.2, s: 0.4, r: 0.1, pe: [2.6, 0.04], drive: 9, glide: 0.05, gain: 0.36 },
+    logdrum:  { nom: 'Log drum', kind: 'sub', o: [{ w: 'sine', g: 0.9 }, { w: 'square', g: 0.12 }], fb: 700, fe: 1500, fa: 0.002, fd: 0.08, fs: 0, q: 4, pe: [1.7, 0.06], a: 0.002, d: 0.38, s: 0, r: 0.1, drive: 2, glide: 0.05, gain: 0.55 },
     sub:      { nom: 'Sub', kind: 'sub', o: [{ w: 'sine', g: 0.8 }, { w: 'triangle', g: 0.25 }], fb: 900, fe: 300, fa: 0.005, fd: 0.1, fs: 0.2, q: 0.7, a: 0.004, d: 0.3, s: 0.85, r: 0.07, drive: 1.6, gain: 0.48 },
     acide:    { nom: 'Acide', kind: 'sub', o: [{ w: 'sawtooth', g: 0.7 }], fb: 180, fe: 2400, fa: 0.003, fd: 0.16, fs: 0.05, q: 11, a: 0.003, d: 0.2, s: 0.8, r: 0.05, drive: 2, gain: 0.3 },
     rond:     { nom: 'Ronde', kind: 'sub', o: [{ w: 'sine', g: 0.8 }, { w: 'triangle', g: 0.3 }], fb: 800, fe: 400, fa: 0.005, fd: 0.2, fs: 0.3, q: 0.8, a: 0.01, d: 0.4, s: 0.7, r: 0.12, gain: 0.5 },
     triangle: { nom: 'Triangle 8-bit', kind: 'sub', o: [{ w: 'triangle', g: 1 }], fb: 15000, fe: 0, q: 0.5, a: 0.002, d: 0.1, s: 0.9, r: 0.03, gain: 0.45 },
     drone:    { nom: 'Bourdon', kind: 'sub', o: [{ w: 'sawtooth', d: -14, g: 0.5 }, { w: 'sawtooth', d: 14, g: 0.5 }, { w: 'sine', oct: -1, g: 0.45 }], fb: 380, fe: 500, fa: 0.2, fd: 0.6, fs: 0.4, q: 1.5, a: 0.08, d: 0.5, s: 0.9, r: 0.4, gain: 0.28 }
   };
-  BF.BASS_ORDER = ['808', 'sub', 'acide', 'rond', 'triangle', 'drone'];
+  BF.BASS_ORDER = ['808', 'drill808', '808sat', 'sub', 'acide', 'rond', 'logdrum', 'triangle', 'drone'];
 
   /* ---------- Démos ----------
      d : chaînes de 16 pas par piste ('.' rien, 'o' fantôme, 'x' normal, 'X' accent)
@@ -228,6 +299,94 @@
         { d: { tomL: 'o.o.x.x.xxxxXXXX', tomH: '........x.x.xxXX', kick: 'X...............', perc: 'X...............' },
           m: [[0, 7, 16]],
           b: [[0, 0, 16]] }
+      ]
+    },
+    {
+      nom: 'Drift Phonk', desc: 'Cowbell qui tourne et 808 saturée', kit: 'phonk', bpm: 130, key: 1, scale: 'phrygien', swing: 0,
+      fx: { rev: 0.22, del: 0.18, pump: 0.15 }, chain: [0, 1, 1, 2, 1, 2, 3, 1],
+      pats: [
+        { d: { ch: 'x.x.x.x.x.x.x.x.', clap: '....X.......X...' },
+          m: [[0, 7, 1], [2, 7, 1], [3, 8, 1], [4, 7, 1], [6, 5, 1], [7, 4, 1], [8, 7, 1], [10, 7, 1], [11, 8, 1], [12, 9, 1], [14, 8, 1], [15, 7, 1]] },
+        { d: { kick: 'X......xX.....x.', clap: '....X.......X...', snare: '....x.......x...', ch: 'x.x.x.xxx.x.x.xx', oh: '..............x.' },
+          r: { ch: '.......2.......3' },
+          m: [[0, 7, 1], [2, 7, 1], [3, 8, 1], [4, 7, 1], [6, 5, 1], [7, 4, 1], [8, 7, 1], [10, 7, 1], [11, 8, 1], [12, 9, 1], [14, 8, 1], [15, 7, 1]],
+          b: [[0, 0, 6], [7, 0, 1], [8, 0, 6], [14, 1, 2]] },
+        { d: { kick: 'X......xX.....x.', clap: '....X.......X...', snare: '....x.......x..o', ch: 'x.x.x.xxx.x.x.xx', oh: '..............x.' },
+          r: { ch: '...........2...3' },
+          m: [[0, 9, 1], [2, 9, 1], [3, 10, 1], [4, 9, 1], [6, 7, 1], [7, 8, 1], [8, 9, 1], [10, 9, 1], [11, 10, 1], [12, 11, 1], [14, 10, 1], [15, 9, 1]],
+          b: [[0, 2, 6], [7, 2, 1], [8, 1, 6], [14, 0, 2]] },
+        { d: { ch: 'x.x.x.x.x.x.x.x.', clap: '............X...' },
+          r: { ch: '..2...3...2...4.' },
+          m: [[0, 7, 1], [2, 7, 1], [3, 8, 1], [4, 7, 1], [6, 5, 1], [7, 4, 1]],
+          b: [[0, 0, 8]] }
+      ]
+    },
+    {
+      nom: 'Drill de minuit', desc: 'Hi-hats en rafales et 808 qui glissent', kit: 'drill', bpm: 142, key: 2, scale: 'harmonique', swing: 0,
+      fx: { rev: 0.3, del: 0.22, pump: 0 }, chain: [0, 1, 2, 1, 2, 3, 1, 2],
+      pats: [
+        { d: { ch: 'x..x..x.x..x.xx.', rim: '........x.......' }, r: { ch: '.............3..' },
+          m: [[0, 11, 1], [1, 9, 1], [2, 7, 1], [4, 11, 1], [5, 9, 1], [6, 7, 1], [8, 12, 1], [9, 9, 1], [10, 7, 1], [12, 13, 1], [13, 11, 1], [14, 9, 1]] },
+        { d: { kick: 'X.........x.....', snare: '........X.......', clap: '........x.......', ch: 'x..x..x.x..x.xx.', perc: '...o.......o....' }, r: { ch: '.............3..' },
+          m: [[0, 11, 1], [1, 9, 1], [2, 7, 1], [4, 11, 1], [5, 9, 1], [6, 7, 1], [8, 12, 1], [9, 9, 1], [10, 7, 1], [12, 13, 1], [13, 11, 1], [14, 9, 1]],
+          b: [[0, 0, 3], [3, 0, 2], [5, 7, 2], [8, 5, 3], [11, 4, 2], [13, 3, 3]] },
+        { d: { kick: 'X.....x...x.....', snare: '........X....x..', clap: '........x.......', ch: 'x..x..x.x..x.xx.', oh: '......x.........', perc: '...o.......o..o.' }, r: { ch: '...2.........4..' },
+          m: [[0, 12, 1], [1, 9, 1], [2, 7, 1], [4, 12, 1], [5, 9, 1], [6, 7, 1], [8, 13, 1], [9, 11, 1], [10, 8, 1], [12, 14, 1], [13, 11, 1], [14, 8, 1]],
+          b: [[0, 5, 3], [3, 5, 2], [5, 11, 2], [8, 4, 3], [11, 6, 2], [13, 7, 3]] },
+        { d: { ch: 'x..x..x.x..x.xxx', snare: '........X.......' }, r: { ch: '.............234' },
+          m: [[0, 11, 1], [1, 9, 1], [2, 7, 1], [4, 11, 1], [5, 9, 1], [6, 7, 1]],
+          b: [[0, 0, 6], [6, 7, 2], [8, 5, 8]] }
+      ]
+    },
+    {
+      nom: 'Soleil Amapiano', desc: 'Log drum, shakers et accords doux', kit: 'afro', bpm: 113, key: 9, scale: 'dorien', swing: 14,
+      fx: { rev: 0.3, del: 0.25, pump: 0.1 }, chain: [0, 1, 2, 1, 2, 3, 1, 2],
+      pats: [
+        { d: { kick: 'x...x...x...x...', perc: 'xoxoxoxoxoxoxoxo', rim: '..x..x....x..x..' },
+          m: [[0, 0, 8, '7'], [8, 3, 8, '7']] },
+        { d: { kick: 'x...x...x...x...', perc: 'xoxoxoxoxoxoxoxo', clap: '....x.......x...', rim: '..x..x....x..x..', tomH: '...x.....x...x..', tomL: '.......x.......x' },
+          m: [[0, 0, 8, '7'], [8, 3, 8, '7']],
+          b: [[2, 0, 2], [5, 0, 1], [7, 4, 1], [10, 3, 2], [13, 3, 1], [14, 7, 2]] },
+        { d: { kick: 'x...x...x...x...', perc: 'xoxoxoxoxoxoxoxo', clap: '....x.......x...', rim: '..x..x....x..x.x', tomH: '...x.....x...x..', tomL: '.......x...x...x', oh: '..x...x...x...x.' },
+          m: [[0, 5, 8, '7'], [8, 4, 8, '7']],
+          b: [[2, 5, 2], [5, 5, 1], [7, 9, 1], [10, 4, 2], [13, 4, 1], [14, 8, 2]] },
+        { d: { perc: 'xoxoxoxoxoxoxoxo', rim: '..x..x....x..x..', clap: '............x...' },
+          m: [[0, 0, 8, '7'], [8, 3, 8, '7']],
+          b: [[2, 0, 2], [10, 3, 2]] }
+      ]
+    },
+    {
+      nom: 'Jersey Bounce', desc: 'Kicks qui rebondissent et voix découpées', kit: 'jersey', bpm: 140, key: 0, scale: 'mineur', swing: 0,
+      fx: { rev: 0.25, del: 0.2, pump: 0.3 }, chain: [0, 1, 2, 1, 2, 3, 1, 2],
+      pats: [
+        { d: { clap: '....x.......x...', ch: 'x.x.x.x.x.x.x.x.' },
+          m: [[0, 7, 1], [2, 7, 1], [3, 9, 1], [6, 7, 1], [8, 12, 1], [10, 9, 1], [11, 7, 1], [14, 5, 1]] },
+        { d: { kick: 'X..x..x...x.x...', clap: '....x.......x...', ch: 'x.x.x.x.x.x.x.x.', perc: '..x.......x.....' },
+          m: [[0, 7, 1], [2, 7, 1], [3, 9, 1], [6, 7, 1], [8, 12, 1], [10, 9, 1], [11, 7, 1], [14, 5, 1]],
+          b: [[0, 0, 3], [3, 0, 3], [6, 0, 2], [10, 5, 2], [12, 5, 3]] },
+        { d: { kick: 'X..x..x...x.x.x.', clap: '....x.......x...', ch: 'x.x.x.x.x.xxx.x.', perc: '..x.......x...x.', oh: '......x.........' },
+          m: [[0, 10, 1], [2, 10, 1], [3, 12, 1], [6, 10, 1], [8, 13, 1], [10, 10, 1], [11, 8, 1], [14, 6, 1]],
+          b: [[0, 3, 3], [3, 3, 3], [6, 3, 2], [10, 6, 2], [12, 6, 3]] },
+        { d: { kick: 'X..x..x.........', clap: '....x...x.x.xxxx', ch: 'x.x.x.x.........' },
+          m: [[0, 7, 1], [2, 7, 1], [3, 9, 1], [6, 7, 1]],
+          b: [[0, 0, 3], [3, 0, 3], [6, 0, 2]] }
+      ]
+    },
+    {
+      nom: 'Fuego Dembow', desc: 'Le rythme dembow qui fait danser', kit: 'reggaeton', bpm: 94, key: 9, scale: 'mineur', swing: 0,
+      fx: { rev: 0.25, del: 0.22, pump: 0.2 }, chain: [0, 1, 2, 1, 2, 3, 1, 2],
+      pats: [
+        { d: { kick: 'X...x...X...x...', snare: '...x..x....x..x.' },
+          m: [[0, 11, 1], [2, 9, 1], [3, 11, 1], [6, 7, 1], [8, 12, 1], [10, 9, 1], [11, 12, 1], [14, 7, 2]] },
+        { d: { kick: 'X...x...X...x...', snare: '...x..x....x..x.', ch: 'x.x.x.x.x.x.x.x.', rim: '..........o.....' },
+          m: [[0, 11, 1], [2, 9, 1], [3, 11, 1], [6, 7, 1], [8, 12, 1], [10, 9, 1], [11, 12, 1], [14, 7, 2]],
+          b: [[0, 0, 3], [3, 0, 1], [4, 0, 2], [8, 5, 3], [11, 5, 1], [12, 5, 2]] },
+        { d: { kick: 'X...x...X...x...', snare: '...x..x....x..x.', ch: 'x.x.x.x.x.x.x.xx', perc: '.............x.x' },
+          m: [[0, 13, 1], [2, 10, 1], [3, 13, 1], [6, 8, 1], [8, 11, 1], [10, 8, 1], [11, 11, 1], [14, 6, 2]],
+          b: [[0, 6, 3], [3, 6, 1], [4, 6, 2], [8, 4, 3], [11, 4, 1], [12, 4, 2]] },
+        { d: { snare: '...x..x....x..x.', perc: '........x.x.xxxX', tomH: '............x.x.' },
+          m: [[0, 11, 1], [2, 9, 1], [3, 11, 1], [6, 7, 1]],
+          b: [[0, 0, 8]] }
       ]
     }
   ];

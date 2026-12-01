@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08050e">
 <title>BeatForge · fabrique de beats</title>
-<meta name="description" content="BeatForge : crée tes beats dans le navigateur. Séquenceur, mélodies, pads, effets, export WAV. Par vaelkor.">
+<meta name="description" content="BeatForge : crée tes beats dans le navigateur. Trap, drill, phonk, amapiano… séquenceur, mélodies, pads, ta voix comme instrument, effets, export WAV et stems. Par vaelkor.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -18,7 +18,7 @@
   <div class="acc-bars" aria-hidden="true"></div>
   <div class="acc-box">
     <div class="acc-logo">Beat<span>Forge</span></div>
-    <p class="acc-sous">Fabrique tes beats directement dans le navigateur.<br>Batterie, mélodies, pads, effets… et export en WAV.</p>
+    <p class="acc-sous">Fabrique tes beats directement dans le navigateur.<br>Trap, drill, phonk, amapiano… ta voix comme instrument, export WAV.</p>
     <p id="acc-partage" class="acc-partage" hidden>🎧 Un beat t'a été partagé !</p>
     <button id="commencer" class="btn-go">Commencer</button>
     <p class="acc-astuce">Monte le son 🔊 · marche aussi sur téléphone</p>
@@ -29,8 +29,12 @@
   <header class="top">
     <div class="brand"><span class="logo" id="logo">Beat<span>Forge</span></span></div>
     <div class="pats" id="pats" role="group" aria-label="Motifs"></div>
-    <button id="modeChanson" class="chip mode" title="Boucle sur le motif ou joue la chanson">Boucle</button>
-    <button id="play" class="play" aria-label="Lecture"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5v15l13-7.5z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg></button>
+    <div class="top-act">
+      <button id="modeChanson" class="chip mode" title="Boucle sur le motif ou joue la chanson">Boucle</button>
+      <button id="btnConcert" class="sq ico" title="Mode concert (visualiseur plein écran)" aria-label="Mode concert"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+      <button id="btnAide" class="sq" title="Aide" aria-label="Aide">?</button>
+      <button id="play" class="play" aria-label="Lecture"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5v15l13-7.5z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg></button>
+    </div>
   </header>
 
   <div class="bar2">
@@ -43,6 +47,8 @@
     <label class="sel"><span>Style</span><select id="kit"></select></label>
     <button id="inspire" class="chip inspire">🎲 <span>Inspire-moi</span></button>
     <div class="undo">
+      <button id="metro" class="sq ico" title="Métronome" aria-label="Métronome"><svg viewBox="0 0 24 24"><path d="M8 3h8l4 18H4z"/><path d="M12 15l5-8"/></svg></button>
+      <button id="decompte" class="sq txt" title="Décompte de 4 temps avant d'enregistrer" aria-label="Décompte">1234</button>
       <button id="undo" class="sq" title="Annuler (Ctrl+Z)" aria-label="Annuler">↶</button>
       <button id="redo" class="sq" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">↷</button>
     </div>
@@ -62,13 +68,13 @@
     <!-- BATTERIE -->
     <section class="vue" id="v-batterie">
       <div class="outils">
-        <div class="pages" id="pagesD"></div>
-        <button id="nuances" class="chip" title="Chaque appui change la force : normal → accent → fantôme">Nuances</button>
+        <div class="seg" id="modeSeg" aria-label="Mode d'édition"></div>
         <div class="seg" id="pasSeg"><button data-n="16">16</button><button data-n="32">32</button></div>
         <button id="effBat" class="chip danger" title="Effacer la batterie du motif">Effacer</button>
+        <div class="pages" id="pagesD"></div>
       </div>
       <div class="grille" id="gridD"></div>
-      <p class="aide">Touche une case pour poser un son · appui long = accent · glisse pour peindre · touche le nom d'une piste pour ses réglages.</p>
+      <p class="aide" id="aideD">Touche = poser/enlever · appui long = accent · glisse pour peindre · touche le nom d'une piste pour ses réglages (et ta voix 🎤).</p>
     </section>
 
     <!-- MÉLODIE -->
@@ -77,6 +83,7 @@
         <div class="seg" id="instSeg"><button data-i="m">Synthé</button><button data-i="b">Basse</button></div>
         <label class="sel"><span>Son</span><select id="sonSel"></select></label>
         <div class="seg" id="outilSeg"><button data-o="note">Note</button><button data-o="accord">Accord</button></div>
+        <div class="octave"><span>Octave</span><button id="octMoins" class="sq" aria-label="Octave plus bas">−</button><b id="octVal">0</b><button id="octPlus" class="sq" aria-label="Octave plus haut">+</button></div>
       </div>
       <div class="outils">
         <label class="sel"><span>Tonalité</span><select id="keySel"></select></label>
@@ -85,8 +92,17 @@
         <button id="effMel" class="chip danger">Effacer</button>
         <div class="pages" id="pagesM"></div>
       </div>
+      <div class="outils" id="arpRow">
+        <label class="sel"><span>Arpège</span><select id="arpMode"><option value="0">Off</option><option value="1">Montant</option><option value="2">Descendant</option><option value="3">Aller-retour</option><option value="4">Au hasard</option></select></label>
+        <label class="sel"><span>Vitesse</span><select id="arpRate"><option value="0.5">Lente</option><option value="1">Normale</option><option value="2">Rapide</option></select></label>
+        <label class="sel"><span>Étendue</span><select id="arpOct"><option value="1">1 oct.</option><option value="2">2 oct.</option></select></label>
+        <label class="sel"><span>Accords</span><select id="progSel"></select></label>
+        <label class="check mini"><input type="checkbox" id="progBasse" checked> + basse</label>
+        <button id="progGo" class="chip plein">Remplir</button>
+      </div>
+      <div class="clavier-wrap"><button class="chip rec btn-rec" title="Enregistrer ce que tu joues"><i></i>Rec</button><div class="clavier" id="clavier"></div></div>
       <div class="roll" id="roll"></div>
-      <p class="aide">Toutes les notes sont dans la gamme choisie : impossible de jouer faux ! Glisse pour tenir une note plus longtemps. Outil « Accord » = 3 notes d'un coup.</p>
+      <p class="aide">Toutes les notes sont dans la gamme : impossible de jouer faux ! Glisse pour tenir une note. Joue au clavier : <kbd>W</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd>… puis <kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd>…</p>
     </section>
 
     <!-- PADS -->
@@ -94,31 +110,29 @@
       <div class="outils">
         <div class="seg" id="banqueSeg"><button data-b="bat">Batterie</button><button data-b="notes">Notes</button></div>
         <div class="seg" id="cibleSeg" hidden><button data-c="m">Synthé</button><button data-c="b">Basse</button></div>
-        <button id="rec" class="chip rec"><i></i>Enregistrer</button>
+        <button class="chip rec btn-rec"><i></i>Enregistrer</button>
       </div>
       <div class="pads" id="pads"></div>
-      <p class="aide">Clavier (AZERTY) : <kbd>A</kbd><kbd>Z</kbd><kbd>E</kbd><kbd>R</kbd> · <kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> · <kbd>W</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd> — <kbd>Espace</kbd> lecture. Avec « Enregistrer » pendant la lecture, tes frappes sont ajoutées au motif.</p>
+      <p class="aide">Clavier (AZERTY) : <kbd>A</kbd><kbd>Z</kbd><kbd>E</kbd><kbd>R</kbd> · <kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> · <kbd>W</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd> — <kbd>Espace</kbd> lecture. En mode Notes, garde le doigt appuyé pour tenir la note.</p>
     </section>
 
     <!-- PROJET -->
     <section class="vue" id="v-projet">
       <div class="carte">
-        <h2>🎵 Démos</h2>
+        <h2>🎵 Démos <small>une par style, prêtes à jouer</small></h2>
         <div class="demos" id="demos"></div>
       </div>
       <div class="carte">
-        <h2>🔗 Chanson</h2>
-        <p class="petit">Enchaîne tes motifs. Active « Chanson » (en haut) pour jouer la suite.</p>
-        <div class="chaine" id="chaine"></div>
-        <div class="rangee">
-          <button class="chip addp" data-p="0">+ A</button><button class="chip addp" data-p="1">+ B</button><button class="chip addp" data-p="2">+ C</button><button class="chip addp" data-p="3">+ D</button>
-          <button class="chip" id="chaineSuppr">⌫</button>
+        <h2>🔗 Chanson <small id="tlInfo"></small></h2>
+        <p class="petit">Glisse les blocs pour changer l'ordre, touche un bloc pour régler ses répétitions. Active « Chanson » en haut pour jouer la suite.</p>
+        <div class="timeline" id="timeline"></div>
+        <div class="rangee tl-ctrl" id="tlCtrl" hidden>
+          <span class="petit">Bloc choisi :</span>
+          <button class="sq" data-a="moins" aria-label="Moins de répétitions">−</button><b id="tlRep">×1</b><button class="sq" data-a="plus" aria-label="Plus de répétitions">+</button>
+          <button class="chip" data-a="dup">Dupliquer</button><button class="chip" data-a="voir">Éditer</button><button class="chip danger" data-a="suppr">Retirer</button>
         </div>
-        <div class="rangee">
-          <span class="petit">Copier le motif affiché vers :</span>
-          <button class="chip copyp" data-p="0">A</button><button class="chip copyp" data-p="1">B</button><button class="chip copyp" data-p="2">C</button><button class="chip copyp" data-p="3">D</button>
-          <button class="chip danger" id="effMotif">Vider le motif</button>
-        </div>
+        <div class="rangee" id="addPats"></div>
+        <div class="rangee"><span class="petit">Copier le motif affiché vers :</span><span id="copyPats" class="rangee in"></span><button class="chip danger" id="effMotif">Vider le motif</button></div>
       </div>
       <div class="carte">
         <h2>💾 Mes projets</h2>
@@ -132,12 +146,14 @@
       <div class="carte">
         <h2>📤 Partager &amp; exporter</h2>
         <div class="rangee">
-          <button class="chip plein" id="partager">Copier le lien du beat</button>
-          <button class="chip plein" id="exporter">Exporter en WAV</button>
+          <button class="chip plein" id="partager">🔗 Copier le lien du beat</button>
+          <button class="chip plein" id="exporter">🎧 Exporter en WAV</button>
+          <button class="chip" id="exportStems">📦 Stems (ZIP)</button>
+          <button class="chip rec" id="recPerf"><i></i><span>Enregistrer ma perf</span></button>
         </div>
         <input id="lienPartage" type="text" readonly hidden aria-label="Lien de partage">
-        <div class="progress" id="progExport" hidden><i></i></div>
-        <p class="petit">Le lien contient tout ton beat : envoie-le à tes potes, ils l'ouvrent et l'écoutent. Le WAV exporte la chanson (ou le motif ×4 en mode Boucle).</p>
+        <div class="progress" id="progExport" hidden><i></i><span id="progTxt"></span></div>
+        <p class="petit">Le lien contient tout ton beat (sauf les sons enregistrés au micro). Le WAV exporte la chanson (ou le motif ×4 en mode Boucle). Les stems donnent une piste par fichier pour un vrai logiciel de musique. « Enregistrer ma perf » capte tout ce que tu joues en direct.</p>
       </div>
       <footer class="credit">BeatForge · par <a href="../../">vaelkor</a></footer>
     </section>
@@ -146,8 +162,14 @@
   <!-- EFFETS (vue mobile / colonne desktop) -->
   <aside id="v-effets" class="vue">
     <div class="carte">
-      <h2>Filtre DJ <small>glisse le doigt</small></h2>
+      <h2>Filtre DJ <small id="xyVal">Ouvert</small></h2>
       <div class="xy" id="xy"><div class="xy-grid"></div><span class="xy-l">passe-bas</span><span class="xy-r">passe-haut</span><span class="xy-t">résonance</span><div class="xy-puck" id="puck"></div></div>
+      <div class="auto-lane" id="autoLane"></div>
+      <div class="rangee">
+        <button class="chip rec" id="autoRec" title="Enregistre les mouvements du filtre dans le motif"><i></i>Auto</button>
+        <button class="chip" id="autoEff">Effacer l'auto</button>
+        <span class="petit" id="autoInfo"></span>
+      </div>
       <label class="check"><input type="checkbox" id="xySnap" checked> Revient au centre quand je lâche</label>
     </div>
     <div class="carte">
@@ -158,17 +180,37 @@
   </aside>
 </div>
 
-<!-- Feuille de réglages d'une piste -->
+<!-- Feuille (réglages, 808, aide) -->
 <div id="sheet" class="sheet" hidden>
   <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheetTitre">
     <div class="sheet-h"><h3 id="sheetTitre">Piste</h3><button class="sq" id="sheetFermer" aria-label="Fermer">✕</button></div>
     <div id="sheetCorps"></div>
   </div>
 </div>
+
+<!-- Mode concert -->
+<div id="concert" class="concert" hidden>
+  <canvas id="concertCanvas"></canvas>
+  <div class="conc-info"><b id="concTitre"></b><span id="concSous"></span></div>
+  <div class="conc-pat" id="concPat"></div>
+  <div class="conc-btns"><button id="concPlay" class="play" aria-label="Lecture"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5v15l13-7.5z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg></button><button id="concFermer" class="sq" aria-label="Fermer le mode concert">✕</button></div>
+</div>
+
+<!-- Tutoriel -->
+<div id="tuto" class="tuto" hidden>
+  <div class="tuto-spot" id="tutoSpot"></div>
+  <div class="tuto-bulle" id="tutoBulle">
+    <p id="tutoTxt"></p>
+    <div class="tuto-bas"><span id="tutoNum"></span><button class="chip" id="tutoPasser">Passer</button><button class="chip plein" id="tutoSuiv">Suivant</button></div>
+  </div>
+</div>
+
+<div id="decompteAff" class="decompte" hidden></div>
 <div id="toast" class="toast"></div>
 
 <script src="js/data.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/app.js"></script>
+<script src="js/extras.js"></script>
 </body>
 </html>

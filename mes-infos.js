@@ -86,7 +86,7 @@ const PROJETS = [
     statut: "Terminé",
     date: "2026",
     resume: "Ma boîte à rythmes : crée tes propres beats au doigt, directement sur ton téléphone.",
-    description: "Un vrai studio de musique dans le navigateur, avec tous les sons fabriqués en direct (kick, caisse claire, 808, synthés…). Batterie sur 16 ou 32 pas, mélodies qui sonnent toujours juste, 5 styles (Trap, House, Lo-fi, 8-bit, Épique viking), des pads pour jouer au doigt, des effets (réverb, écho, filtre DJ), un bouton « Inspire-moi » qui invente un morceau, l'export en fichier audio et un lien pour envoyer son beat à ses potes. S'installe sur le téléphone comme une appli.",
+    description: "Un vrai studio de musique dans le navigateur, avec tous les sons fabriqués en direct. 10 styles (Trap, Drill, Phonk, Amapiano, Jersey club, Reggaeton, House, Lo-fi, 8-bit, Épique viking) avec chacun sa démo, des rolls de hi-hats et des 808 qui glissent, des mélodies qui sonnent toujours juste avec arpégiateur et accords tout prêts, 8 patterns à enchaîner, des pads pour jouer au doigt, ta propre voix comme instrument, un filtre DJ qui s'enregistre, un mode concert plein écran, et l'export en fichier audio (même piste par piste). Un bouton « Inspire-moi » invente un morceau entier.",
     images: ["images/beatforge.jpg"],
     emoji: "🎵",
     outils: ["HTML / CSS / JS", "Web Audio", "PWA"],
