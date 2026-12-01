@@ -96,6 +96,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Le Décideur",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "T'arrives pas à choisir ? La roue, la pièce, les dés ou l'oracle décident pour toi.",
+    description: "L'appli pour quand personne n'arrive à se décider : une roue qui tourne avec confettis (avec des roues toutes prêtes et un lien pour la partager), pile ou face en 3D, des équipes tirées au hasard, « Qui commence ? » où tout le monde pose un doigt sur l'écran, des dés 3D et une boule magique qui répond oui ou non. S'installe sur le téléphone comme une vraie appli.",
+    images: ["images/decideur.jpg"],
+    emoji: "🎡",
+    outils: ["HTML / CSS / JS", "Web Audio", "PWA"],
+    liens: [
+      { texte: "Ouvrir Le Décideur", url: "projets/decideur/" },
+    ],
+  },
+
+  {
     titre: "Phantom Time Puzzle 3D dans le navigateur",
     type: "Jeu",
     statut: "Prévu",
