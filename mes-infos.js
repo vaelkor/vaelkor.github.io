@@ -6,7 +6,7 @@ const MOI = {
   apropos: "Passionné de jeux vidéo, j'aime surtout les fabriquer moi-même : des mondes à explorer, des énigmes, des donjons. À côté, je fais des sites et des petits outils qui servent vraiment, à moi et aux autres.",
   competences: ["Godot", "Jeux 3D", "Sites web", "HTML / CSS / JS", "Modélisation 3D", "Graphisme"],
   // adresse coupée en deux pour que les robots spammeurs ne la trouvent pas
-  contact: { nom: "vaelkor.a.mollon", domaine: "gmail.com" },
+  contact: { nom: "vaelkor.contact", domaine: "gmail.com" },
 };
 
 
