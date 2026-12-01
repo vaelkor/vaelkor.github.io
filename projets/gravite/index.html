@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#08050e">
+<title>Gravité · crée ta galaxie</title>
+<meta name="description" content="Gravité : un bac à sable de gravité. Lance des planètes, allume des étoiles, nourris des trous noirs et fais entrer des galaxies en collision.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%2308050e'/><ellipse cx='32' cy='32' rx='25' ry='9' fill='none' stroke='%23f472b6' stroke-width='3' transform='rotate(-25 32 32)'/><circle cx='32' cy='32' r='11' fill='%23ffd27a'/><circle cx='51' cy='22' r='4' fill='%23a855f7'/></svg>">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--fond:#08050e;--verre:rgba(20,12,36,.78);--bord:rgba(168,85,247,.28);--texte:#ece6ff;--doux:#a99bc9;--c:#a855f7;--c2:#f472b6}
+html,body{height:100%;overflow:hidden;background:var(--fond);color:var(--texte);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas#ciel{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+.cache{display:none!important}
+
+/* ---------- barre du haut ---------- */
+#haut{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));pointer-events:none;z-index:5}
+#haut>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:auto}
+.logo{font-weight:900;font-size:20px;letter-spacing:-.02em;margin:0 6px 0 2px;background:linear-gradient(90deg,#c084fc,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.retour{font-size:13px;color:var(--doux);text-decoration:none;padding:6px 8px;border-radius:10px}
+.retour:hover{color:#fff;background:rgba(168,85,247,.15)}
+.btn{height:36px;min-width:36px;padding:0 12px;border-radius:12px;background:var(--verre);border:1px solid var(--bord);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;transition:background .15s,transform .1s}
+.btn:hover{background:rgba(60,30,100,.85)}
+.btn:active{transform:scale(.95)}
+.btn.ico{padding:0;width:36px}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.on{background:linear-gradient(135deg,rgba(168,85,247,.55),rgba(244,114,182,.45));border-color:rgba(244,114,182,.6)}
+.groupe{display:inline-flex;border-radius:12px;background:var(--verre);border:1px solid var(--bord);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:2px}
+.groupe button{height:30px;min-width:34px;padding:0 8px;border-radius:9px;font-size:13px;font-weight:700;color:var(--doux);display:inline-flex;align-items:center;justify-content:center}
+.groupe button svg{width:15px;height:15px;fill:currentColor}
+.groupe button.on{color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6)}
+.pastille{font-size:11px;padding:1px 6px;border-radius:99px;background:rgba(244,114,182,.25);color:#fbcfe8}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;left:12px;top:58px;font-size:12.5px;color:var(--doux);line-height:1.5;pointer-events:none;z-index:4;text-shadow:0 1px 6px #000}
+#hud b{color:var(--texte);font-weight:700}
+#hud .defi{margin-top:6px;padding:6px 10px;border-radius:10px;background:rgba(20,12,36,.7);border:1px solid var(--bord);color:#fbcfe8;max-width:260px;pointer-events:auto}
+#hud .defi small{display:block;color:var(--doux)}
+
+/* ---------- barre d'outils ---------- */
+#outils{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:stretch;padding:6px;border-radius:18px;background:var(--verre);border:1px solid var(--bord);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:5;max-width:calc(100vw - 16px);box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.types{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.types::-webkit-scrollbar{display:none}
+.type{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:66px;min-width:58px;height:60px;border-radius:13px;font-size:11px;font-weight:600;color:var(--doux);transition:background .15s}
+.type:hover{background:rgba(168,85,247,.14);color:var(--texte)}
+.type.on{background:linear-gradient(160deg,rgba(168,85,247,.4),rgba(244,114,182,.28));color:#fff;box-shadow:inset 0 0 0 1px rgba(244,114,182,.55)}
+.ic{width:22px;height:22px;border-radius:50%;position:relative;display:block}
+.ic-asteroide{width:14px;height:13px;border-radius:45% 60% 50% 40%;background:radial-gradient(circle at 35% 35%,#cfc3b8,#6f645b)}
+.ic-comete{width:9px;height:9px;background:#e0fbff;box-shadow:0 0 8px #7dd3fc;margin-left:10px}
+.ic-comete::after{content:"";position:absolute;right:6px;top:2px;width:18px;height:5px;border-radius:5px;background:linear-gradient(90deg,transparent,rgba(125,211,252,.85))}
+.ic-planete{width:18px;height:18px;background:radial-gradient(circle at 35% 35%,#8fd0ff,#2f7d45 55%,#123)}
+.ic-geante{background:repeating-linear-gradient(180deg,#f0dcc0 0 3px,#b5835a 3px 6px,#d9b38c 6px 8px);box-shadow:inset -5px -4px 7px rgba(0,0,0,.55)}
+.ic-etoile{background:radial-gradient(circle,#fff 0 30%,#ffd27a 55%,rgba(255,180,90,0) 72%);box-shadow:0 0 14px rgba(255,210,122,.7)}
+.ic-trounoir{width:14px;height:14px;background:#000;box-shadow:0 0 0 2px #ffb070,0 0 10px 3px rgba(244,114,182,.8)}
+.ic-repulseur{width:13px;height:13px;border-radius:2px;transform:rotate(45deg);background:linear-gradient(135deg,#fbcfe8,#a855f7);box-shadow:0 0 0 4px rgba(244,114,182,.18),0 0 0 8px rgba(168,85,247,.1)}
+.reglages{display:flex;flex-direction:column;gap:4px;justify-content:center;padding-left:8px;border-left:1px solid var(--bord)}
+.tailles{display:flex;gap:2px;background:rgba(0,0,0,.25);border-radius:10px;padding:2px}
+.tailles button{width:30px;height:24px;border-radius:8px;display:grid;place-items:center}
+.tailles button i{display:block;border-radius:50%;background:var(--doux)}
+.tailles button.on{background:rgba(168,85,247,.5)}
+.tailles button.on i{background:#fff}
+.bascule{height:28px;padding:0 9px;border-radius:9px;font-size:12px;font-weight:700;color:var(--doux);background:rgba(0,0,0,.25);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.bascule::before{content:"";width:22px;height:12px;border-radius:9px;background:#3b2a55;box-shadow:inset 0 0 0 2px #3b2a55;transition:.2s}
+.bascule.on{color:#fff}
+.bascule.on::before{background:linear-gradient(90deg,#c084fc,#f472b6);box-shadow:inset 13px 0 0 -2px #fff,inset 0 0 0 2px transparent}
+.bascule:not(.on)::before{box-shadow:inset -12px 0 0 -2px #a99bc9}
+
+/* ---------- fiche d'un astre ---------- */
+#fiche{position:fixed;right:12px;top:58px;width:230px;padding:12px 14px;border-radius:16px;background:var(--verre);border:1px solid var(--bord);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:6;font-size:13px}
+#fiche h3{font-size:16px;margin-bottom:2px;padding-right:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fiche .t{color:#f0abfc;font-size:12px;font-weight:600;margin-bottom:8px}
+#fiche dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;color:var(--doux)}
+#fiche dd{color:var(--texte);text-align:right}
+#fiche .actions{display:flex;gap:6px;margin-top:10px}
+#fiche .actions .btn{flex:1;height:32px;font-size:13px}
+#fiche .fermer{position:absolute;right:8px;top:6px;width:26px;height:26px;border-radius:8px;color:var(--doux);font-size:18px}
+
+/* ---------- toasts ---------- */
+#toasts{position:fixed;left:50%;top:64px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:7;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
+.toast{padding:9px 16px;border-radius:14px;background:rgba(20,12,36,.88);border:1px solid var(--bord);font-size:14px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.4);animation:entre .35s cubic-bezier(.2,1.4,.4,1);text-align:center}
+.toast.gros{font-size:18px;font-weight:800;border-color:rgba(244,114,182,.7);background:linear-gradient(135deg,rgba(88,28,135,.92),rgba(157,23,77,.88))}
+.toast.defi{border-color:#fde68a;background:linear-gradient(135deg,rgba(88,28,135,.95),rgba(120,60,10,.9))}
+.toast.sort{opacity:0;transform:translateY(-8px);transition:.4s}
+@keyframes entre{from{opacity:0;transform:translateY(-14px) scale(.9)}}
+
+/* ---------- panneaux ---------- */
+.voile{position:fixed;inset:0;background:rgba(5,2,10,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.panneau{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:22px;background:rgba(18,10,32,.96);border:1px solid var(--bord);box-shadow:0 30px 90px rgba(88,28,135,.45);padding:22px;position:relative;animation:entre .3s ease-out}
+.panneau h2{font-size:24px;margin-bottom:4px}
+.panneau .sous{color:var(--doux);font-size:14px;margin-bottom:16px}
+.panneau .fermer{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:10px;font-size:22px;color:var(--doux)}
+.panneau .fermer:hover{background:rgba(168,85,247,.2);color:#fff}
+.liste{display:grid;gap:8px}
+.carte{display:flex;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:14px;background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.18);transition:background .15s,transform .1s;width:100%}
+.carte:hover{background:rgba(168,85,247,.2)}
+.carte:active{transform:scale(.98)}
+.carte b{display:block;font-size:15px}
+.carte span{color:var(--doux);font-size:13px}
+.carte .vig{flex:0 0 46px;height:46px;border-radius:12px;background:#0c0718;position:relative;overflow:hidden}
+.carte.vedette{border-color:rgba(244,114,182,.5);background:linear-gradient(135deg,rgba(168,85,247,.22),rgba(244,114,182,.14))}
+.coche{flex:0 0 28px;height:28px;border-radius:50%;border:2px solid rgba(168,85,247,.5);display:grid;place-items:center;font-size:15px;font-weight:900}
+.fait .coche{background:linear-gradient(135deg,#c084fc,#f472b6);border-color:transparent;color:#12081f}
+.fait b{color:#fbcfe8}
+.aide p{margin:0 0 10px;font-size:14.5px;line-height:1.55}
+.aide b{color:#f0abfc}
+.touches{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;color:var(--doux);margin-top:12px}
+kbd{font:inherit;font-size:12px;padding:1px 6px;border-radius:6px;background:rgba(168,85,247,.2);border:1px solid var(--bord);color:var(--texte)}
+.credit{margin-top:16px;font-size:13px;color:var(--doux);text-align:center}
+.credit a{color:#f0abfc}
+
+/* ---------- écran de départ ---------- */
+#debut{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(ellipse at center,rgba(8,5,14,.15),rgba(8,5,14,.75) 75%)}
+#debut h1{font-size:clamp(64px,15vw,150px);font-weight:900;letter-spacing:-.04em;line-height:1;background:linear-gradient(90deg,#c084fc,#f0abfc,#f472b6,#a855f7,#c084fc);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:degrade 8s linear infinite;filter:drop-shadow(0 0 30px rgba(168,85,247,.5))}
+@keyframes degrade{to{background-position:300% 0}}
+#debut p{font-size:clamp(16px,2.6vw,21px);max-width:680px;margin:14px 0 28px;color:#e9ddff;text-shadow:0 2px 12px #000}
+#debut .boutons{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.gros-btn{padding:15px 34px;border-radius:16px;font-size:19px;font-weight:800;color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);box-shadow:0 10px 40px rgba(236,72,153,.45);transition:transform .15s}
+.gros-btn:hover{transform:translateY(-3px) scale(1.03)}
+.gros-btn.second{color:var(--texte);background:var(--verre);border:1px solid var(--bord);box-shadow:none}
+#debut .pied{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));font-size:13px;color:var(--doux)}
+#debut .pied a{color:#f0abfc}
+
+#credit{position:fixed;right:12px;bottom:14px;font-size:12px;color:var(--doux);z-index:3;text-decoration:none;opacity:.8}
+#credit:hover{color:#fff}
+#test{position:fixed;left:12px;top:100px;z-index:50;max-width:calc(100vw - 24px);padding:14px;border-radius:12px;background:rgba(10,5,20,.92);border:1px solid var(--bord);font:12px/1.45 Consolas,monospace;white-space:pre-wrap;color:#d8ffe0}
+
+body.accueil #haut,body.accueil #hud,body.accueil #outils,body.accueil #credit,body.accueil #toasts{display:none!important}
+body.sans-ui #haut,body.sans-ui #hud,body.sans-ui #outils,body.sans-ui #credit,body.sans-ui #fiche,body.sans-ui #toasts,body.sans-ui #debut{display:none!important}
+
+@media (max-width:1100px){#credit{display:none}}
+@media (max-width:760px){
+ #haut{padding:8px;flex-direction:column;align-items:stretch;gap:6px}
+ #haut>div{flex-wrap:nowrap}
+ #b-aide,#b-annuler{margin-left:auto}
+ .logo{font-size:17px;margin:0 2px}
+ .retour{display:none}
+ .btn{height:34px;min-width:34px;padding:0 9px;font-size:13px}
+ .btn.ico{width:34px}
+ .masque-mobile{display:none}
+ #hud{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 86px);font-size:11.5px}
+ #fiche{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 86px);right:8px;width:200px}
+ #outils{left:8px;right:8px;transform:none;bottom:max(8px,env(safe-area-inset-bottom));max-width:none}
+ .types{flex:1}
+ .type{width:56px;min-width:54px;height:56px;font-size:10px}
+ #toasts{top:96px}
+ #haut .groupe button{min-width:30px;padding:0 6px}
+}
+</style>
+</head>
+<body>
+<canvas id="ciel"></canvas>
+
+<header id="haut">
+  <div>
+    <a class="retour" href="../../" title="Retour aux projets">&#8249; vaelkor</a>
+    <span class="logo">Gravité</span>
+    <button class="btn" id="b-scen">Scénarios</button>
+    <button class="btn" id="b-defis">Défis <span class="pastille" id="n-defis">0/7</span></button>
+    <button class="btn ico" id="b-aide" title="Comment jouer">?</button>
+  </div>
+  <div>
+    <div class="groupe" id="vitesses">
+      <button data-v="0" title="Pause (Espace)"><svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg></button>
+      <button data-v="0.25" title="Ralenti (1)">&#215;&#188;</button>
+      <button data-v="1" class="on" title="Normal (2)">&#215;1</button>
+      <button data-v="4" title="Rapide (3)">&#215;4</button>
+    </div>
+    <button class="btn ico" id="b-annuler" title="Annuler le dernier lancer (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="btn ico" id="b-effacer" title="Tout effacer"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+    <button class="btn ico on masque-mobile" id="b-traces" title="Traînées (T)"><svg viewBox="0 0 24 24"><path d="M4 18c4-1 6-4 8-8s4-6 8-6"/><circle cx="20" cy="4" r="1.6" fill="currentColor"/></svg></button>
+    <button class="btn ico" id="b-son" title="Son"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="onde-son" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="coupe" d="M16 9l6 6M22 9l-6 6" style="display:none"/></svg></button>
+  </div>
+</header>
+
+<div id="hud"></div>
+
+<div id="fiche" class="cache">
+  <button class="fermer" id="f-fermer" title="Fermer">&#215;</button>
+  <h3 id="f-nom"></h3>
+  <div class="t" id="f-type"></div>
+  <dl>
+    <dt>Masse</dt><dd id="f-masse"></dd>
+    <dt>Vitesse</dt><dd id="f-vit"></dd>
+    <dt>Tourne autour de</dt><dd id="f-orb"></dd>
+    <dt>Âge</dt><dd id="f-age"></dd>
+  </dl>
+  <div class="actions">
+    <button class="btn" id="f-suivre">Suivre</button>
+    <button class="btn" id="f-suppr">Supprimer</button>
+  </div>
+</div>
+
+<nav id="outils">
+  <div class="types" id="types">
+    <button class="type" data-type="asteroide" title="Astéroïde (A)"><i class="ic ic-asteroide"></i>Astéroïde</button>
+    <button class="type" data-type="comete" title="Comète (C)"><i class="ic ic-comete"></i>Comète</button>
+    <button class="type on" data-type="planete" title="Planète (P)"><i class="ic ic-planete"></i>Planète</button>
+    <button class="type" data-type="geante" title="Géante gazeuse (G)"><i class="ic ic-geante"></i>Géante</button>
+    <button class="type" data-type="etoile" title="Étoile (E)"><i class="ic ic-etoile"></i>Étoile</button>
+    <button class="type" data-type="trounoir" title="Trou noir (N)"><i class="ic ic-trounoir"></i>Trou noir</button>
+    <button class="type" data-type="repulseur" title="Répulseur (R) : repousse tout"><i class="ic ic-repulseur"></i>Répulseur</button>
+  </div>
+  <div class="reglages">
+    <div class="tailles" id="tailles">
+      <button data-t="0" title="Petit"><i style="width:6px;height:6px"></i></button>
+      <button data-t="1" class="on" title="Moyen"><i style="width:10px;height:10px"></i></button>
+      <button data-t="2" title="Grand"><i style="width:15px;height:15px"></i></button>
+    </div>
+    <button class="bascule on" id="b-auto" title="Orbite auto (O) : ton astre part direct en orbite">Orbite auto</button>
+  </div>
+</nav>
+
+<a id="credit" href="../../">par vaelkor</a>
+<div id="toasts"></div>
+
+<div class="voile cache" id="p-scen"><div class="panneau">
+  <button class="fermer" data-fermer>&#215;</button>
+  <h2>Scénarios</h2>
+  <div class="sous">Choisis un univers de départ, puis mets le bazar.</div>
+  <div class="liste" id="liste-scen"></div>
+</div></div>
+
+<div class="voile cache" id="p-defis"><div class="panneau">
+  <button class="fermer" data-fermer>&#215;</button>
+  <h2>Défis</h2>
+  <div class="sous">Réussis-les tous. Ta progression est sauvegardée sur cet appareil.</div>
+  <div class="liste" id="liste-defis"></div>
+</div></div>
+
+<div class="voile cache" id="p-aide"><div class="panneau aide">
+  <button class="fermer" data-fermer>&#215;</button>
+  <h2>Comment jouer</h2>
+  <div class="sous">Tu es l'architecte de l'univers. Aucune pression.</div>
+  <p><b>Lancer un astre :</b> appuie dans l'espace, tire en arrière comme un lance-pierre, puis lâche. La ligne pointillée te montre où il va aller.</p>
+  <p><b>Orbite auto :</b> quand c'est activé, ton astre part direct en orbite autour du gros astre le plus proche. Un simple tap suffit. Parfait pour construire des systèmes solaires.</p>
+  <p><b>En bas :</b> choisis le type d'astre et sa taille. Les étoiles éclairent les planètes, les trous noirs avalent tout, le répulseur repousse tout le monde.</p>
+  <p><b>Collisions :</b> les astres fusionnent. Assez de planètes et ça devient une géante, assez de géantes et ça s'allume en étoile. Une étoile qui mange trop explose en <b>supernova</b> et devient un trou noir.</p>
+  <p><b>Caméra :</b> molette ou pincer pour zoomer, clic droit / clic molette ou deux doigts pour te déplacer. Touche un astre pour voir son nom, le suivre ou le supprimer.</p>
+  <div class="touches">
+    <kbd>Espace</kbd><span>pause</span>
+    <kbd>1 2 3</kbd><span>ralenti, normal, rapide</span>
+    <kbd>Ctrl+Z</kbd><span>annuler le dernier lancer</span>
+    <kbd>A C P G E N R</kbd><span>choisir le type d'astre</span>
+    <kbd>O</kbd><span>orbite auto</span>
+    <kbd>T</kbd><span>traînées</span>
+    <kbd>F</kbd><span>suivre l'astre sélectionné</span>
+  </div>
+  <div class="credit">Gravité, par <a href="../../">vaelkor</a></div>
+</div></div>
+
+<div id="debut">
+  <h1>Gravité</h1>
+  <p>Lance des planètes, allume des étoiles, nourris des trous&nbsp;noirs.<br>Crée ta galaxie (et détruis-la).</p>
+  <div class="boutons">
+    <button class="gros-btn" id="b-jouer">Jouer</button>
+    <button class="gros-btn second" id="b-comment">Comment jouer</button>
+  </div>
+  <div class="pied">par <a href="../../">vaelkor</a></div>
+</div>
+
+<script src="js/sim.js"></script>
+<script src="js/rendu.js"></script>
+<script src="js/son.js"></script>
+<script src="js/jeu.js"></script>
+</body>
+</html>

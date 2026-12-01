@@ -66,6 +66,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Gravité",
+    type: "Jeu",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Crée ta galaxie : lance des planètes, fais naître des étoiles et nourris des trous noirs.",
+    description: "Un bac à sable de gravité : tu lances des astéroïdes, des planètes, des étoiles et des trous noirs au lance-pierre, et la physique fait le reste. Orbites, collisions, étoiles qui naissent, supernovas qui se transforment en trous noirs… Avec des scénarios tout prêts (dont deux galaxies qui se percutent), le mode « orbite auto » pour faire de beaux systèmes solaires en un clic, et 7 défis à réussir.",
+    images: ["images/gravite.jpg"],
+    emoji: "🌍",
+    outils: ["HTML / Canvas / JS", "Physique", "Web Audio"],
+    liens: [
+      { texte: "Jouer à Gravité", url: "projets/gravite/" },
+    ],
+  },
+
+  {
     titre: "BeatForge",
     type: "Appli",
     statut: "Terminé",
