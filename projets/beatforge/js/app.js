@@ -291,14 +291,14 @@
     const t = +cell.dataset.t, s = +cell.dataset.s, v = curPat().d[t][s];
     pushUndo();
     dragD = { t, s, orig: v, last: cell, count: 1, id: e.pointerId };
-    if (ui.nuances) { const nv = [2, 0, 3, 1][v]; setDrum(t, s, nv); dragD.val = nv; if (nv && !pl.on) preview(t, BF.VEL[nv]); }
+    if (ui.nuances) { const nv = [2, 0, 3, 1][v]; setDrum(t, s, nv); dragD.val = nv; if (nv) preview(t, BF.VEL[nv]); }
     else if (v === 0) {
       setDrum(t, s, 2); dragD.val = 2;
-      if (!pl.on) preview(t, 0.75);
-      dragD.lp = setTimeout(() => { setDrum(t, s, 3); buzz(); dragD && (dragD.done = true); if (!pl.on) preview(t, 1); }, 380);
+      preview(t, 0.75);
+      dragD.lp = setTimeout(() => { setDrum(t, s, 3); buzz(); dragD && (dragD.done = true); preview(t, 1); }, 380);
     } else {
       dragD.pending = true;
-      dragD.lp = setTimeout(() => { if (!dragD) return; const nv = { 2: 3, 3: 1, 1: 2 }[v]; setDrum(t, s, nv); dragD.done = true; buzz(); if (!pl.on) preview(t, BF.VEL[nv]); }, 380);
+      dragD.lp = setTimeout(() => { if (!dragD) return; const nv = { 2: 3, 3: 1, 1: 2 }[v]; setDrum(t, s, nv); dragD.done = true; buzz(); preview(t, BF.VEL[nv]); }, 380);
     }
   });
   gridD.addEventListener('pointermove', e => {
@@ -383,7 +383,7 @@
     const on = (curPat()[which][s] >> r) & 1;
     pushUndo();
     if (on) { delNotes(which, s, rows); dragR = { val: 0 }; }
-    else { addNotes(which, s, rows, false); dragR = { val: 1 }; if (!pl.on) previewNotes(which, rows); }
+    else { addNotes(which, s, rows, false); dragR = { val: 1 }; previewNotes(which, rows); }
     Object.assign(dragR, { r, s, rows, last: s, first: s, id: e.pointerId, count: 1, which });
     renderRoll(); scheduleSave();
   });
