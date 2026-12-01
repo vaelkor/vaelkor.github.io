@@ -81,6 +81,8 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--bo
 .statut.termine{background:rgba(74,222,128,.14);color:#86efac}
 .statut.enligne{background:rgba(56,189,248,.15);color:#7dd3fc}
 .statut.prevu{background:rgba(192,132,252,.16);color:#e9d5ff}
+.statut.bientot{background:linear-gradient(90deg,rgba(244,114,182,.22),rgba(168,85,247,.22));color:#fbcfe8}
+.statut.bientot::before{content:"🚧 "}
 .statut.enligne::before{content:"● ";animation:clign 1.6s infinite}
 @keyframes clign{50%{opacity:.25}}
 .date{color:var(--doux)}
@@ -182,7 +184,7 @@ function el(tag, classe, texte) {
 }
 const liste = v => Array.isArray(v) ? v : (v ? [v] : []);
 const lienSur = u => /^https:\/\//i.test(u) || /^[\w\-./]+$/.test(u);   // https://... ou un fichier du site
-const classeStatut = s => ({"en cours": "encours", "terminé": "termine", "termine": "termine", "en ligne": "enligne", "prévu": "prevu", "prevu": "prevu", "bientôt": "prevu"})[String(s || "").toLowerCase()] || "encours";
+const classeStatut = s => ({"en cours": "encours", "terminé": "termine", "termine": "termine", "en ligne": "enligne", "prévu": "prevu", "prevu": "prevu", "bientôt fini": "bientot", "bientot fini": "bientot"})[String(s || "").toLowerCase()] || "encours";
 
 let FAITS = [], PREVUS = [];
 function demarrer() {

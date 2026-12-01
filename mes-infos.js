@@ -75,24 +75,6 @@ const PROJETS = [
   },
 
   {
-    titre: "Quiz multijoueur de la classe",
-    type: "Site",
-    statut: "Prévu",
-    resume: "Un quiz en direct à la Kahoot : chacun rejoint avec un code sur son tel, classement en temps réel.",
-    emoji: "🏆",
-    outils: ["HTML / CSS / JS"],
-  },
-
-  {
-    titre: "Simulateur de note du brevet",
-    type: "Site",
-    statut: "Prévu",
-    resume: "Tu rentres tes notes, il calcule tes points sur 800 et la mention que tu peux avoir.",
-    emoji: "🧮",
-    outils: ["HTML / CSS / JS"],
-  },
-
-  {
     titre: "Appli de vocabulaire",
     type: "Appli",
     statut: "Prévu",
@@ -102,10 +84,10 @@ const PROJETS = [
   },
 
   {
-    titre: "Agenda de devoirs",
+    titre: "Agenda familial",
     type: "Appli",
     statut: "Prévu",
-    resume: "Mes devoirs et mes contrôles au même endroit, avec un rappel la veille.",
+    resume: "Un agenda partagé pour toute la famille : chacun voit et ajoute les rendez-vous, les sorties et les anniversaires.",
     emoji: "📅",
     outils: ["HTML / CSS / JS"],
   },
