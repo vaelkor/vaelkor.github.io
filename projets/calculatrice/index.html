@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#08050e">
+<title>Graphix · calculatrice graphique</title>
+<meta name="description" content="Graphix : calculatrice scientifique et graphique (2D, 3D), résolution d'équations étape par étape, conversions, statistiques, Pythagore, Thalès. Par vaelkor.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-onglet="calc">
+
+<div class="logo"><span class="logo-ic" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 26 C9 6, 14 6, 16 16 S 23 26, 28 6" fill="none" stroke="url(#lg)" stroke-width="3.2" stroke-linecap="round"/><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs></svg></span><b>Graphix</b><small>calculatrice graphique</small></div>
+
+<nav id="onglets" role="tablist" aria-label="Modes">
+  <button data-o="calc" role="tab"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="8" y="5.5" width="8" height="4" rx="1" fill="currentColor" opacity=".55"/><circle cx="9" cy="13.5" r="1.2" fill="currentColor"/><circle cx="12" cy="13.5" r="1.2" fill="currentColor"/><circle cx="15" cy="13.5" r="1.2" fill="currentColor"/><circle cx="9" cy="17.5" r="1.2" fill="currentColor"/><circle cx="12" cy="17.5" r="1.2" fill="currentColor"/><circle cx="15" cy="17.5" r="1.2" fill="currentColor"/></svg><span>Calcul</span></button>
+  <button data-o="2d" role="tab"><svg viewBox="0 0 24 24"><path d="M3 21h18M3 21V3" stroke="currentColor" stroke-width="1.6" fill="none" opacity=".6"/><path d="M4 18c3-12 6-12 8-6s5 6 8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Graphe 2D</span></button>
+  <button data-o="3d" role="tab"><svg viewBox="0 0 24 24"><path d="M2.5 14.5 L9 18.5 L21.5 12 L15 8 Z" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/><path d="M2.5 14.5c3-6 4.5-9 6.5-2.5s4-6 6-4.5 4 2 6.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>3D</span></button>
+  <button data-o="equations" role="tab"><svg viewBox="0 0 24 24"><text x="12" y="16.5" text-anchor="middle" font-size="12" font-weight="800" font-style="italic" fill="currentColor" font-family="system-ui,sans-serif">x=?</text></svg><span>Équations</span></button>
+  <button data-o="outils" role="tab"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M17.25 13.5v7.5M13.5 17.25h7.5" stroke="currentColor" stroke-width="1.8"/></svg><span>Outils</span></button>
+</nav>
+
+<a class="credit" href="../../">par <b>vaelkor</b></a>
+
+<main>
+  <!-- ============ CALCUL ============ -->
+  <section class="page" id="page-calc">
+    <div class="calc-ecran">
+      <div class="calc-haut"><span class="badge">Angles : <b id="mode-angle">degrés</b></span><span class="aide-clavier">Entrée = calculer · Échap = effacer · ↑ ↓ = historique</span><button id="vider-hist" class="lien" type="button">Effacer l'historique</button></div>
+      <div id="historique" aria-live="polite"></div>
+      <div class="calc-saisie">
+        <input id="saisie" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Calcul" placeholder="Tape un calcul…">
+        <button id="clavier-sys" type="button" title="Clavier du téléphone" aria-label="Basculer le clavier"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 13.5h1M17 13.5h1M9 13.5h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+      </div>
+      <div id="apercu">&nbsp;</div>
+    </div>
+    <div id="clavier" role="group" aria-label="Clavier scientifique"></div>
+  </section>
+
+  <!-- ============ GRAPHE 2D ============ -->
+  <section class="page" id="page-2d" hidden>
+    <div class="g-cadre" id="cadre-2d">
+      <canvas id="c2d" aria-label="Graphique des fonctions"></canvas>
+      <div class="g-outils">
+        <button id="g-plus" type="button" title="Zoomer" aria-label="Zoomer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <button id="g-moins" type="button" title="Dézoomer" aria-label="Dézoomer"><svg viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <button id="g-centre" type="button" title="Recentrer (repère orthonormé)" aria-label="Recentrer"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
+        <button id="g-ajuster" type="button" title="Ajuster la hauteur aux courbes" aria-label="Ajuster"><svg viewBox="0 0 24 24"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="g-suivre" type="button" title="Suivre une courbe avec le doigt" aria-label="Mode suivi"><svg viewBox="0 0 24 24"><path d="M3 17c4-9 7-10 9-5s5 4 9-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".6"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></button>
+        <button id="g-points" type="button" title="Points remarquables" aria-label="Points remarquables"><svg viewBox="0 0 24 24"><circle cx="6" cy="16" r="2.6" fill="currentColor"/><circle cx="12" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="15" r="2.6" fill="currentColor"/></svg></button>
+        <button id="g-partager" type="button" title="Partager ce graphe (lien)" aria-label="Partager"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="18" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="18" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6" stroke="currentColor" stroke-width="1.9"/></svg></button>
+      </div>
+    </div>
+    <aside class="panneau">
+      <div id="liste-f"></div>
+      <div class="ligne-ajout"><button id="ajout-f" class="btn" type="button">+ Ajouter</button></div>
+      <div class="symboles" id="symboles-2d">
+        <button data-ins="x" type="button"><i>x</i></button><button data-ins="²" type="button">x²</button><button data-ins="^" type="button">^</button><button data-ins="√(" type="button">√</button><button data-ins="π" type="button">π</button><button data-ins="(" type="button">(</button><button data-ins=")" type="button">)</button><button data-ins="/" type="button">/</button><button data-ins="|" type="button">|x|</button><button data-ins="≤" type="button">≤</button><button data-ins="≥" type="button">≥</button><button data-ins="y" type="button"><i>y</i></button>
+      </div>
+      <h3>Paramètres <small>(curseurs animables)</small></h3>
+      <div id="curseurs-2d" class="curseurs"></div>
+      <h3>Exemples</h3>
+      <div class="puces" id="exemples-2d"></div>
+      <p class="astuce">Glisse pour te déplacer · molette ou pincement pour zoomer (Maj = seulement x, Alt = seulement y) · touche un point pour voir ses coordonnées exactes · appui long sur la pastille = changer de couleur.</p>
+    </aside>
+  </section>
+
+  <!-- ============ 3D ============ -->
+  <section class="page" id="page-3d" hidden>
+    <div class="g-cadre cadre-3d" id="cadre-3d">
+      <canvas id="c3d" aria-label="Surface en 3D"></canvas>
+      <canvas id="o3d" class="o3d"></canvas>
+      <div class="sans-gl">WebGL n'est pas disponible sur cet appareil, désolé 😕</div>
+      <div class="g-outils">
+        <button id="rot-3d" type="button" title="Rotation automatique" aria-label="Rotation automatique"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="vue-3d" type="button" title="Vue de départ" aria-label="Vue de départ"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
+        <button id="partager-3d" type="button" title="Partager (lien)" aria-label="Partager"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="18" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="18" cy="18" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6" stroke="currentColor" stroke-width="1.9"/></svg></button>
+      </div>
+      <div class="info-3d" id="info-3d"></div>
+    </div>
+    <aside class="panneau">
+      <label class="champ-z"><span><i>z</i> =</span><input id="expr-3d" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Formule z = f(x, y)"></label>
+      <div class="entree-msg" id="msg-3d"></div>
+      <div class="symboles" id="symboles-3d">
+        <button data-ins="x" type="button"><i>x</i></button><button data-ins="y" type="button"><i>y</i></button><button data-ins="²" type="button">x²</button><button data-ins="^" type="button">^</button><button data-ins="√(" type="button">√</button><button data-ins="sin(" type="button">sin</button><button data-ins="cos(" type="button">cos</button><button data-ins="e^(" type="button">eˣ</button><button data-ins="(" type="button">(</button><button data-ins=")" type="button">)</button>
+      </div>
+      <h3>Surfaces toutes prêtes</h3>
+      <div class="puces" id="presets-3d"></div>
+      <h3>Affichage</h3>
+      <div class="seg petit-seg">
+        <label><input type="radio" name="mode3d" value="surface"><span>Surface</span></label>
+        <label><input type="radio" name="mode3d" value="mix"><span>+ maillage</span></label>
+        <label><input type="radio" name="mode3d" value="maillage"><span>Maillage</span></label>
+      </div>
+      <label class="interrupteur"><input type="checkbox" id="lignes-3d"><span></span>Lignes de niveau</label>
+      <label class="champ large"><span>Domaine : <i>x</i> et <i>y</i> de <b id="etendue-v"></b></span><input type="range" id="etendue-3d" min="0.5" max="20" step="0.5"></label>
+      <h3>Paramètres</h3>
+      <div id="curseurs-3d" class="curseurs"></div>
+      <p class="astuce">Fais glisser pour tourner · molette ou pincement pour zoomer · double-clic pour revenir à la vue de départ. La lettre <b>t</b> est parfaite pour animer une surface ▶.</p>
+    </aside>
+  </section>
+
+  <!-- ============ ÉQUATIONS ============ -->
+  <section class="page" id="page-equations" hidden>
+    <div class="eq-gauche">
+      <div class="seg" id="eq-modes"><button data-m="eq" type="button">Équation / inéquation</button><button data-m="sys" type="button">Système 2×2</button><button data-m="ap" type="button">Approchée</button></div>
+      <div class="eq-zone" data-m="eq">
+        <input id="eq-in" class="grand-champ" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="ex. 2x² + 3x − 5 = 0" aria-label="Équation">
+        <div class="puces defile" id="eq-ex"></div>
+      </div>
+      <div class="eq-zone" data-m="sys" hidden>
+        <div class="sys-saisie"><span class="acc-g">{</span><div><input id="sys1" class="grand-champ" type="text" spellcheck="false" autocomplete="off" placeholder="(E₁) ex. 2x + 3y = 7" aria-label="Première équation"><input id="sys2" class="grand-champ" type="text" spellcheck="false" autocomplete="off" placeholder="(E₂) ex. x − y = 1" aria-label="Deuxième équation"></div></div>
+        <div class="puces defile" id="sys-ex"></div>
+      </div>
+      <div class="eq-zone" data-m="ap" hidden>
+        <input id="ap-in" class="grand-champ" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="ex. cos(x) = x" aria-label="Équation à résoudre">
+        <div class="ligne-c"><label class="champ"><span>Chercher entre</span><input id="ap-a" type="text" inputmode="decimal" value="-10"></label><label class="champ"><span>et</span><input id="ap-b" type="text" inputmode="decimal" value="10"></label></div>
+        <p class="petit">Les angles sont en radians ici (comme au lycée pour les fonctions).</p>
+      </div>
+      <div class="symboles" id="eq-sym">
+        <button data-ins="x" type="button"><i>x</i></button><button data-ins="y" type="button"><i>y</i></button><button data-ins="²" type="button">x²</button><button data-ins="^" type="button">^</button><button data-ins="=" type="button">=</button><button data-ins="&lt;" type="button">&lt;</button><button data-ins="&gt;" type="button">&gt;</button><button data-ins="≤" type="button">≤</button><button data-ins="≥" type="button">≥</button><button data-ins="(" type="button">(</button><button data-ins=")" type="button">)</button><button data-ins="/" type="button">/</button><button data-ins="√(" type="button">√</button>
+      </div>
+      <div id="eq-out" class="eq-out"></div>
+    </div>
+    <div class="eq-droite">
+      <div class="g-cadre mini"><canvas id="eq-c" aria-label="Graphique de l'équation"></canvas></div>
+      <div class="legende" id="eq-leg"></div>
+    </div>
+  </section>
+
+  <!-- ============ OUTILS ============ -->
+  <section class="page" id="page-outils" hidden>
+    <nav id="outils-nav" aria-label="Outils"></nav>
+    <div id="outil-contenu"></div>
+  </section>
+</main>
+
+<div id="toast" role="status"></div>
+
+<script src="moteur.js"></script>
+<script src="solveur.js"></script>
+<script src="ui.js"></script>
+<script src="graphe2d.js"></script>
+<script src="graphe3d.js"></script>
+<script src="outils.js"></script>
+<script src="tests.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

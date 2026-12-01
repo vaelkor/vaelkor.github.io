@@ -46,6 +46,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Graphix",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Une calculatrice graphique de malade : courbes 2D, surfaces 3D et équations résolues étape par étape.",
+    description: "La calculatrice que j'utilise pour les maths. Elle donne les résultats exacts (fractions, racines comme 2√3), trace plusieurs courbes à la fois avec les racines, les extremums et les intersections marqués automatiquement, crée des curseurs animés pour les paramètres, affiche des surfaces en 3D qu'on fait tourner au doigt, et résout les équations, inéquations et systèmes étape par étape comme un prof. Avec en plus des outils pour la 3e : conversions, pourcentages, statistiques, PGCD, Pythagore, Thalès et fractions.",
+    images: ["images/calculatrice.jpg"],
+    emoji: "📐",
+    outils: ["HTML / CSS / JS", "WebGL", "Maths"],
+    liens: [
+      { texte: "Ouvrir Graphix", url: "projets/calculatrice/" },
+    ],
+  },
+
+  {
     titre: "BeatForge",
     type: "Appli",
     statut: "Terminé",
