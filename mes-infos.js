@@ -66,6 +66,21 @@ const PROJETS = [
   },
 
   {
+    titre: "BeatForge",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Ma boîte à rythmes : crée tes propres beats au doigt, directement sur ton téléphone.",
+    description: "Un vrai studio de musique dans le navigateur, avec tous les sons fabriqués en direct (kick, caisse claire, 808, synthés…). Batterie sur 16 ou 32 pas, mélodies qui sonnent toujours juste, 5 styles (Trap, House, Lo-fi, 8-bit, Épique viking), des pads pour jouer au doigt, des effets (réverb, écho, filtre DJ), un bouton « Inspire-moi » qui invente un morceau, l'export en fichier audio et un lien pour envoyer son beat à ses potes. S'installe sur le téléphone comme une appli.",
+    images: ["images/beatforge.jpg"],
+    emoji: "🎵",
+    outils: ["HTML / CSS / JS", "Web Audio", "PWA"],
+    liens: [
+      { texte: "Ouvrir BeatForge", url: "projets/beatforge/" },
+    ],
+  },
+
+  {
     titre: "Atlas de Midgard",
     type: "Site",
     statut: "Bientôt fini",
