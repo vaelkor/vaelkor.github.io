@@ -20,7 +20,11 @@ const PROJETS = [
     images: ["images/phantom-1.jpg", "images/phantom-2.jpg"],
     emoji: "⚔️",
     outils: ["Godot 4", "GDScript", "Blender"],
-    liens: [],
+    liens: [
+      { texte: "Télécharger le jeu (Windows)", url: "https://github.com/vaelkor/phantom-time-puzzle-3d/releases/latest/download/Phantom-Time-Puzzle-3D-Windows.zip" },
+      { texte: "Page du jeu", url: "https://github.com/vaelkor/phantom-time-puzzle-3d" },
+      { texte: "Carte du monde", url: "projets/atlas-midgard/" },
+    ],
     vedette: true,
   },
 
