@@ -1,14 +1,4 @@
-// =====================================================================
-//  ✏️  C'EST ICI QUE TU MODIFIES TON SITE
-//  (tout le reste se met à jour tout seul, pas besoin de toucher index.html)
-//
-//  Règles à respecter (sinon la page reste vide) :
-//   - le texte est toujours entre guillemets "comme ça"
-//   - chaque ligne d'un projet finit par une virgule ,
-//   - chaque projet est entre accolades { ... } suivies d'une virgule
-//   - pour mettre un guillemet DANS un texte, écris \"
-//  Le guide complet est dans COMMENT-MODIFIER.md
-// =====================================================================
+// Infos et projets du site
 
 const MOI = {
   pseudo: "vaelkor",
@@ -17,23 +7,6 @@ const MOI = {
   competences: ["Godot", "Jeux 3D", "Sites web", "HTML / CSS / JS", "Modélisation 3D", "Graphisme"],
 };
 
-
-// ---------------------------------------------------------------------
-//  MES PROJETS (dans l'ordre où ils s'affichent)
-//
-//  titre       : le nom du projet
-//  type        : "Jeu", "Site", "3D", "Graphisme"... (sert aux boutons de filtre)
-//  statut      : "En cours", "Terminé", "En ligne"
-//                ou "Prévu" = va dans la partie « Mes prochains projets »
-//  date        : quand tu l'as fait
-//  resume      : une phrase courte, affichée sur la carte
-//  description : le texte complet, affiché quand on clique sur le projet
-//  images      : les images (mises dans le dossier images/) ; [] si aucune
-//  emoji       : affiché à la place de l'image s'il n'y en a pas
-//  outils      : avec quoi tu l'as fait
-//  liens       : des boutons ; [] si aucun
-//  vedette     : true = mis en grand tout en haut (un seul de préférence)
-// ---------------------------------------------------------------------
 
 const PROJETS = [
 
@@ -91,8 +64,6 @@ const PROJETS = [
     outils: ["HTML / CSS"],
     liens: [],
   },
-
-  // ---------------- MES PROCHAINS PROJETS (statut "Prévu") ----------------
 
   {
     titre: "Phantom Time Puzzle 3D dans le navigateur",

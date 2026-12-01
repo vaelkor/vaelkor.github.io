@@ -7,7 +7,7 @@
 <title>vaelkor · mes projets</title>
 <meta name="description" content="Les projets de vaelkor : jeux vidéo, sites web et créations 3D.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23c084fc'/><stop offset='1' stop-color='%23f472b6'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='%2308050e'/><text x='32' y='45' font-family='Arial' font-weight='900' font-size='40' text-anchor='middle' fill='url(%23g)'>V</text></svg>">
-<!-- ⚠️ Pas besoin de modifier ce fichier : tes infos et tes projets sont dans mes-infos.js -->
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--fond:#08050e;--carte:rgba(24,14,42,.72);--bord:rgba(168,85,247,.22);--texte:#ece6ff;--doux:#a99bc9;--c:#a855f7;--c2:#f472b6}
@@ -187,7 +187,7 @@ const classeStatut = s => ({"en cours": "encours", "terminé": "termine", "termi
 let FAITS = [], PREVUS = [];
 function demarrer() {
   if (typeof MOI === "undefined" || typeof PROJETS === "undefined") {
-    const e = el("div", "erreur", "⚠️ Le fichier mes-infos.js a une erreur (souvent une virgule ou un guillemet oublié). Regarde la dernière ligne que tu as modifiée, ou ouvre COMMENT-MODIFIER.md.");
+    const e = el("div", "erreur", "⚠️ Le fichier mes-infos.js a une erreur (souvent une virgule ou un guillemet oublié). Regarde la dernière ligne que tu as modifiée.");
     document.body.prepend(e);
     return;
   }
