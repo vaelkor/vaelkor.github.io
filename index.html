@@ -101,6 +101,17 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--bo
 /* --- à propos --- */
 .apropos{padding:28px 30px;border-radius:22px;background:var(--carte);border:1px solid var(--bord);font-size:17px}
 
+.contact{padding:28px 30px;border-radius:22px;background:linear-gradient(135deg,rgba(124,58,237,.22),rgba(236,72,153,.14));border:1px solid var(--bord);font-size:17px}
+.c-astuce{margin-top:10px;color:var(--doux);font-size:15.5px}
+.c-boutons{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 16px}
+.c-boutons a{padding:12px 18px;border-radius:14px;text-decoration:none;font-weight:700;border:1px solid var(--bord);background:rgba(255,255,255,.04);transition:transform .2s,border-color .2s,background .2s}
+.c-boutons a:hover{transform:translateY(-2px);border-color:var(--c);background:rgba(168,85,247,.15)}
+.c-boutons a.principal{color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);border-color:transparent;box-shadow:0 8px 26px rgba(236,72,153,.3)}
+.c-adresse{color:var(--doux);font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.c-adresse a{color:#f0abfc;font-weight:700;word-break:break-all}
+#c-copier{font:inherit;font-size:13px;padding:4px 12px;border-radius:8px;border:1px solid var(--bord);background:transparent;color:var(--texte);cursor:pointer}
+#c-copier:hover{border-color:var(--c)}
+
 footer{text-align:center;color:var(--doux);font-size:14px;padding:70px 0 40px}
 footer b{color:var(--texte)}
 
@@ -166,6 +177,16 @@ footer b{color:var(--texte)}
  <section>
   <h2>👋 Qui je suis</h2>
   <div class="apropos" id="apropos"></div>
+ </section>
+
+ <section id="bloc-contact">
+  <h2>✉️ Me contacter</h2>
+  <div class="contact">
+   <p class="c-intro">Une idée, une <b>suggestion d'amélioration</b>, un bug, ou juste un avis sur un de mes projets ? Écris-moi ! <b>Je prends tout, positif ou pas</b> : c'est comme ça que je m'améliore.</p>
+   <p class="c-astuce">👉 Précise bien dans ton message <b>de quel projet tu parles</b> et <b>si c'est une suggestion d'amélioration</b>. Les boutons ci-dessous préparent le mail pour toi.</p>
+   <div class="c-boutons" id="c-boutons"></div>
+   <div class="c-adresse">ou écris directement à <a id="c-mail" href="#"></a> <button id="c-copier" type="button">Copier</button></div>
+  </div>
  </section>
 
  <footer id="pied"></footer>
@@ -249,6 +270,21 @@ function demarrer() {
     c.append(el("div", "em", p.emoji || "✨"), t);
     $("#prochains").append(c);
   });
+
+  // contact : l'adresse est reconstruite ici (les robots qui lisent la page ne la voient pas en clair)
+  const ct = MOI.contact;
+  if (ct && ct.nom && ct.domaine) {
+    const mail = ct.nom + "@" + ct.domaine;
+    const lien = (objet, corps) => "mailto:" + mail + "?subject=" + encodeURIComponent(objet) + "&body=" + encodeURIComponent(corps);
+    $("#c-mail").textContent = mail; $("#c-mail").href = lien("Message depuis ton site", "");
+    [["💡 Suggestion d'amélioration", "[Suggestion d'amélioration] ", "Projet concerné : \n\nMa suggestion : \n", true],
+     ["🐛 Signaler un bug", "[Bug] ", "Projet concerné : \nAppareil (PC, téléphone…) : \n\nCe qui ne marche pas : \n"],
+     ["⭐ Donner mon avis", "[Avis] ", "Projet concerné : \n\nMon avis (positif ou pas) : \n"],
+     ["💬 Autre chose", "[Message] ", ""]].forEach(([t, objet, corps, principal]) => {
+      const a = el("a", principal ? "principal" : "", t); a.href = lien(objet + "Site de " + pseudo, corps); $("#c-boutons").append(a);
+    });
+    $("#c-copier").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(mail).then(() => { $("#c-copier").textContent = "Copié ✓"; setTimeout(() => $("#c-copier").textContent = "Copier", 1800); }); };
+  } else $("#bloc-contact").remove();
 
   $("#pied").append("Site créé par ", el("b", "", pseudo), " · " + new Date().getFullYear());
 }
