@@ -300,7 +300,7 @@ function demarrer() {
   }
 
   // une rubrique par type
-  const reste = FAITS.filter(p => p !== phare);
+  const reste = FAITS;   // le projet phare est aussi rangé dans sa rubrique
   const connus = RUBRIQUES.map(r => r[0]);
   const rubriques = [...RUBRIQUES, ["__autres", "Autres créations"]];
   rubriques.forEach(([type, titre]) => {
