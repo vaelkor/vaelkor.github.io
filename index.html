@@ -258,7 +258,7 @@ const liste = v => Array.isArray(v) ? v : (v ? [v] : []);
 const lienSur = u => /^https:\/\//i.test(u) || /^[\w\-./]+$/.test(u);
 const classeStatut = s => ({"en cours": "encours", "terminé": "termine", "termine": "termine", "en ligne": "enligne", "prévu": "prevu", "prevu": "prevu", "bientôt fini": "bientot", "bientot fini": "bientot"})[String(s || "").toLowerCase()] || "encours";
 // les rubriques, dans l'ordre (un type inconnu va dans « Autres »)
-const RUBRIQUES = [["Jeu", "Mes jeux"], ["Collab", "Jeux en collaboration"], ["Appli", "Mes applis"], ["Site", "Mes sites"]];
+const RUBRIQUES = [["Jeu", "Mes jeux"], ["Collab", "Jeux en collaboration"], ["Appli", "Mes applis"], ["Bot", "Bot Discord"], ["Site", "Mes sites"]];
 let FAITS = [], PREVUS = [];
 
 function demarrer() {
@@ -377,7 +377,7 @@ function ouvrir(p) {
   } else d.append(couverture(p, "grande"));
   const t = el("div", "txt");
   const meta = el("div", "meta"); meta.append(statut(p));
-  if (p.type) meta.append(el("span", "tag", p.type === "Collab" ? "Jeu en collaboration" : p.type));
+  if (p.type) meta.append(el("span", "tag", p.type === "Collab" ? "Jeu en collaboration" : p.type === "Bot" ? "Bot Discord" : p.type));
   if (p.date) meta.append(el("span", "tag", p.date));
   liste(p.outils).forEach(o => meta.append(el("span", "tag", o)));
   t.append(meta, el("h3", "", p.titre), el("p", "", p.description || p.resume || ""));

@@ -121,6 +121,19 @@ const PROJETS = [
   },
 
   {
+    titre: "Noctis",
+    type: "Bot",
+    statut: "En ligne",
+    date: "2026",
+    resume: "Mon bot Discord : le gardien qui ne dort jamais. Modération 24 h/24, économie, casino, jeux et plus de 270 commandes.",
+    description: "Un bot Discord complet qui veille sur le serveur jour et nuit, sans modérateur humain. Il bloque le spam, les insultes (même déguisées), les arnaques, les raids et les liens douteux, avec des sanctions de plus en plus fortes et tout noté dans un salon de logs. Il anime aussi le serveur : cartes de bienvenue, XP et niveaux, question du jour, anniversaires, sondages, giveaways, quiz et jeux, économie avec métiers, banque, boutique et missions, casino, tickets, suggestions, vocaux temporaires… plus de 270 commandes en tout.",
+    images: ["images/noctis.jpg"],
+    emoji: "👁️",
+    outils: ["Python", "discord.py"],
+    liens: [],
+  },
+
+  {
     titre: "Atlas de Midgard",
     type: "Site",
     statut: "Bientôt fini",
