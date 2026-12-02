@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08050e">
+<meta name="color-scheme" content="dark">
+<title>On mange quoi ce soir ? · vaelkor</title>
+<meta name="description" content="On mange quoi ce soir ? Plus de 200 recettes maison (plats et gâteaux), « Mon frigo » pour cuisiner avec ce que tu as, menu de la semaine, liste de courses et mode cuisine pas à pas avec minuteurs.">
+<meta property="og:title" content="On mange quoi ce soir ?">
+<meta property="og:description" content="Des idées de repas et de gâteaux selon ce que t'as dans le frigo, un menu de la semaine, la liste de courses et un mode cuisine mains libres.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script>
+if (/[?&](dbg|test)=1/.test(location.search)) {
+  window.addEventListener('error', function (e) {
+    var d = document.createElement('pre');
+    d.className = 'errjs';
+    d.textContent = 'ERRJS ' + e.message + ' @' + (e.filename || '') + ':' + e.lineno + ':' + e.colno;
+    d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:1000;background:#b00;color:#fff;font:12px monospace;padding:6px;white-space:pre-wrap';
+    (document.body || document.documentElement).appendChild(d);
+  });
+}
+</script>
+</head>
+<body class="u-plats preload">
+<div class="bg" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#idees" aria-label="On mange quoi ce soir ?, accueil">
+      <span class="brand-logo emo" id="brand-emo" aria-hidden="true">🍝</span>
+      <span><b>On mange quoi ce soir ?</b><small id="brand-sub">idées, frigo, courses &amp; mode cuisine</small></span>
+    </a>
+    <div class="top-actions">
+      <button class="pill-btn" id="btn-install" hidden>📲 Installer</button>
+    </div>
+  </div>
+  <div class="univers" role="group" aria-label="Choisir l'univers">
+    <span class="thumb" aria-hidden="true"></span>
+    <button type="button" data-act="univers" data-u="plats" aria-pressed="true"><span class="emo">🍝</span> Ce soir</button>
+    <button type="button" data-act="univers" data-u="gateaux" aria-pressed="false"><span class="emo">🎂</span> Gâteaux &amp; desserts</button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="vue" id="v-idees" aria-label="Idées"></section>
+  <section class="vue" id="v-frigo" aria-label="Mon frigo"></section>
+  <section class="vue" id="v-semaine" aria-label="Menu de la semaine"></section>
+  <section class="vue" id="v-atelier" aria-label="Atelier pâtisserie"></section>
+  <section class="vue" id="v-courses" aria-label="Liste de courses"></section>
+  <section class="vue" id="v-favoris" aria-label="Favoris"></section>
+  <footer class="foot">Fait avec 🧡 par <a href="../../">vaelkor</a> · recettes maison, à adapter selon tes goûts · <a href="../../">← retour au portfolio</a></footer>
+</main>
+
+<nav class="tabs" aria-label="Navigation">
+  <button type="button" data-tab="idees"><span class="emo">💡</span>Idées</button>
+  <button type="button" data-tab="frigo"><span class="emo">🧊</span>Mon frigo<span class="dot" id="dot-frigo" hidden></span></button>
+  <button type="button" data-tab="semaine" id="tab-3"><span class="emo" id="tab3-emo">📅</span><span id="tab3-txt">Semaine</span></button>
+  <button type="button" data-tab="courses"><span class="emo">🛒</span>Courses<span class="dot" id="dot-courses" hidden></span></button>
+  <button type="button" data-tab="favoris"><span class="emo">❤️</span>Favoris</button>
+</nav>
+
+<div class="sheet" id="recette" role="dialog" aria-modal="true" aria-label="Recette"></div>
+<div class="cook" id="cuisine" role="dialog" aria-modal="true" aria-label="Mode cuisine"></div>
+<div class="dock" id="dock" aria-live="polite"></div>
+<div class="tirage" id="tirage" role="dialog" aria-modal="true" aria-label="Tirage au sort"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="ingredients.js"></script>
+<script src="recettes-plats-1.js"></script>
+<script src="recettes-plats-2.js"></script>
+<script src="recettes-plats-3.js"></script>
+<script src="recettes-desserts-1.js"></script>
+<script src="recettes-desserts-2.js"></script>
+<script src="logique.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

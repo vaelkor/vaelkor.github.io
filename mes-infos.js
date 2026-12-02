@@ -61,6 +61,21 @@ const PROJETS = [
   },
 
   {
+    titre: "On mange quoi ce soir ?",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "206 recettes, ton frigo, le menu de la semaine, la liste de courses… et un univers gâteaux.",
+    description: "L'appli pour toute la famille : 131 recettes de repas et 75 gâteaux et desserts. Coche ce que t'as dans ton frigo et elle te dit ce que tu peux cuisiner tout de suite. Tirage au sort « Surprends-moi », menu de la semaine, liste de courses rangée par rayon, portions recalculées, et un mode cuisine plein écran avec minuteurs qui sonnent, écran qui reste allumé et étapes lues à voix haute. Côté gâteaux : convertisseur de moules, remplacements d'ingrédients, unités américaines et assistant gâteau d'anniversaire.",
+    images: ["images/on-mange-quoi.jpg"],
+    emoji: "🍝",
+    outils: ["HTML / CSS / JS", "Python", "PWA"],
+    liens: [
+      { texte: "Ouvrir l'appli", url: "projets/on-mange-quoi/" },
+    ],
+  },
+
+  {
     titre: "BeatForge",
     type: "Appli",
     statut: "Terminé",
