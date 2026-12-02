@@ -255,7 +255,7 @@ function el(tag, classe, texte) {
   return e;
 }
 const liste = v => Array.isArray(v) ? v : (v ? [v] : []);
-const lienSur = u => /^https:\/\//i.test(u) || /^[\w\-./]+$/.test(u);
+const lienSur = u => /^https:\/\//i.test(u) || /^[\w\-./]+(\?[\w=&.\-]*)?$/.test(u);
 const classeStatut = s => ({"en cours": "encours", "terminé": "termine", "termine": "termine", "en ligne": "enligne", "prévu": "prevu", "prevu": "prevu", "bientôt fini": "bientot", "bientot fini": "bientot"})[String(s || "").toLowerCase()] || "encours";
 // les rubriques, dans l'ordre (un type inconnu va dans « Autres »)
 const RUBRIQUES = [["Jeu", "Mes jeux"], ["Collab", "Jeux en collaboration"], ["Appli", "Mes applis"], ["Bot", "Bot Discord"], ["Site", "Mes sites"]];

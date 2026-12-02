@@ -19,7 +19,7 @@ const PROJETS = [
     date: "2026",
     resume: "Un grand jeu d'aventure en 3D dans un monde viking : villages, donjons, combats et énigmes.",
     description: "Mon plus gros projet. Tu explores Midgard, un immense monde ouvert viking : des villages vivants (dont Hellisborg, creusé dans la falaise), des rivières, des lacs, un volcan et un désert. Au programme : 5 donjons remplis d'énigmes, des combats et des boss, des armes légendaires, la pêche, la mine, la cuisine, des montures, un cycle jour / nuit avec des orages… Le jeu a d'abord été fait en HTML / JavaScript, puis entièrement refait avec le moteur Godot.",
-    images: ["images/phantom-1.jpg", "images/phantom-2.jpg"],
+    images: ["images/phantom-1.jpg?v=2", "images/phantom-2.jpg?v=2"],
     emoji: "⚔️",
     outils: ["Godot 4", "GDScript", "Blender"],
     liens: [
