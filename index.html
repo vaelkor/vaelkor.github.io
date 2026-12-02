@@ -244,7 +244,8 @@ footer .page{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 
 <div id="fenetre" role="dialog" aria-modal="true"><div class="det" id="det"></div></div>
 
-<script src="mes-infos.js"></script>
+<!-- toujours la dernière version de mes-infos.js (pas celle gardée en mémoire par le navigateur) -->
+<script>document.write('<script src="mes-infos.js?' + Date.now() + '"><\/script>')</script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
