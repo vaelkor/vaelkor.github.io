@@ -61,6 +61,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Forge",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Mon coach sportif à la maison : 70 exercices animés, programmes sur mesure et séances guidées à la voix.",
+    description: "Un coach sportif sans matériel : 70 exercices montrés par un bonhomme animé, avec les bons gestes, les erreurs à éviter et une version plus facile ou plus dure. Un quiz crée ton programme de 8 semaines selon ton objectif, ton niveau et ton sport (foot, basket, danse…), ou tu choisis un programme tout prêt (défi 100 pompes, gainage, cardio express, réveil 7 min…). Pendant la séance : gros chrono, coach qui te parle, bouton « trop dur → version facile ». Et pour suivre tes progrès : calendrier, records, badges et tests de forme. Échauffement et étirements à chaque fois, jours de repos prévus.",
+    images: ["images/sport.jpg"],
+    emoji: "💪",
+    outils: ["HTML / CSS / JS", "Animation SVG", "PWA"],
+    liens: [
+      { texte: "Ouvrir Forge", url: "projets/sport/" },
+    ],
+  },
+
+  {
     titre: "On mange quoi ce soir ?",
     type: "Appli",
     statut: "Terminé",
