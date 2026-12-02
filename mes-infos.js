@@ -152,7 +152,7 @@ const PROJETS = [
 
   {
     titre: "Tenon",
-    type: "Jeu",
+    type: "Collab",
     statut: "En cours",
     date: "2026",
     resume: "Un jeu de construction de briques en bac à sable, avec des mondes à débloquer.",
