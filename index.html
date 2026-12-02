@@ -3,236 +3,251 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08050e">
-<title>vaelkor · mes projets</title>
-<meta name="description" content="Les projets de vaelkor : jeux vidéo, sites web et créations 3D.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23c084fc'/><stop offset='1' stop-color='%23f472b6'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='%2308050e'/><text x='32' y='45' font-family='Arial' font-weight='900' font-size='40' text-anchor='middle' fill='url(%23g)'>V</text></svg>">
-
+<meta name="theme-color" content="#07050c">
+<title>vaelkor</title>
+<meta name="description" content="Les projets de vaelkor : jeux vidéo, applis et sites web.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23a78bfa'/><stop offset='1' stop-color='%23f472b6'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='url(%23g)'/><text x='32' y='45' font-family='Arial' font-weight='900' font-size='38' text-anchor='middle' fill='%2307050c'>V</text></svg>">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--fond:#08050e;--carte:rgba(24,14,42,.72);--bord:rgba(168,85,247,.22);--texte:#ece6ff;--doux:#a99bc9;--c:#a855f7;--c2:#f472b6}
-html{scroll-behavior:smooth}
-body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--fond);color:var(--texte);min-height:100vh;overflow-x:hidden;line-height:1.55}
-body::before{content:"";position:fixed;inset:0;z-index:-2;background:
- radial-gradient(900px 600px at 12% -5%,rgba(168,85,247,.28),transparent 60%),
- radial-gradient(700px 500px at 95% 15%,rgba(236,72,153,.16),transparent 60%),
- radial-gradient(800px 600px at 50% 110%,rgba(109,40,217,.22),transparent 60%)}
-#etoiles{position:fixed;inset:0;z-index:-1;pointer-events:none}
-a{color:inherit}
-.contenu{max-width:1120px;margin:0 auto;padding:0 22px}
+:root{
+  --fond:#07050c; --surface:#100b1a; --surface2:#171026; --ligne:rgba(255,255,255,.08); --ligne2:rgba(255,255,255,.14);
+  --texte:#f3efff; --doux:#a49bbd; --faible:#6f6788;
+  --v:#a78bfa; --r:#f472b6; --grad:linear-gradient(100deg,#a78bfa,#f472b6);
+  --rayon:18px;
+}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--fond);color:var(--texte);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(1000px 520px at 78% -8%,rgba(167,139,250,.16),transparent 65%),
+  radial-gradient(700px 420px at 0% 30%,rgba(244,114,182,.07),transparent 70%)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+.page{max-width:1160px;margin:0 auto;padding:0 24px}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 
-/* --- en-tête --- */
-header{padding:90px 0 40px;text-align:center}
-.avatar{width:96px;height:96px;margin:0 auto 22px;border-radius:28px;display:grid;place-items:center;font-size:50px;font-weight:900;color:#fff;
- background:linear-gradient(135deg,#7c3aed,#c026d3 60%,#f472b6);box-shadow:0 0 60px rgba(168,85,247,.55);animation:flotte 5s ease-in-out infinite}
-@keyframes flotte{50%{transform:translateY(-8px) rotate(-3deg)}}
-.salut{color:var(--doux);font-size:18px;letter-spacing:.04em}
-h1{font-size:clamp(52px,11vw,104px);line-height:1;font-weight:900;letter-spacing:-.03em;margin:6px 0 14px;
- background:linear-gradient(90deg,#c084fc,#f0abfc,#f472b6,#a855f7,#c084fc);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
- animation:degrade 8s linear infinite;filter:drop-shadow(0 0 28px rgba(168,85,247,.45))}
-@keyframes degrade{to{background-position:300% 0}}
-.phrase{font-size:clamp(18px,2.6vw,23px);max-width:640px;margin:0 auto}
-.puces{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:24px}
-.puce{padding:6px 14px;border-radius:99px;border:1px solid var(--bord);background:rgba(168,85,247,.1);font-size:14px}
-.chiffres{display:flex;justify-content:center;gap:16px;margin-top:38px;flex-wrap:wrap}
-.chiffre{min-width:130px;padding:16px 20px;border-radius:18px;background:var(--carte);border:1px solid var(--bord);backdrop-filter:blur(8px)}
-.chiffre b{display:block;font-size:34px;line-height:1.1;background:linear-gradient(90deg,#c084fc,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
-.chiffre span{color:var(--doux);font-size:14px}
-.descendre{display:inline-block;margin-top:34px;padding:13px 26px;border-radius:14px;font-weight:700;text-decoration:none;color:#12081f;
- background:linear-gradient(90deg,#c084fc,#f472b6);box-shadow:0 8px 30px rgba(236,72,153,.35);transition:transform .2s}
-.descendre:hover{transform:translateY(-3px)}
-.boutons-haut{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:34px}
-.boutons-haut .descendre{margin-top:0}
-.descendre.contacter{color:var(--texte);background:rgba(168,85,247,.12);border:1px solid var(--c);box-shadow:none}
+/* ---------- barre du haut ---------- */
+nav{position:sticky;top:0;z-index:20;background:rgba(7,5,12,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--ligne)}
+nav .page{display:flex;align-items:center;gap:20px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.01em}
+.logo i{width:32px;height:32px;border-radius:10px;background:var(--grad);display:grid;place-items:center;font-style:normal;font-weight:900;color:#07050c;font-size:17px}
+.liens-nav{margin-left:auto;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.liens-nav::-webkit-scrollbar{display:none}
+.liens-nav a{padding:8px 14px;border-radius:10px;color:var(--doux);font-weight:600;font-size:15px;white-space:nowrap;transition:color .2s,background .2s}
+.liens-nav a:hover{color:var(--texte);background:var(--surface2)}
+.liens-nav a.contact-nav{color:#07050c;background:var(--grad)}
 
-h2{font-size:30px;margin:64px 0 18px;display:flex;align-items:center;gap:12px}
-h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--bord),transparent)}
+/* ---------- accueil ---------- */
+.accueil{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:72px 0 56px}
+.accueil .petit{color:var(--doux);font-weight:600;font-size:17px}
+.accueil h1{font-size:clamp(56px,8vw,96px);line-height:.95;letter-spacing:-.045em;font-weight:900;margin:10px 0 18px}
+.accueil .phrase{font-size:20px;color:#d9d2ee;max-width:520px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:13px;font-weight:700;font-size:16px;border:1px solid var(--ligne2);background:var(--surface);transition:transform .2s,border-color .2s,background .2s;cursor:pointer}
+.btn:hover{transform:translateY(-2px);border-color:var(--v)}
+.btn.plein{background:var(--grad);color:#07050c;border-color:transparent;box-shadow:0 10px 30px -10px rgba(244,114,182,.55)}
+.collage{position:relative;height:400px}
+.collage img{position:absolute;width:76%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;border:1px solid var(--ligne2);box-shadow:0 30px 60px -20px rgba(0,0,0,.8);transition:transform .4s}
+.collage img:nth-child(1){top:0;right:0;transform:rotate(3deg);z-index:1}
+.collage img:nth-child(2){top:110px;left:0;transform:rotate(-4deg);z-index:2}
+.collage img:nth-child(3){bottom:0;right:6%;transform:rotate(1.5deg);z-index:3}
+.collage:hover img:nth-child(1){transform:rotate(5deg) translate(10px,-6px)}
+.collage:hover img:nth-child(2){transform:rotate(-6deg) translate(-10px,0)}
+.collage:hover img:nth-child(3){transform:rotate(2deg) translate(6px,8px)}
 
-/* --- projet vedette --- */
-.vedette{display:grid;grid-template-columns:1.35fr 1fr;border-radius:26px;overflow:hidden;background:var(--carte);border:1px solid var(--bord);cursor:pointer;
- box-shadow:0 20px 70px rgba(88,28,135,.35);transition:transform .25s,box-shadow .25s}
-.vedette:hover{transform:translateY(-4px);box-shadow:0 26px 80px rgba(168,85,247,.4)}
-.vedette .visuel{min-height:330px}
-.vedette .texte{padding:30px}
-.vedette h3{font-size:30px;line-height:1.15;margin:10px 0}
-.visiter{display:inline-block;align-self:flex-start;margin-top:16px;padding:10px 18px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);box-shadow:0 6px 22px rgba(236,72,153,.3);transition:transform .2s}
-.visiter:hover{transform:translateY(-2px)}
-.plus{margin-top:22px;font-weight:700;color:#f0abfc}
-.vedette:hover .plus{text-decoration:underline}
-.etiq-vedette{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#12081f;background:linear-gradient(90deg,#fde68a,#f9a8d4);padding:4px 10px;border-radius:8px}
+/* ---------- titres de section ---------- */
+section{padding:44px 0}
+.titre-section{display:flex;align-items:baseline;gap:12px;margin-bottom:22px}
+.titre-section h2{font-size:30px;letter-spacing:-.02em;font-weight:800}
+.titre-section span{color:var(--faible);font-weight:700}
 
-/* --- filtres + grille --- */
-.filtres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
-.filtres button{font:inherit;font-size:15px;padding:8px 16px;border-radius:99px;border:1px solid var(--bord);background:rgba(255,255,255,.03);color:var(--texte);cursor:pointer;transition:.2s}
-.filtres button:hover{border-color:var(--c)}
-.filtres button.actif{background:linear-gradient(90deg,#a855f7,#d946ef);border-color:transparent;color:#fff;font-weight:700}
-.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
-.carte{border-radius:20px;overflow:hidden;background:var(--carte);border:1px solid var(--bord);cursor:pointer;display:flex;flex-direction:column;
- transition:transform .25s,border-color .25s,box-shadow .25s;animation:apparait .45s both}
-.carte:hover{transform:translateY(-6px);border-color:rgba(192,132,252,.6);box-shadow:0 18px 50px rgba(124,58,237,.35)}
-@keyframes apparait{from{opacity:0;transform:translateY(16px)}}
-.carte .visuel{height:190px}
-.carte .texte{padding:18px 20px 20px;flex:1;display:flex;flex-direction:column}
-.carte h3{font-size:21px;margin:8px 0 6px}
-.carte p{color:var(--doux);font-size:15px;flex:1}
-.visuel{position:relative;overflow:hidden;background:linear-gradient(135deg,#2e1065,#701a75)}
-.visuel img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
-.carte:hover .visuel img,.vedette:hover .visuel img{transform:scale(1.05)}
-.visuel .emoji{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5))}
-.haut{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
-.type{font-weight:700;color:#d8b4fe}
-.statut{padding:2px 9px;border-radius:99px;font-weight:700;font-size:12px}
-.statut.encours{background:rgba(251,191,36,.15);color:#fcd34d}
-.statut.termine{background:rgba(74,222,128,.14);color:#86efac}
-.statut.enligne{background:rgba(56,189,248,.15);color:#7dd3fc}
-.statut.prevu{background:rgba(192,132,252,.16);color:#e9d5ff}
-.statut.bientot{background:linear-gradient(90deg,rgba(244,114,182,.22),rgba(168,85,247,.22));color:#fbcfe8}
-.statut.bientot::before{content:"🚧 "}
-.statut.enligne::before{content:"● ";animation:clign 1.6s infinite}
-@keyframes clign{50%{opacity:.25}}
-.date{color:var(--doux)}
-.outils{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.outils span{font-size:12px;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.06);color:#d6ccf0}
+/* ---------- projet phare ---------- */
+.phare{display:grid;grid-template-columns:1.4fr 1fr;border-radius:24px;overflow:hidden;background:var(--surface);border:1px solid var(--ligne)}
+.phare .image{position:relative;min-height:360px;cursor:pointer;overflow:hidden}
+.phare .image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.phare .image:hover img{transform:scale(1.04)}
+.phare .texte{padding:34px;display:flex;flex-direction:column;justify-content:center}
+.badge{align-self:flex-start;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:8px;background:rgba(167,139,250,.14);color:#cdbcff}
+.phare h3{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:14px 0 12px}
+.phare p{color:#cfc7e6;font-size:16.5px}
+.phare .btns{margin-top:24px}
 
-/* --- prochains projets --- */
-.prochain{border-radius:18px;padding:20px;border:1.5px dashed rgba(192,132,252,.45);background:rgba(76,29,149,.12);display:flex;gap:16px;align-items:flex-start;animation:apparait .45s both;transition:border-color .25s,transform .25s}
-.prochain:hover{border-color:#f0abfc;transform:translateY(-4px)}
-.prochain .em{font-size:40px;line-height:1;flex:none;width:58px;height:58px;display:grid;place-items:center;border-radius:16px;background:rgba(168,85,247,.16)}
-.prochain h3{font-size:18px;margin:6px 0 4px}
-.prochain p{color:var(--doux);font-size:14.5px}
+/* ---------- cartes ---------- */
+.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.carte{display:flex;flex-direction:column;border-radius:var(--rayon);overflow:hidden;background:var(--surface);border:1px solid var(--ligne);cursor:pointer;transition:transform .25s,border-color .25s,box-shadow .25s}
+.carte:hover{transform:translateY(-5px);border-color:var(--ligne2);box-shadow:0 22px 50px -24px rgba(167,139,250,.5)}
+.couv{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--surface2)}
+.couv img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+.carte:hover .couv img{transform:scale(1.05)}
+.couv.genere{display:grid;place-items:center}
+.couv.genere .em{font-size:64px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.45))}
+.couv.genere::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.09) 1px,transparent 1px);background-size:16px 16px;mask-image:linear-gradient(transparent,#000)}
+.corps{padding:18px 20px 20px;display:flex;flex-direction:column;flex:1}
+.corps h3{font-size:20px;letter-spacing:-.01em;margin-bottom:6px}
+.corps p{color:var(--doux);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+.pied-carte{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.statut{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--doux)}
+.statut::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.statut.termine{color:#86efac}.statut.encours{color:#fcd34d}.statut.enligne{color:#7dd3fc}.statut.bientot{color:#f9a8d4}.statut.prevu{color:#c4b5fd}
+.ouvrir{padding:8px 14px;border-radius:10px;font-weight:700;font-size:14px;background:var(--surface2);border:1px solid var(--ligne2);transition:background .2s,border-color .2s,color .2s}
+.ouvrir:hover{background:var(--grad);color:#07050c;border-color:transparent}
 
-/* --- à propos --- */
-.apropos{padding:28px 30px;border-radius:22px;background:var(--carte);border:1px solid var(--bord);font-size:17px}
+/* ---------- bientôt ---------- */
+.bientot{display:flex;flex-wrap:wrap;gap:10px}
+.bientot div{display:flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:14px;border:1px dashed var(--ligne2);color:#d7cfee;font-weight:600;font-size:15px}
+.bientot b{font-size:20px}
 
-.contact{padding:28px 30px;border-radius:22px;background:linear-gradient(135deg,rgba(124,58,237,.22),rgba(236,72,153,.14));border:1px solid var(--bord);font-size:17px}
-.c-astuce{margin-top:10px;color:var(--doux);font-size:15.5px}
-.c-boutons{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 16px}
-.c-boutons a{padding:12px 18px;border-radius:14px;text-decoration:none;font-weight:700;border:1px solid var(--bord);background:rgba(255,255,255,.04);transition:transform .2s,border-color .2s,background .2s}
-.c-boutons a:hover{transform:translateY(-2px);border-color:var(--c);background:rgba(168,85,247,.15)}
-.c-boutons a.principal{color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);border-color:transparent;box-shadow:0 8px 26px rgba(236,72,153,.3)}
-#c-form{display:grid;gap:14px;margin:20px 0 18px}
-#c-form label{display:grid;gap:6px;font-weight:700;font-size:15px}
-#c-form label i{font-weight:400;color:var(--doux);font-style:normal}
-#c-form input,#c-form select,#c-form textarea{font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--bord);background:rgba(8,5,14,.7);color:var(--texte);outline:none;resize:vertical}
-#c-form input:focus,#c-form select:focus,#c-form textarea:focus{border-color:var(--c);box-shadow:0 0 0 3px rgba(168,85,247,.25)}
-.c-label{font-weight:700;font-size:15px}
-.c-types{display:flex;flex-wrap:wrap;gap:8px;margin-top:-6px}
-.c-types button{font:inherit;font-size:15px;font-weight:700;padding:10px 16px;border-radius:12px;border:1px solid var(--bord);background:rgba(255,255,255,.04);color:var(--texte);cursor:pointer;transition:.2s}
-.c-types button:hover{border-color:var(--c)}
-.c-types button.actif{color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);border-color:transparent}
-.c-ligne{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media (max-width:600px){.c-ligne{grid-template-columns:1fr}}
+/* ---------- à propos ---------- */
+.apropos{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+.boite{padding:28px;border-radius:var(--rayon);background:var(--surface);border:1px solid var(--ligne)}
+.boite h3{font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:var(--faible);margin-bottom:12px}
+.boite p{font-size:17px;color:#d9d2ee}
+.puces{display:flex;flex-wrap:wrap;gap:8px}
+.puces span{padding:7px 13px;border-radius:10px;background:var(--surface2);border:1px solid var(--ligne);font-size:14px;font-weight:600}
+
+/* ---------- contact ---------- */
+.contact{display:grid;grid-template-columns:.8fr 1.2fr;gap:20px;align-items:start}
+.contact .intro h3{font-size:26px;letter-spacing:-.02em;margin-bottom:10px;color:var(--texte);text-transform:none}
+.contact .intro p{color:var(--doux)}
+.contact .intro .mail{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;color:var(--doux)}
+.contact .intro .mail b{color:var(--texte);word-break:break-all}
+.petit-btn{font-size:13px;font-weight:700;padding:5px 11px;border-radius:8px;border:1px solid var(--ligne2);background:transparent;cursor:pointer}
+.petit-btn:hover{border-color:var(--v)}
+#c-form{display:grid;gap:14px}
+#c-form label{display:grid;gap:6px;font-weight:700;font-size:14px;color:#d9d2ee}
+#c-form label i{font-style:normal;font-weight:500;color:var(--faible)}
+#c-form input,#c-form select,#c-form textarea{font:inherit;font-size:16px;padding:11px 13px;border-radius:11px;border:1px solid var(--ligne2);background:var(--fond);color:var(--texte);outline:none;resize:vertical;width:100%}
+#c-form input:focus,#c-form select:focus,#c-form textarea:focus{border-color:var(--v);box-shadow:0 0 0 3px rgba(167,139,250,.2)}
+.types{display:flex;flex-wrap:wrap;gap:8px}
+.types button{font-size:14px;font-weight:700;padding:8px 13px;border-radius:10px;border:1px solid var(--ligne2);background:transparent;cursor:pointer}
+.types button.actif{background:var(--grad);color:#07050c;border-color:transparent}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 #c-pot{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-.c-envoyer{justify-self:start;font:inherit;font-size:17px;font-weight:800;padding:13px 28px;border:0;border-radius:14px;cursor:pointer;color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);box-shadow:0 8px 26px rgba(236,72,153,.3);transition:transform .2s}
-.c-envoyer:hover{transform:translateY(-2px)}
-.c-envoyer:disabled{opacity:.5;cursor:default;transform:none}
-.c-etat{font-weight:700;min-height:1.4em}
-.c-etat.oui{color:#86efac}
-.c-etat.non{color:#fda4af}
-.c-adresse{color:var(--doux);font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.c-adresse b{color:#f0abfc;word-break:break-all}
-.c-adresse a{color:#f0abfc;font-weight:700}
-#c-copier{font:inherit;font-size:13px;padding:4px 12px;border-radius:8px;border:1px solid var(--bord);background:transparent;color:var(--texte);cursor:pointer}
-#c-copier:hover{border-color:var(--c)}
+#c-envoyer{justify-self:start}
+#c-envoyer:disabled{opacity:.5;cursor:default;transform:none}
+.c-etat{font-weight:700;min-height:1.4em;font-size:15px}
+.c-etat.oui{color:#86efac}.c-etat.non{color:#fda4af}
 
-footer{text-align:center;color:var(--doux);font-size:14px;padding:70px 0 40px}
-footer b{color:var(--texte)}
+footer{border-top:1px solid var(--ligne);margin-top:40px;padding:28px 0 40px;color:var(--faible);font-size:14px}
+footer .page{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 
-/* --- fenêtre détail --- */
-#fenetre{position:fixed;inset:0;z-index:10;background:rgba(5,2,10,.78);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto}
+/* ---------- fenêtre détail ---------- */
+#fenetre{position:fixed;inset:0;z-index:50;background:rgba(4,2,8,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:none;align-items:flex-start;justify-content:center;padding:48px 16px;overflow-y:auto}
 #fenetre.ouverte{display:flex;animation:fondu .2s}
 @keyframes fondu{from{opacity:0}}
-.boite{position:relative;width:100%;max-width:820px;border-radius:24px;overflow:hidden;background:#140b24;border:1px solid var(--bord);box-shadow:0 30px 100px rgba(0,0,0,.6);animation:monte .25s}
-@keyframes monte{from{transform:translateY(24px);opacity:0}}
-.boite .grande{aspect-ratio:16/10;background:linear-gradient(135deg,#2e1065,#701a75);position:relative}
-.boite .grande img{width:100%;height:100%;object-fit:contain;background:#000;display:block}
-.miniatures{display:flex;gap:8px;padding:10px 24px 0}
-.miniatures img{width:84px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;opacity:.5;border:2px solid transparent;transition:.2s}
-.miniatures img.actif,.miniatures img:hover{opacity:1;border-color:var(--c)}
-.boite .texte{padding:22px 26px 28px}
-.boite h3{font-size:30px;margin:8px 0 12px;line-height:1.15}
-.boite p{font-size:16.5px}
-.liens{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.liens a{padding:11px 20px;border-radius:12px;font-weight:700;text-decoration:none;color:#12081f;background:linear-gradient(90deg,#c084fc,#f472b6);transition:transform .2s}
-.liens a:hover{transform:translateY(-2px)}
-.fermer{position:absolute;top:12px;right:12px;z-index:2;width:42px;height:42px;border-radius:50%;border:0;font-size:22px;cursor:pointer;color:#fff;background:rgba(0,0,0,.55)}
-.fermer:hover{background:var(--c)}
+.det{position:relative;width:100%;max-width:840px;border-radius:22px;overflow:hidden;background:var(--surface);border:1px solid var(--ligne2);animation:monte .25s}
+@keyframes monte{from{transform:translateY(20px);opacity:0}}
+.det .grande{aspect-ratio:16/9;background:#000}
+.det .grande img{width:100%;height:100%;object-fit:contain;display:block}
+.det .grande.genere{display:grid;place-items:center;aspect-ratio:16/6}
+.det .grande.genere .em{font-size:90px}
+.minis{display:flex;gap:8px;padding:12px 26px 0}
+.minis img{width:86px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;opacity:.5;border:2px solid transparent}
+.minis img.actif,.minis img:hover{opacity:1;border-color:var(--v)}
+.det .txt{padding:24px 28px 30px}
+.det h3{font-size:30px;letter-spacing:-.02em;margin:10px 0 12px}
+.det p{color:#d9d2ee;font-size:16.5px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.meta .tag{font-size:13px;font-weight:600;padding:4px 10px;border-radius:8px;background:var(--surface2);border:1px solid var(--ligne);color:#d7cfee}
+.fermer{position:absolute;top:12px;right:12px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;font-size:20px;cursor:pointer;background:rgba(0,0,0,.6);color:#fff}
+.fermer:hover{background:var(--v)}
 
 .erreur{margin:40px auto;max-width:700px;padding:20px;border-radius:14px;background:#3b0d1c;border:1px solid #f43f5e;color:#fecdd3}
+.apparait{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.apparait.vu{opacity:1;transform:none}
 
-@media (max-width:760px){
- header{padding-top:60px}
- .vedette{grid-template-columns:1fr}
- .vedette .visuel{min-height:210px}
- .vedette .texte{padding:22px}
- .grille{grid-template-columns:1fr}
- .chiffre{min-width:100px;padding:12px 14px}
+@media (max-width:980px){
+  .grille{grid-template-columns:repeat(2,1fr)}
+  .accueil{grid-template-columns:1fr;padding-top:48px}
+  .collage{height:300px;max-width:560px}
+  .phare{grid-template-columns:1fr}
+  .phare .image{min-height:240px;aspect-ratio:16/10}
+  .apropos,.contact{grid-template-columns:1fr}
 }
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:620px){
+  .page{padding:0 16px}
+  .grille{grid-template-columns:1fr}
+  .collage{display:none}
+  .accueil{padding:40px 0 24px}
+  .liens-nav a:not(.contact-nav){display:none}
+  .phare .texte{padding:24px}
+  .phare h3{font-size:28px}
+  .deux{grid-template-columns:1fr}
+  section{padding:32px 0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.apparait{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<canvas id="etoiles"></canvas>
-<div class="contenu">
- <header>
-  <div class="avatar" id="initiale">V</div>
-  <div class="salut">Salut, moi c'est</div>
-  <h1 id="pseudo"></h1>
-  <p class="phrase" id="phrase"></p>
-  <div class="puces" id="competences"></div>
-  <div class="chiffres" id="chiffres"></div>
-  <div class="boutons-haut"><a class="descendre" href="#projets">Voir mes projets ↓</a><a class="descendre contacter" href="#bloc-contact">✉️ Me contacter</a></div>
+
+<nav>
+ <div class="page">
+  <a class="logo" href="#"><i id="initiale">V</i><span id="nom-nav">vaelkor</span></a>
+  <div class="liens-nav" id="liens-nav"></div>
+ </div>
+</nav>
+
+<main class="page">
+ <header class="accueil">
+  <div>
+   <div class="petit">Salut 👋 moi c'est</div>
+   <h1 class="grad" id="pseudo">vaelkor</h1>
+   <p class="phrase" id="phrase"></p>
+   <div class="btns">
+    <a class="btn plein" href="#projets">Voir mes projets</a>
+    <a class="btn" href="#contact">✉️ Me contacter</a>
+   </div>
+  </div>
+  <div class="collage" id="collage" aria-hidden="true"></div>
  </header>
 
- <section id="projets">
-  <h2>⭐ Projet phare</h2>
-  <div id="vedette"></div>
-  <h2>🚀 Tous mes projets</h2>
-  <div class="filtres" id="filtres"></div>
-  <div class="grille" id="grille"></div>
+ <div id="projets"></div>
+ <div id="sections"></div>
+
+ <section id="bloc-bientot" class="apparait">
+  <div class="titre-section"><h2>Bientôt</h2><span id="nb-bientot"></span></div>
+  <div class="bientot" id="bientot"></div>
  </section>
 
- <section id="bloc-prochains">
-  <h2>🔮 Mes prochains projets</h2>
-  <div class="grille prochains" id="prochains"></div>
- </section>
-
- <section>
-  <h2>👋 Qui je suis</h2>
-  <div class="apropos" id="apropos"></div>
- </section>
-
- <section id="bloc-contact">
-  <h2>✉️ Me contacter</h2>
-  <div class="contact">
-   <p class="c-intro">Une idée, une <b>suggestion d'amélioration</b>, un bug, ou juste un avis sur un de mes projets ? Écris-moi ! <b>Je prends tout, positif ou pas</b> : c'est comme ça que je m'améliore.</p>
-   <form id="c-form" novalidate>
-    <div class="c-label">C'est quoi ?</div>
-    <div class="c-types" id="c-types"></div>
-    <div class="c-ligne">
-     <label>Quel projet ?<select id="c-projet"><option value="Tout le site">Tout le site</option></select></label>
-     <label>Ton pseudo <i>(facultatif)</i><input id="c-pseudo" maxlength="60" autocomplete="nickname"></label>
-    </div>
-    <label>Ton message<textarea id="c-msg" rows="5" maxlength="4000" placeholder="Écris ici… (positif ou pas, je prends tout)"></textarea></label>
-    <label>Ton e-mail, si tu veux une réponse <i>(facultatif)</i><input id="c-retour" type="email" maxlength="120" autocomplete="email"></label>
-    <input type="text" name="_honey" id="c-pot" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <button class="c-envoyer" id="c-envoyer" type="submit">Envoyer 🚀</button>
-    <div class="c-etat" id="c-etat" role="status"></div>
-   </form>
-   <div class="c-adresse">Tu préfères ta boîte mail ? Écris à <b id="c-mail"></b> <button id="c-copier" type="button">Copier</button> <a id="c-gmail" target="_blank" rel="noopener">Ouvrir dans Gmail</a></div>
+ <section id="moi" class="apparait">
+  <div class="titre-section"><h2>Qui je suis</h2></div>
+  <div class="apropos">
+   <div class="boite"><h3>À propos</h3><p id="apropos"></p></div>
+   <div class="boite"><h3>Ce que je sais faire</h3><div class="puces" id="competences"></div></div>
   </div>
  </section>
 
- <footer id="pied"></footer>
-</div>
+ <section id="contact" class="apparait">
+  <div class="titre-section"><h2>Me contacter</h2></div>
+  <div class="contact">
+   <div class="boite intro">
+    <h3>Une idée, un bug, un avis ?</h3>
+    <p>Écris-moi, surtout pour une <b>suggestion d'amélioration</b>. Je prends tout, <b>positif ou pas</b> : c'est comme ça que je m'améliore.</p>
+    <div class="mail">ou par mail : <b id="c-mail"></b> <button class="petit-btn" id="c-copier" type="button">Copier</button> <a class="petit-btn" id="c-gmail" target="_blank" rel="noopener">Gmail</a></div>
+   </div>
+   <form class="boite" id="c-form" novalidate>
+    <div class="types" id="c-types"></div>
+    <div class="deux">
+     <label><span>Quel projet ?</span><select id="c-projet"><option value="Tout le site">Tout le site</option></select></label>
+     <label><span>Ton pseudo <i>(facultatif)</i></span><input id="c-pseudo" maxlength="60" autocomplete="nickname"></label>
+    </div>
+    <label><span>Ton message</span><textarea id="c-msg" rows="4" maxlength="4000" placeholder="Écris ici…"></textarea></label>
+    <label><span>Ton e-mail pour une réponse <i>(facultatif)</i></span><input id="c-retour" type="email" maxlength="120" autocomplete="email"></label>
+    <input type="text" id="c-pot" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn plein" id="c-envoyer" type="submit">Envoyer</button>
+    <div class="c-etat" id="c-etat" role="status"></div>
+   </form>
+  </div>
+ </section>
+</main>
 
-<div id="fenetre" role="dialog" aria-modal="true"><div class="boite" id="boite"></div></div>
+<footer><div class="page"><span id="pied"></span><a href="#">↑ Haut de page</a></div></footer>
+
+<div id="fenetre" role="dialog" aria-modal="true"><div class="det" id="det"></div></div>
 
 <script src="mes-infos.js"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s);
-// petit outil : créer un élément avec du texte (jamais de HTML, comme ça rien ne peut casser la page)
 function el(tag, classe, texte) {
   const e = document.createElement(tag);
   if (classe) e.className = classe;
@@ -240,213 +255,180 @@ function el(tag, classe, texte) {
   return e;
 }
 const liste = v => Array.isArray(v) ? v : (v ? [v] : []);
-const lienSur = u => /^https:\/\//i.test(u) || /^[\w\-./]+$/.test(u);   // https://... ou un fichier du site
+const lienSur = u => /^https:\/\//i.test(u) || /^[\w\-./]+$/.test(u);
 const classeStatut = s => ({"en cours": "encours", "terminé": "termine", "termine": "termine", "en ligne": "enligne", "prévu": "prevu", "prevu": "prevu", "bientôt fini": "bientot", "bientot fini": "bientot"})[String(s || "").toLowerCase()] || "encours";
-
+// les rubriques, dans l'ordre (un type inconnu va dans « Autres »)
+const RUBRIQUES = [["Jeu", "Mes jeux"], ["Appli", "Mes applis"], ["Site", "Mes sites"]];
 let FAITS = [], PREVUS = [];
+
 function demarrer() {
   if (typeof MOI === "undefined" || typeof PROJETS === "undefined") {
-    const e = el("div", "erreur", "⚠️ Le fichier mes-infos.js a une erreur (souvent une virgule ou un guillemet oublié). Regarde la dernière ligne que tu as modifiée.");
-    document.body.prepend(e);
+    document.body.prepend(el("div", "erreur", "⚠️ Le fichier mes-infos.js a une erreur (souvent une virgule ou un guillemet oublié). Regarde la dernière ligne que tu as modifiée."));
     return;
   }
   FAITS = PROJETS.filter(p => classeStatut(p.statut) !== "prevu");
   PREVUS = PROJETS.filter(p => classeStatut(p.statut) === "prevu");
   const pseudo = MOI.pseudo || "vaelkor";
-  document.title = pseudo + " · mes projets";
-  $("#pseudo").textContent = pseudo;
+  document.title = pseudo + " · jeux, applis et sites";
+  $("#pseudo").textContent = pseudo; $("#nom-nav").textContent = pseudo;
   $("#initiale").textContent = pseudo.charAt(0).toUpperCase();
   $("#phrase").textContent = MOI.phrase || "";
   $("#apropos").textContent = MOI.apropos || "";
-  liste(MOI.competences).forEach(c => $("#competences").append(el("span", "puce", c)));
+  liste(MOI.competences).forEach(c => $("#competences").append(el("span", "", c)));
 
-  // les chiffres
-  const nb = (f) => FAITS.filter(f).length;
-  [[FAITS.length, FAITS.length > 1 ? "projets" : "projet"],
-   [nb(p => p.type === "Jeu"), "jeux vidéo"],
-   [nb(p => classeStatut(p.statut) === "encours"), "en cours"],
-   [PREVUS.length, "à venir"]].forEach(([n, t]) => {
-    if (!n) return;
-    const d = el("div", "chiffre"); d.append(el("b", "", n), el("span", "", t)); $("#chiffres").append(d);
+  // collage de l'accueil : les 3 premières images
+  FAITS.flatMap(p => liste(p.images).filter(lienSur).slice(0, 1)).slice(0, 3).forEach(src => {
+    const i = el("img"); i.src = src; i.alt = ""; $("#collage").append(i);
   });
 
-  // le projet vedette
-  const ved = FAITS.find(p => p.vedette) || FAITS[0];
-  if (ved) {
-    const v = el("article", "vedette");
-    v.append(visuel(ved));
-    const t = el("div", "texte");
-    t.append(el("span", "etiq-vedette", "Projet phare"), entete(ved), el("h3", "", ved.titre), el("p", "", ved.resume || ""), outils(ved), visiter(ved), el("div", "plus", "En savoir plus →"));
-    v.append(t);
-    v.onclick = () => ouvrir(ved);
-    $("#vedette").append(v);
+  // le projet phare
+  const phare = FAITS.find(p => p.vedette);
+  if (phare) {
+    const s = el("section", "apparait");
+    const t = el("div", "titre-section"); t.append(el("h2", "", "Projet phare")); s.append(t);
+    const a = el("article", "phare");
+    const im = el("div", "image"); const src = liste(phare.images).filter(lienSur)[0];
+    if (src) { const i = el("img"); i.src = src; i.alt = phare.titre; im.append(i); }
+    im.onclick = () => ouvrir(phare);
+    const tx = el("div", "texte");
+    tx.append(el("span", "badge", phare.type + " · " + (phare.statut || "")), el("h3", "", phare.titre), el("p", "", phare.resume || ""));
+    const b = el("div", "btns");
+    liste(phare.liens).filter(k => k && k.url && lienSur(k.url)).slice(0, 2).forEach((k, n) => b.append(lien(k, n ? "btn" : "btn plein")));
+    const plus = el("button", "btn", "En savoir plus"); plus.type = "button"; plus.onclick = () => ouvrir(phare); b.append(plus);
+    tx.append(b); a.append(im, tx); s.append(a);
+    $("#sections").append(s);
   }
 
-  // les filtres (un bouton par type)
-  const types = ["Tout", ...new Set(FAITS.map(p => p.type).filter(Boolean))];
-  types.forEach((ty, i) => {
-    const b = el("button", i ? "" : "actif", ty);
-    b.onclick = () => {
-      document.querySelectorAll(".filtres button").forEach(x => x.classList.remove("actif"));
-      b.classList.add("actif"); grille(ty);
-    };
-    $("#filtres").append(b);
+  // une rubrique par type
+  const reste = FAITS.filter(p => p !== phare);
+  const connus = RUBRIQUES.map(r => r[0]);
+  const rubriques = [...RUBRIQUES, ["__autres", "Autres créations"]];
+  rubriques.forEach(([type, titre]) => {
+    const projets = reste.filter(p => type === "__autres" ? !connus.includes(p.type) : p.type === type);
+    if (!projets.length) return;
+    const id = type === "__autres" ? "autres" : type.toLowerCase() + "s";
+    const s = el("section", "apparait"); s.id = id;
+    const t = el("div", "titre-section"); t.append(el("h2", "", titre), el("span", "", String(projets.length)));
+    const g = el("div", "grille");
+    projets.forEach(p => g.append(carte(p)));
+    s.append(t, g); $("#sections").append(s);
+    if (type !== "__autres") { const a = el("a", "", titre.replace("Mes ", "").replace(/^./, c => c.toUpperCase())); a.href = "#" + id; $("#liens-nav").append(a); }
   });
-  grille("Tout");
+  const ac = el("a", "contact-nav", "Contact"); ac.href = "#contact"; $("#liens-nav").append(ac);
 
-  // les prochains projets
-  if (!PREVUS.length) $("#bloc-prochains").remove();
-  PREVUS.forEach((p, i) => {
-    const c = el("article", "prochain");
-    c.style.animationDelay = (i * 50) + "ms";
-    const t = el("div");
-    t.append(entete(p), el("h3", "", p.titre), el("p", "", p.resume || ""));
-    c.append(el("div", "em", p.emoji || "✨"), t);
-    $("#prochains").append(c);
-  });
+  // bientôt
+  if (!PREVUS.length) $("#bloc-bientot").remove();
+  $("#nb-bientot").textContent = PREVUS.length || "";
+  PREVUS.forEach(p => { const d = el("div"); d.title = p.resume || ""; d.append(el("b", "", p.emoji || "✨"), document.createTextNode(p.titre)); $("#bientot").append(d); });
 
-  // contact : l'adresse est reconstruite ici (les robots qui lisent la page ne la voient pas en clair)
-  const ct = MOI.contact;
-  if (ct && ct.nom && ct.domaine) {
-    const mail = ct.nom + "@" + ct.domaine;
-    $("#c-mail").textContent = mail;
-    $("#c-gmail").href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(mail) + "&su=" + encodeURIComponent("[Message] Site de " + pseudo);
-    // le formulaire : envoyé par FormSubmit (service gratuit) directement dans la boîte mail, sans appli mail
-    let type = "Suggestion d'amélioration";
-    [["💡", "Suggestion d'amélioration"], ["🐛", "Bug"], ["⭐", "Avis"], ["💬", "Autre"]].forEach(([e, t], i) => {
-      const b = el("button", i ? "" : "actif", e + " " + t); b.type = "button";
-      b.onclick = () => { type = t; document.querySelectorAll("#c-types button").forEach(x => x.classList.toggle("actif", x === b)); };
-      $("#c-types").append(b);
-    });
-    FAITS.forEach(p => { const o = el("option", "", p.titre); o.value = p.titre; $("#c-projet").append(o); });
-    $("#c-form").onsubmit = async e => {
-      e.preventDefault();
-      const etat = $("#c-etat"), msg = $("#c-msg").value.trim();
-      if ($("#c-pot").value) return;                       // robot
-      if (msg.length < 3) { etat.className = "c-etat non"; etat.textContent = "Écris un message d'abord 😉"; $("#c-msg").focus(); return; }
-      const btn = $("#c-envoyer"); btn.disabled = true; etat.className = "c-etat"; etat.textContent = "Envoi en cours…";
-      const projet = $("#c-projet").value, de = $("#c-pseudo").value.trim() || "Anonyme", retour = $("#c-retour").value.trim();
-      try {
-        const r = await fetch("https://formsubmit.co/ajax/" + mail, {
-          method: "POST", headers: {"Content-Type": "application/json", "Accept": "application/json"},
-          body: JSON.stringify({ _subject: "[" + type + "] " + projet + " — de " + de, _template: "table", _captcha: "false",
-            "Type": type, "Projet": projet, "De": de, "Message": msg, ...(retour ? { "Répondre à": retour, _replyto: retour } : {}) })
-        });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || String(j.success) !== "true") throw new Error(j.message || r.status);
-        etat.className = "c-etat oui"; etat.textContent = "Message envoyé ✓ Merci beaucoup !";
-        $("#c-msg").value = "";
-      } catch (err) {
-        etat.className = "c-etat non"; etat.textContent = "Oups, l'envoi n'a pas marché. Réessaie, ou écris à " + mail + ".";
-      }
-      btn.disabled = false;
-    };
-    $("#c-copier").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(mail).then(() => { $("#c-copier").textContent = "Copié ✓"; setTimeout(() => $("#c-copier").textContent = "Copier", 1800); }); };
-  } else $("#bloc-contact").remove();
+  contact(pseudo);
+  $("#pied").textContent = "© " + new Date().getFullYear() + " " + pseudo + " · fait maison";
 
-  $("#pied").append("Site créé par ", el("b", "", pseudo), " · " + new Date().getFullYear());
+  // apparition douce au défilement
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("vu"); io.unobserve(e.target); } }), {rootMargin: "0px 0px -60px 0px"});
+  document.querySelectorAll(".apparait").forEach(x => io.observe(x));
 }
 
-function visuel(p) {
-  const d = el("div", "visuel");
-  const img = liste(p.images).filter(lienSur)[0];
-  if (img) { const i = el("img"); i.src = img; i.alt = p.titre || ""; i.loading = "lazy"; i.onerror = () => { i.remove(); d.append(el("div", "emoji", p.emoji || "✨")); }; d.append(i); }
-  else d.append(el("div", "emoji", p.emoji || "✨"));
+// une couverture générée (dégradé + emoji) pour les projets sans image
+function couleurDe(txt) { let h = 0; for (const c of txt) h = (h * 31 + c.codePointAt(0)) % 360; return h; }
+function couverture(p, classe) {
+  const d = el("div", classe);
+  const src = liste(p.images).filter(lienSur)[0];
+  if (src) { const i = el("img"); i.src = src; i.alt = p.titre || ""; i.loading = "lazy"; d.append(i); return d; }
+  const h = couleurDe(p.titre || "x");
+  d.classList.add("genere");
+  d.style.background = `linear-gradient(135deg,hsl(${h} 55% 26%),hsl(${(h + 50) % 360} 60% 16%))`;
+  d.append(el("span", "em", p.emoji || "✨"));
   return d;
 }
-function entete(p) {
-  const h = el("div", "haut");
-  if (p.type) h.append(el("span", "type", p.type));
-  if (p.statut) h.append(el("span", "statut " + classeStatut(p.statut), p.statut));
-  if (p.date) h.append(el("span", "date", p.date));
-  return h;
-}
-function outils(p) {
-  const o = el("div", "outils");
-  liste(p.outils).forEach(x => o.append(el("span", "", x)));
-  return o;
-}
-
-// le bouton « Visiter » (premier lien du projet), qui ouvre directement le projet
-function visiter(p) {
-  const k = liste(p.liens).find(k => k && k.url && lienSur(k.url));
-  if (!k) return document.createTextNode("");
-  const a = el("a", "visiter", "🚀 " + (k.texte || "Visiter le projet") + " →");
+function statut(p) { return el("span", "statut " + classeStatut(p.statut), p.statut || ""); }
+function lien(k, classe) {
+  const a = el("a", classe, k.texte || "Voir");
   a.href = k.url;
+  if (/^https:/i.test(k.url)) { a.target = "_blank"; a.rel = "noopener"; }
   a.onclick = e => e.stopPropagation();
   return a;
 }
-
-function grille(type) {
-  const g = $("#grille"); g.textContent = "";
-  FAITS.filter(p => type === "Tout" || p.type === type).forEach((p, i) => {
-    const c = el("article", "carte");
-    c.style.animationDelay = (i * 60) + "ms";
-    c.append(visuel(p));
-    const t = el("div", "texte");
-    t.append(entete(p), el("h3", "", p.titre), el("p", "", p.resume || ""), outils(p), visiter(p));
-    c.append(t);
-    c.onclick = () => ouvrir(p);
-    g.append(c);
-  });
+function carte(p) {
+  const c = el("article", "carte");
+  c.append(couverture(p, "couv"));
+  const b = el("div", "corps");
+  b.append(el("h3", "", p.titre), el("p", "", p.resume || ""));
+  const pied = el("div", "pied-carte"); pied.append(statut(p));
+  const k = liste(p.liens).find(k => k && k.url && lienSur(k.url));
+  if (k) pied.append(lien({texte: "Ouvrir →", url: k.url}, "ouvrir"));
+  b.append(pied); c.append(b);
+  c.onclick = () => ouvrir(p);
+  return c;
 }
 
 // la fenêtre avec tous les détails
 function ouvrir(p) {
-  const b = $("#boite"); b.textContent = "";
-  const x = el("button", "fermer", "✕"); x.onclick = fermer; x.setAttribute("aria-label", "Fermer");
-  b.append(x);
+  const d = $("#det"); d.textContent = "";
+  const x = el("button", "fermer", "✕"); x.onclick = fermer; x.setAttribute("aria-label", "Fermer"); d.append(x);
   const imgs = liste(p.images).filter(lienSur);
-  const grande = el("div", "grande");
   if (imgs.length) {
-    const i = el("img"); i.src = imgs[0]; i.alt = p.titre || ""; grande.append(i);
-    b.append(grande);
+    const g = el("div", "grande"); const i = el("img"); i.src = imgs[0]; i.alt = p.titre || ""; g.append(i); d.append(g);
     if (imgs.length > 1) {
-      const m = el("div", "miniatures");
-      imgs.forEach((src, k) => {
-        const t = el("img", k ? "" : "actif"); t.src = src; t.alt = "";
-        t.onclick = () => { i.src = src; m.querySelectorAll("img").forEach(z => z.classList.remove("actif")); t.classList.add("actif"); };
-        m.append(t);
-      });
-      b.append(m);
+      const m = el("div", "minis");
+      imgs.forEach((src, n) => { const t = el("img", n ? "" : "actif"); t.src = src; t.alt = ""; t.onclick = () => { i.src = src; m.querySelectorAll("img").forEach(z => z.classList.toggle("actif", z === t)); }; m.append(t); });
+      d.append(m);
     }
-  } else { grande.style.aspectRatio = "16/6"; grande.append(el("div", "emoji", p.emoji || "✨")); grande.querySelector(".emoji").style.cssText = "position:absolute;inset:0;display:grid;place-items:center;font-size:90px"; b.append(grande); }
-  const t = el("div", "texte");
-  t.append(entete(p), el("h3", "", p.titre), el("p", "", p.description || p.resume || ""), outils(p));
-  const l = el("div", "liens");
-  liste(p.liens).forEach(k => {
-    if (!k || !k.url || !lienSur(k.url)) return;
-    const a = el("a", "", (k.texte || "Voir") + " →"); a.href = k.url; if (/^https:/i.test(k.url)) { a.target = "_blank"; a.rel = "noopener"; } l.append(a);
-  });
-  t.append(l);
-  b.append(t);
-  $("#fenetre").classList.add("ouverte");
-  document.body.style.overflow = "hidden";
+  } else d.append(couverture(p, "grande"));
+  const t = el("div", "txt");
+  const meta = el("div", "meta"); meta.append(statut(p));
+  if (p.type) meta.append(el("span", "tag", p.type));
+  if (p.date) meta.append(el("span", "tag", p.date));
+  liste(p.outils).forEach(o => meta.append(el("span", "tag", o)));
+  t.append(meta, el("h3", "", p.titre), el("p", "", p.description || p.resume || ""));
+  const b = el("div", "btns");
+  liste(p.liens).filter(k => k && k.url && lienSur(k.url)).forEach((k, n) => b.append(lien(k, n ? "btn" : "btn plein")));
+  if (b.childNodes.length) t.append(b);
+  d.append(t);
+  $("#fenetre").classList.add("ouverte"); document.body.style.overflow = "hidden";
 }
 function fermer() { $("#fenetre").classList.remove("ouverte"); document.body.style.overflow = ""; }
 $("#fenetre").onclick = e => { if (e.target.id === "fenetre") fermer(); };
 addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
 
-// les étoiles qui scintillent au fond
-(function () {
-  const c = $("#etoiles"), x = c.getContext("2d");
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  let et = [];
-  function taille() {
-    c.width = innerWidth; c.height = innerHeight;
-    et = Array.from({length: Math.round(innerWidth * innerHeight / 9000)}, () => ({x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 1.4 + .2, p: Math.random() * 6, v: .5 + Math.random()}));
-  }
-  taille(); addEventListener("resize", taille);
-  (function boucle(t) {
-    x.clearRect(0, 0, c.width, c.height);
-    for (const s of et) {
-      x.globalAlpha = .25 + .75 * Math.abs(Math.sin(s.p + t / 1000 * s.v));
-      x.fillStyle = s.r > 1.2 ? "#f0abfc" : "#e9d5ff";
-      x.beginPath(); x.arc(s.x, s.y, s.r, 0, 7); x.fill();
+// contact : l'adresse est reconstruite ici (les robots ne la voient pas en clair) ; envoi par FormSubmit
+function contact(pseudo) {
+  const ct = MOI.contact;
+  if (!(ct && ct.nom && ct.domaine)) { $("#contact").remove(); return; }
+  const mail = ct.nom + "@" + ct.domaine;
+  $("#c-mail").textContent = mail;
+  $("#c-gmail").href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(mail) + "&su=" + encodeURIComponent("[Message] Site de " + pseudo);
+  $("#c-copier").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(mail).then(() => { $("#c-copier").textContent = "Copié ✓"; setTimeout(() => $("#c-copier").textContent = "Copier", 1800); }); };
+  let type = "Suggestion d'amélioration";
+  [["💡", "Suggestion d'amélioration"], ["🐛", "Bug"], ["⭐", "Avis"], ["💬", "Autre"]].forEach(([e, t], i) => {
+    const b = el("button", i ? "" : "actif", e + " " + t); b.type = "button";
+    b.onclick = () => { type = t; document.querySelectorAll("#c-types button").forEach(x => x.classList.toggle("actif", x === b)); };
+    $("#c-types").append(b);
+  });
+  FAITS.forEach(p => { const o = el("option", "", p.titre); o.value = p.titre; $("#c-projet").append(o); });
+  $("#c-form").onsubmit = async e => {
+    e.preventDefault();
+    const etat = $("#c-etat"), msg = $("#c-msg").value.trim();
+    if ($("#c-pot").value) return;
+    if (msg.length < 3) { etat.className = "c-etat non"; etat.textContent = "Écris un message d'abord 😉"; $("#c-msg").focus(); return; }
+    const btn = $("#c-envoyer"); btn.disabled = true; etat.className = "c-etat"; etat.textContent = "Envoi en cours…";
+    const projet = $("#c-projet").value, de = $("#c-pseudo").value.trim() || "Anonyme", retour = $("#c-retour").value.trim();
+    try {
+      const r = await fetch("https://formsubmit.co/ajax/" + mail, {
+        method: "POST", headers: {"Content-Type": "application/json", "Accept": "application/json"},
+        body: JSON.stringify({ _subject: "[" + type + "] " + projet + " — de " + de, _template: "table", _captcha: "false",
+          "Type": type, "Projet": projet, "De": de, "Message": msg, ...(retour ? { "Répondre à": retour, _replyto: retour } : {}) })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || String(j.success) !== "true") throw new Error(j.message || r.status);
+      etat.className = "c-etat oui"; etat.textContent = "Message envoyé ✓ Merci beaucoup !";
+      $("#c-msg").value = "";
+    } catch (err) {
+      etat.className = "c-etat non"; etat.textContent = "Oups, l'envoi n'a pas marché. Réessaie, ou écris à " + mail + ".";
     }
-    requestAnimationFrame(boucle);
-  })(0);
-})();
+    btn.disabled = false;
+  };
+}
 
 demarrer();
 </script>
