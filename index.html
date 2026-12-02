@@ -110,6 +110,9 @@ section{padding:44px 0}
 .contact .intro p{color:var(--doux)}
 .contact .intro .mail{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;color:var(--doux)}
 .contact .intro .mail b{color:var(--texte);word-break:break-all}
+.btn.discord{margin-top:20px;background:#5865f2;border-color:#5865f2;color:#fff}
+.btn.discord:hover{background:#4752c4;border-color:#4752c4}
+.petit-txt{font-size:14px;color:var(--faible);margin-top:8px}
 .petit-btn{font-size:13px;font-weight:700;padding:5px 11px;border-radius:8px;border:1px solid var(--ligne2);background:transparent;cursor:pointer}
 .petit-btn:hover{border-color:var(--v)}
 #c-form{display:grid;gap:14px}
@@ -222,6 +225,8 @@ footer .page{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
    <div class="boite intro">
     <h3>Une idée, un bug, un avis ?</h3>
     <p>Écris-moi, surtout pour une <b>suggestion d'amélioration</b>. Je prends tout, <b>positif ou pas</b> : c'est comme ça que je m'améliore.</p>
+    <a class="btn discord" id="c-discord" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18a19.8 19.8 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1L18 21a19.7 19.7 0 0 0 6-3c.5-5.1-.8-9.6-3.7-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Rejoindre mon serveur Discord</a>
+    <p class="petit-txt">Pour en parler directement avec moi et les autres.</p>
     <div class="mail">ou par mail : <b id="c-mail"></b> <button class="petit-btn" id="c-copier" type="button">Copier</button> <a class="petit-btn" id="c-gmail" target="_blank" rel="noopener">Gmail</a></div>
    </div>
    <form class="boite" id="c-form" novalidate>
@@ -397,6 +402,8 @@ function contact(pseudo) {
   const ct = MOI.contact;
   if (!(ct && ct.nom && ct.domaine)) { $("#contact").remove(); return; }
   const mail = ct.nom + "@" + ct.domaine;
+  if (MOI.discord && /^https:\/\/discord\.(gg|com)\//.test(MOI.discord)) $("#c-discord").href = MOI.discord;
+  else { $("#c-discord").remove(); document.querySelector(".petit-txt").remove(); }
   $("#c-mail").textContent = mail;
   $("#c-gmail").href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(mail) + "&su=" + encodeURIComponent("[Message] Site de " + pseudo);
   $("#c-copier").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(mail).then(() => { $("#c-copier").textContent = "Copié ✓"; setTimeout(() => $("#c-copier").textContent = "Copier", 1800); }); };

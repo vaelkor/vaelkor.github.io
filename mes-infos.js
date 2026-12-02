@@ -7,6 +7,7 @@ const MOI = {
   competences: ["Godot", "Jeux 3D", "Sites web", "HTML / CSS / JS", "Modélisation 3D", "Graphisme"],
   // adresse coupée en deux pour que les robots spammeurs ne la trouvent pas
   contact: { nom: "vaelkor.contact", domaine: "gmail.com" },
+  discord: "https://discord.gg/6ceFGBDVr",   // le lien d'invitation de mon serveur
 };
 
 
