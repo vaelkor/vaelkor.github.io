@@ -27,17 +27,16 @@
 const REALISATIONS = [
 
   {
-    id: "coeur",
-    court: "Cœur",
-    titre: "Cœur « Merci pour tout ! »",
-    resume: "Un petit cœur de bureau avec bonnet de fête et sapin emboîtable, offert pour dire merci.",
-    histoire: "Un cadeau de remerciement que j'ai dessiné pour mes profs avant les vacances de Noël : un cœur « MERCI pour tout ! » avec un bonnet de fête, posé sur un socle « Joyeux Noël », et un petit sapin qui vient s'emboîter à côté grâce à un tenon (avec 0,2 mm de jeu pour qu'il rentre pile). Au dos, « 2026 » est gravé en creux. Tout tient dans un petit sachet (environ 4 × 4 cm). Pour en faire 30 d'un coup, j'ai préparé un plateau complet de 40 × 40 cm avec 30 cœurs et 30 sapins couchés à côté : une seule impression pour toute la série.",
+    id: "canard",
+    court: "Canard",
+    titre: "Le canard viking",
+    resume: "Un canard. Avec un casque de viking. Parce que pourquoi pas.",
+    histoire: "Tout est parti d'une question très sérieuse : à quoi ressemblerait un canard de bain s'il partait à l'aventure en drakkar ? Résultat : un canard tout rond avec un casque à cornes recourbées et un air décidé. Il est modélisé entièrement en Python, juste avec des sphères et des cônes assemblés, et il s'imprime debout sans aucun support (la base est plate). Parfait pour surveiller ton bureau, effrayer tes stylos ou mener ta baignoire à la victoire.",
     pieces: [
-      { stl: "modeles/coeur_bureau.stl", nom: "Cœur + socle", couleur: "#f472b6" },
-      { stl: "modeles/sapin.stl", nom: "Sapin", couleur: "#22a35a", fixe: true, rotation: [90, 0, 0], position: [14.85, 1.65, 4.95] },
+      { stl: "modeles/canard_viking.stl", nom: "Canard viking", couleur: "#facc15" },
     ],
     materiau: "PLA",
-    tags: ["Cadeau", "Série de 30", "OpenSCAD", "Texte en relief"],
+    tags: ["Fun", "Figurine", "Sans support", "Python"],
     annee: "2026",
   },
 
@@ -73,6 +72,21 @@ const REALISATIONS = [
     ],
     materiau: "PLA",
     tags: ["Cadeau", "Emboîtable", "Sans support"],
+    annee: "2026",
+  },
+
+  {
+    id: "coeur",
+    court: "Cœur",
+    titre: "Cœur « Merci pour tout ! »",
+    resume: "Un petit cœur de bureau avec bonnet de fête et sapin emboîtable, offert pour dire merci.",
+    histoire: "Un cadeau de remerciement que j'ai dessiné pour mes profs avant les vacances de Noël : un cœur « MERCI pour tout ! » avec un bonnet de fête, posé sur un socle « Joyeux Noël », et un petit sapin qui vient s'emboîter à côté grâce à un tenon (avec 0,2 mm de jeu pour qu'il rentre pile). Au dos, « 2026 » est gravé en creux. Tout tient dans un petit sachet (environ 4 × 4 cm). Pour en faire 30 d'un coup, j'ai préparé un plateau complet de 40 × 40 cm avec 30 cœurs et 30 sapins couchés à côté : une seule impression pour toute la série.",
+    pieces: [
+      { stl: "modeles/coeur_bureau.stl", nom: "Cœur + socle", couleur: "#f472b6" },
+      { stl: "modeles/sapin.stl", nom: "Sapin", couleur: "#22a35a", fixe: true, rotation: [90, 0, 0], position: [14.85, 1.65, 4.95] },
+    ],
+    materiau: "PLA",
+    tags: ["Cadeau", "Série de 30", "OpenSCAD", "Texte en relief"],
     annee: "2026",
   },
 
