@@ -61,13 +61,17 @@ void main(){
 }`;
   const FS_MODELE = `
 precision highp float;
-uniform vec3 uCouleurs[4]; uniform mat4 uV; uniform float uCouche; uniform float uLignes; uniform float uSol;
+uniform vec3 uCouleurs[8]; uniform mat4 uV; uniform float uCouche; uniform float uLignes; uniform float uSol;
 varying vec3 vPos; varying vec3 vNor; varying vec3 vVue; varying float vPiece;
 vec3 couleur(){
   if (vPiece < 0.5) return uCouleurs[0];
   if (vPiece < 1.5) return uCouleurs[1];
   if (vPiece < 2.5) return uCouleurs[2];
-  return uCouleurs[3];
+  if (vPiece < 3.5) return uCouleurs[3];
+  if (vPiece < 4.5) return uCouleurs[4];
+  if (vPiece < 5.5) return uCouleurs[5];
+  if (vPiece < 6.5) return uCouleurs[6];
+  return uCouleurs[7];
 }
 void main(){
   vec3 n = normalize(vNor);
@@ -157,8 +161,8 @@ void main(){
       gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
       this.vbo = null; this.nbSommets = 0;
-      this.couleurs = [hexVersRGB(this.o.couleur), hexVersRGB(this.o.couleur), hexVersRGB(this.o.couleur), hexVersRGB(this.o.couleur)];
-      this.suitFil = [true, true, true, true];
+      this.couleurs = Array.from({ length: Visionneuse.MAX_PIECES }, () => hexVersRGB(this.o.couleur));
+      this.suitFil = this.couleurs.map(() => true);
       this.lacet = -0.65; this.tangage = 0.42; this.zoom = 1;
       this.lacet0 = this.lacet; this.tangage0 = this.tangage;
       this.auto = this.o.autoRotation; this.derniereAction = 0;
@@ -174,11 +178,11 @@ void main(){
     definirPieces(pieces) {
       const gl = this.gl;
       let total = 0;
-      for (const p of pieces) total += p.positions.length / 3;
+      for (const p of pieces.slice(0, Visionneuse.MAX_PIECES)) total += p.positions.length / 3;
       const data = new Float32Array(total * 7);
       let o = 0;
       let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-      pieces.slice(0, 4).forEach((p, ip) => {
+      pieces.slice(0, Visionneuse.MAX_PIECES).forEach((p, ip) => {
         const tr = transformeur(p.rotation, p.position);
         const s = p.positions, e = p.echelle || 1;
         for (let i = 0; i < s.length; i += 9) {
@@ -388,5 +392,6 @@ void main(){
     catch (e) { return false; }
   };
   Visionneuse.transformeur = transformeur;
+  Visionneuse.MAX_PIECES = 8;   // couleurs différentes possibles dans une même vue
   return Visionneuse;
 })();

@@ -10,6 +10,7 @@
     return vraiFetch(url, opts);
   };
 
+  const boutonExemple = document.querySelector("#test-exemple");   // gardé avant qu'un fichier testé ne remplace le message
   const res = [];
   let pass = 0, fail = 0;
   const ok = (nom, cond, info) => { if (cond) pass++; else fail++; res.push((cond ? "PASS " : "FAIL ") + nom + (cond || info === undefined ? "" : "  → " + info)); };
@@ -219,29 +220,69 @@
   await soumettre();
   ok("envoi : infos du fichier testé jointes", appels[0] && /cube\.stl/.test(JSON.parse(appels[0].opts.body)["Fichier testé (infos)"] || ""));
 
+  // ---------- exemple du testeur ----------
+  if (location.protocol !== "file:") {
+    const okEx = await boutonExemple.onclick();
+    ok("testeur : exemple (goutte d'eau) chargé", okEx === true && /goutte_eau\.stl/.test(q("#nom-fichier").textContent), q("#test-msg").textContent);
+    ok("testeur : exemple sans alerte (maillage fermé)", q("#test-msg").classList.contains("ok"), q("#test-msg").textContent);
+  }
+
   // ---------- vrais modèles ----------
   const attendus = {
-    "modeles/coeur_bureau.stl": { tri: 18268, dims: [44.132, 17.6, 42.403], vol: 6340.02, format: "binaire" },
-    "modeles/sapin.stl": { tri: 96, dims: [12.1, 25.38, 3.3], vol: 415.8, format: "texte" },
-    "modeles/boitier_base.stl": { tri: 652, dims: [134, 69, 27], vol: 36441, format: "binaire" },
-    "modeles/boitier_couvercle.stl": { tri: 1038, dims: [139, 69, 10], vol: 22537.6, format: "binaire" },
+    "modeles/phare_a_socle_rocher.stl": { tri: 864, dims: [35, 35, 8], vol: 3730.61, ferme: true },
+    "modeles/phare_b_bande1_rouge.stl": { tri: 1296, dims: [26, 26, 17], vol: 6198.85, ferme: true },
+    "modeles/phare_c_bande2_blanc.stl": { tri: 1296, dims: [23.5, 23.5, 17], vol: 5001.38, ferme: true },
+    "modeles/phare_d_bande3_rouge.stl": { tri: 1296, dims: [21, 21, 17], vol: 3931.37, ferme: true },
+    "modeles/phare_e_bande4_blanc.stl": { tri: 1296, dims: [18.5, 18.5, 17], vol: 2988.84, ferme: true },
+    "modeles/phare_f_galerie_lanterne.stl": { tri: 1584, dims: [25, 25, 16], vol: 2253.57, ferme: true },
+    "modeles/phare_g_toit_rouge.stl": { tri: 1440, dims: [17, 17, 12], vol: 906.8, ferme: true },
+    // modèles allégés (décimés) : le maillage n'est plus parfaitement fermé, mais l'aperçu est fidèle
+    "modeles/bague_triskele.stl": { tri: 28891, dims: [29.74, 30.991, 8], vol: 1982.75, ferme: false },
+    "modeles/bague_vaelkor.stl": { tri: 28467, dims: [28.547, 29.852, 8.4], vol: 1680.49, ferme: false },
+    "modeles/bague_viking.stl": { tri: 28741, dims: [28.548, 29.833, 8.4], vol: 1687.97, ferme: false },
+    "modeles/boucles_renard_lune.stl": { tri: 27657, dims: [53.915, 29.977, 7.633], vol: 2759.14, ferme: false },
+    "modeles/pendentif_hibou_lune.stl": { tri: 27233, dims: [29.5, 40.2, 6.267], vol: 1692.74, ferme: false },
+    "modeles/porte_cles_tortue.stl": { tri: 27327, dims: [49.792, 44, 9.495], vol: 5457.81, ferme: false },
+    "modeles/plaque_sacs_poubelle.stl": { tri: 27730, dims: [75.615, 76.063, 50], vol: 79289.72, ferme: false },
+    "modeles/goutte_eau.stl": { tri: 5184, dims: [25, 25, 49.834], vol: 12390.3, ferme: true },
+    "modeles/canard_viking.stl": { tri: 17958, dims: [69.2, 65.998, 58.256], vol: 48243.06, ferme: true },
   };
+  const tousLesSTL = [...new Set(REALISATIONS.flatMap(x => x.pieces.concat(...(x.vues || []).map(v => v.pieces)).map(pc => pc.stl)))];
+  ok("vrais modèles : chaque fichier utilisé a ses valeurs attendues", tousLesSTL.length === Object.keys(attendus).length && tousLesSTL.every(u => u in attendus), tousLesSTL.filter(u => !(u in attendus)).join(", "));
   if (location.protocol === "file:") res.push("SKIP vrais modèles (file:// : lance un serveur local)");
-  else for (const [url, a] of Object.entries(attendus)) {
-    try {
-      const mm = await A.chargerSTL(url);
-      ok(url + " : " + a.tri + " triangles, " + a.format, mm.triangles === a.tri && mm.format === a.format, mm.triangles + " " + mm.format);
-      ok(url + " : dimensions", mm.mesures.taille.every((t, i) => proche(t, a.dims[i], 0.02)), mm.mesures.taille.join(" "));
-      ok(url + " : volume", proche(mm.mesures.volume, a.vol, Math.max(0.5, a.vol * 1e-4)), mm.mesures.volume);
-      ok(url + " : maillage fermé", mm.mesures.ferme === true);
-    } catch (err) { ok(url + " chargé", false, err.message); }
+  else {
+    for (const [url, a] of Object.entries(attendus)) {
+      try {
+        const mm = await A.chargerSTL(url);
+        ok(url + " : " + a.tri + " triangles, binaire", mm.triangles === a.tri && mm.format === "binaire", mm.triangles + " " + mm.format);
+        ok(url + " : dimensions", mm.mesures.taille.every((t, i) => proche(t, a.dims[i], 0.02)), mm.mesures.taille.join(" "));
+        ok(url + " : volume", proche(mm.mesures.volume, a.vol, Math.max(0.5, a.vol * 1e-4)), mm.mesures.volume);
+        ok(url + " : maillage " + (a.ferme ? "fermé" : "allégé"), mm.mesures.ferme === a.ferme, mm.mesures.ferme);
+      } catch (err) { ok(url + " chargé", false, err.message); }
+    }
+    let plusLourd = 0, nomLourd = "";
+    for (const url of Object.keys(attendus)) {
+      const r = await vraiFetch(url, { method: "HEAD" }).catch(() => null);
+      const n = r && Number(r.headers.get("content-length"));
+      if (n > plusLourd) { plusLourd = n; nomLourd = url; }
+    }
+    if (plusLourd) ok("chaque modèle < 1,5 Mo", plusLourd < 1.5e6, nomLourd + " : " + plusLourd);
+    for (const vieux of ["modeles/boitier_base.stl", "modeles/coeur_bureau.stl", "modeles/sapin.stl"]) {
+      const r = await vraiFetch(vieux, { method: "HEAD" }).catch(() => null);
+      ok("ancien modèle supprimé : " + vieux, !r || r.status === 404, r && r.status);
+    }
   }
-  const taille = (await vraiFetch("modeles/coeur_bureau.stl", { method: "HEAD" }).catch(() => null));
-  if (taille && taille.headers.get("content-length")) ok("modèle le plus lourd < 1,5 Mo", Number(taille.headers.get("content-length")) < 1.5e6);
 
   // ---------- données des réalisations ----------
   ok("réalisations : au moins 3, champs obligatoires", REALISATIONS.length >= 3 && REALISATIONS.every(x => x.id && x.titre && x.resume && x.pieces && x.pieces.length && x.pieces.every(pc => /\.stl$/i.test(pc.stl))));
   ok("réalisations : identifiants uniques", new Set(REALISATIONS.map(x => x.id)).size === REALISATIONS.length);
+  ok("réalisations : le phare en premier (hero), le canard en dernier", REALISATIONS[0].id === "phare" && REALISATIONS[REALISATIONS.length - 1].id === "canard");
+  ok("réalisations : 8 pièces maximum par vue", REALISATIONS.every(x => [x.pieces].concat((x.vues || []).map(v => v.pieces)).every(ps => ps.length <= Visionneuse.MAX_PIECES)));
+  ok("réalisations : plus de boîtier, cœur ni sapin", !/boitier|bo[iî]tier|coeur|cœur|sapin/i.test(JSON.stringify(REALISATIONS)));
+  ok("page : aucune mention des anciens modèles", !/bo[iî]tier|cœur|sapin/i.test(document.body.innerText));
+  await attendre(1500);
+  ok("hero : légende du phare monté (35 × 35 × 80 mm)", /Phare/.test(q("#hero-legende").textContent) && /35,0 × 35,0 × 80,0 mm|35 × 35 × 80/.test(q("#hero-legende").textContent.replace(/\s/g, " ")), q("#hero-legende").textContent);
+  ok("galerie : une carte par réalisation + la carte « Ta pièce ici »", document.querySelectorAll("#galerie .carte").length === REALISATIONS.length + 1);
 
   // ---------- rendu WebGL ----------
   if (Visionneuse.disponible()) {

@@ -69,6 +69,19 @@ const Atelier = (() => {
 
   function couleurPrincipale(pieces) { return (pieces.find(p => !p.fixe) || pieces[0] || {}).couleur || "#a855f7"; }
   function dimsPiece(p) { return F.dims(p.mesures.taille); }
+  // dimensions de l'objet entier (toutes les pièces, placées comme dans la vue)
+  function dimsEnsemble(pieces) {
+    if (pieces.length === 1 && !pieces[0].rotation) return dimsPiece(pieces[0]);
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    pieces.forEach(p => {
+      const tr = Visionneuse.transformeur(p.rotation, p.position), s = p.positions;
+      for (let i = 0; i < s.length; i += 3) {
+        const q = tr(s[i], s[i + 1], s[i + 2]);
+        for (let k = 0; k < 3; k++) { if (q[k] < lo[k]) lo[k] = q[k]; if (q[k] > hi[k]) hi[k] = q[k]; }
+      }
+    });
+    return F.dims(hi.map((h, k) => h - lo[k]));
+  }
 
   // ---------- hero ----------
   let heroV = null, heroItem = null, heroPal = null;
@@ -84,9 +97,18 @@ const Atelier = (() => {
     REALISATIONS.forEach((it, i) => {
       const b = el("button", "", it.court || it.titre.split(" ")[0]);
       b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(i === 0));
-      b.onclick = () => { choix.querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b))); montrerHero(it); };
+      b.onclick = () => {
+        choix.querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+        choix.scrollTo({ left: b.offsetLeft - choix.clientWidth / 2 + b.offsetWidth / 2, behavior: "smooth" });
+        montrerHero(it);
+      };
       choix.append(b);
     });
+    // la molette fait défiler la ligne de boutons (sinon on n'atteint pas les derniers à la souris)
+    choix.addEventListener("wheel", e => {
+      if (choix.scrollWidth <= choix.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault(); choix.scrollLeft += e.deltaY;
+    }, { passive: false });
     heroPal = palette($("#hero-fil"), "#f472b6", hex => heroV.couleur(hex));
     $("#hero-zp").onclick = () => heroV.zoomer(1.2);
     $("#hero-zm").onclick = () => heroV.zoomer(1 / 1.2);
@@ -105,7 +127,7 @@ const Atelier = (() => {
       const c = couleurPrincipale(it.pieces);
       heroPal.choisir(c);
       charge.classList.add("fini");
-      $("#hero-legende").textContent = it.titre + " · " + dimsPiece(pieces[0]) + (it.materiau ? " · " + it.materiau : "");
+      $("#hero-legende").textContent = it.titre + " · " + dimsEnsemble(pieces) + (it.materiau ? " · " + it.materiau : "");
     }).catch(e => {
       console.warn(e);
       charge.className = "chargement erreur";
@@ -134,10 +156,10 @@ const Atelier = (() => {
       carte.onclick = () => ouvrir(it);
       g.append(carte);
       chargerPieces(it.pieces).then(pieces => {
-        const d = el("span", "tag dim", dimsPiece(pieces[0]));
-        d.title = pieces[0].nom ? "Dimensions : " + pieces[0].nom : "Dimensions";
+        const d = el("span", "tag dim", dimsEnsemble(pieces));
+        d.title = pieces.length > 1 ? "Dimensions : objet monté" : pieces[0].nom ? "Dimensions : " + pieces[0].nom : "Dimensions";
         meta.prepend(d);
-        const src = vignette(pieces);
+        const src = vignette(pieces, it.angle);
         if (src) {
           const img = el("img"); img.alt = "Aperçu 3D : " + it.titre; img.src = src; img.decoding = "async";
           vig.querySelector(".spin").replaceWith(img);
@@ -150,7 +172,7 @@ const Atelier = (() => {
     vide.append(el("span", "plus", "+"), el("h3", "", "Ta pièce ici ?"), el("p", "", "Un objet utile, une pièce cassée à refaire, un cadeau… Décris-moi ton idée."));
     g.append(vide);
   }
-  function vignette(pieces) {
+  function vignette(pieces, angle) {
     if (!Visionneuse.disponible()) return null;
     if (!photographe) {
       const c = document.createElement("canvas");
@@ -159,7 +181,7 @@ const Atelier = (() => {
       if (!photographe) return null;
     }
     photographe.definirPieces(pieces);
-    photographe.vue(-0.62, 0.45);
+    photographe.vue(...(angle || [-0.62, 0.45]));
     return photographe.photo("image/png");
   }
 
@@ -175,7 +197,7 @@ const Atelier = (() => {
     $("#v-histoire").textContent = it.histoire || it.resume || "";
     const tags = $("#v-tags"); tags.textContent = "";
     (it.tags || []).forEach(t => tags.append(el("span", "tag", t)));
-    const vues = [{ nom: it.vues && it.vues.length ? "Pièces à plat" : "", pieces: it.pieces }].concat(it.vues || []);
+    const vues = [{ nom: it.vues && it.vues.length ? (it.nomVue || "Pièces à plat") : "", pieces: it.pieces }].concat(it.vues || []);
     const choixVues = $("#v-vues"); choixVues.textContent = "";
     if (vues.length > 1) vues.forEach((v, i) => {
       const b = el("button", "", v.nom); b.type = "button";
@@ -365,8 +387,9 @@ const Atelier = (() => {
     $("#test-zm").onclick = () => testV && testV.zoomer(1 / 1.2);
     $("#test-exemple").onclick = () => {
       const msg = $("#test-msg"); msg.className = "message"; msg.textContent = "Chargement de l'exemple…";
-      fetch("modeles/boitier_base.stl").then(r => r.arrayBuffer()).then(b => chargerFichierTest("boitier_base.stl (exemple)", b))
-        .catch(() => { msg.className = "message non"; msg.textContent = "Impossible de charger l'exemple."; });
+      return fetch("modeles/goutte_eau.stl").then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
+        .then(b => chargerFichierTest("goutte_eau.stl (exemple)", b))
+        .catch(() => { msg.className = "message non"; msg.textContent = "Impossible de charger l'exemple."; return false; });
     };
     ["#r-echelle", "#r-unite", "#r-plateau", "#r-px", "#r-py", "#r-pz", "#r-rempl", "#r-parois"].forEach(s => $(s).addEventListener("input", () => {
       $("#plateau-perso").hidden = $("#r-plateau").value !== "perso";
