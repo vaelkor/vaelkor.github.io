@@ -358,6 +358,7 @@ select { min-height: 42px; border-radius: 12px; border: 1px solid var(--line); b
 
 /* ---------- modale & quiz ---------- */
 .modal { position: fixed; inset: 0; z-index: 60; background: rgba(4, 2, 8, .72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: flex; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity .2s; }
+.modal[hidden] { display: none; }
 .modal.on { opacity: 1; }
 .modal-box { position: relative; width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; background: linear-gradient(180deg, #1d1133, var(--bg2)); border: 1px solid var(--line); border-radius: 26px 26px 0 0; padding: 22px 18px calc(22px + var(--safe-b)); transform: translateY(30px); transition: transform .3s cubic-bezier(.2, 1.2, .4, 1); }
 .modal.on .modal-box { transform: none; }
