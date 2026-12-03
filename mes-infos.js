@@ -32,6 +32,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Bouche-à-Crayon",
+    type: "Jeu",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Le téléphone qui gribouille : un jeu de soirée en ligne entre potes, chacun sur son tel.",
+    description: "Mon jeu multijoueur : on crée une partie, les potes rejoignent avec un code (ou un QR code) depuis leur téléphone ou leur PC, sans compte. Chacun écrit une phrase débile, le suivant la dessine, le suivant devine, et ainsi de suite. À la fin, on regarde chaque carnet ensemble : les dessins se redessinent trait par trait, tout le monde réagit en direct et vote pour le meilleur dessin. 3 modes (Classique, Éclair, Encre invisible), outils de dessin complets, 130 phrases pour s'inspirer, parties privées avec filtre à gros mots.",
+    images: ["images/gribouille.jpg"],
+    emoji: "✏️",
+    outils: ["HTML / Canvas / JS", "WebRTC", "Multijoueur"],
+    liens: [
+      { texte: "Jouer à Bouche-à-Crayon", url: "projets/bouche-a-crayon/" },
+    ],
+  },
+
+  {
     titre: "Gravité",
     type: "Jeu",
     statut: "Terminé",

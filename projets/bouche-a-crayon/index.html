@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08050e">
+<meta name="color-scheme" content="dark">
+<title>Bouche-à-Crayon · vaelkor</title>
+<meta name="description" content="Bouche-à-Crayon : le téléphone qui gribouille. Une phrase devient un dessin, qui devient une phrase, qui devient un dessin… Jeu de soirée multijoueur entre potes, chacun sur son téléphone.">
+<meta property="og:title" content="Bouche-à-Crayon">
+<meta property="og:description" content="Le téléphone qui gribouille : écris, dessine, devine, et regarde tout partir en vrille. Salles privées entre amis.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script>
+if (/[?&](dbg|demo|test)=1/.test(location.search)) {
+  window.__erreurs = [];
+  window.addEventListener('error', function (e) {
+    window.__erreurs.push(e.message);
+    var d = document.createElement('pre');
+    d.className = 'errjs';
+    d.textContent = 'ERRJS ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno;
+    (document.body || document.documentElement).appendChild(d);
+  });
+}
+</script>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="Bouche-à-Crayon, accueil">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+      <path d="M8 14c0-5 4-8 9-8h30c5 0 9 3 9 8v20c0 5-4 8-9 8H28l-11 10v-10h0c-5 0-9-3-9-8z" fill="url(#lg)"/>
+      <path d="M22 34l18-18 6 6-18 18-8 2z" fill="#fff"/>
+      <path d="M40 16l6 6 3-3c1-1 1-3 0-4l-2-2c-1-1-3-1-4 0z" fill="#facc15"/>
+      <path d="M20 42l2-8 6 6z" fill="#120822"/>
+    </svg>
+    <span><b>Bouche-à-Crayon</b><small>le téléphone qui gribouille</small></span>
+  </a>
+  <div class="top-actions">
+    <span class="chip-salle" id="chip-salle" hidden></span>
+    <button class="icon-btn" id="btn-son" aria-label="Couper le son" title="Son">🔊</button>
+  </div>
+</header>
+
+<div class="hud" id="hud" hidden>
+  <div class="hud-l"><span class="hud-etape" id="hud-etape">Étape 1/5</span><span class="hud-mode" id="hud-mode"></span></div>
+  <div class="hud-prog" id="hud-prog" aria-label="Qui a fini"></div>
+  <div class="chrono" id="chrono"><span id="chrono-txt">0:45</span><i id="chrono-barre"></i></div>
+</div>
+
+<main id="app">
+
+  <!-- ACCUEIL -->
+  <section class="ecran" id="ecr-accueil">
+    <div class="hero">
+      <div class="hero-bulles" aria-hidden="true">
+        <span class="bulle b1">« Un pingouin qui fait du ski »</span>
+        <span class="fleche">➜</span>
+        <span class="bulle b2">🐧🎿 ✏️</span>
+        <span class="fleche">➜</span>
+        <span class="bulle b3">« Un oiseau qui fait du roller ? »</span>
+      </div>
+      <h1>Écris. Dessine. Devine.<br><span class="grad">Regarde tout partir en vrille.</span></h1>
+      <p class="sous">Chaque phrase devient un dessin, chaque dessin devient une phrase… et à la fin, on découvre ensemble le carnage. Jouable à 3 jusqu'à 16, chacun sur son tel ou son PC.</p>
+    </div>
+
+    <div class="carte profil">
+      <label class="lbl" for="in-nom">Ton pseudo</label>
+      <div class="ligne">
+        <button class="avatar-grand" id="btn-avatar" aria-label="Changer d'avatar" title="Changer d'avatar">🐸</button>
+        <input id="in-nom" class="champ" maxlength="16" autocomplete="off" spellcheck="false" placeholder="ex : Picasso2010">
+        <button class="icon-btn" id="btn-avatar-hasard" title="Avatar au hasard" aria-label="Avatar au hasard">🎲</button>
+      </div>
+      <div class="avatars" id="avatars" role="listbox" aria-label="Choisis ton avatar"></div>
+    </div>
+
+    <div class="carte actions" id="bloc-rejoindre-lien" hidden>
+      <p class="invit">Tu es invité·e dans la salle <b class="code" id="code-invit">-----</b> 🎉</p>
+      <button class="btn gros principal" id="btn-rejoindre-lien">Rejoindre la partie 🚀</button>
+      <button class="btn lien" id="btn-autre">Non, je veux créer ma propre salle</button>
+    </div>
+
+    <div class="carte actions" id="bloc-actions">
+      <button class="btn gros principal" id="btn-creer">✨ Créer une salle</button>
+      <div class="ou"><span>ou</span></div>
+      <div class="ligne rejoindre">
+        <input id="in-code" class="champ code-champ" maxlength="5" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Code de la salle" autocapitalize="characters">
+        <button class="btn" id="btn-rejoindre">Rejoindre</button>
+      </div>
+      <button class="btn lien" id="btn-demo">🤖 Pas de potes sous la main ? Essaie avec des bots</button>
+    </div>
+
+    <div class="comment">
+      <h2>Comment ça marche ?</h2>
+      <ol>
+        <li><b>✍️ Tout le monde écrit</b> une phrase absurde.</li>
+        <li><b>🎨 Les carnets tournent</b> : tu dessines la phrase du voisin, le suivant devine ton dessin, le suivant le redessine…</li>
+        <li><b>🍿 La grande révélation</b> : on rejoue chaque carnet trait par trait, on réagit, on vote pour les meilleurs dessins.</li>
+      </ol>
+      <p class="petit">Salles 100 % privées : seuls ceux qui ont le code peuvent entrer. Rien n'est enregistré nulle part, tout passe directement entre vos appareils.</p>
+    </div>
+  </section>
+
+  <!-- SALON -->
+  <section class="ecran" id="ecr-lobby" hidden>
+    <div class="salon-haut carte">
+      <div class="salon-code">
+        <span class="lbl">Code de la salle</span>
+        <b class="code gros-code" id="lobby-code">-----</b>
+        <div class="ligne petits-btns">
+          <button class="btn petit" id="btn-copier">🔗 Copier le lien</button>
+          <button class="btn petit" id="btn-partager" hidden>📤 Partager</button>
+          <button class="btn petit" id="btn-qr">▦ QR code</button>
+        </div>
+      </div>
+      <div class="qr-boite" id="qr-boite" hidden><canvas id="qr" width="240" height="240" aria-label="QR code pour rejoindre"></canvas><small>Scanne pour rejoindre</small></div>
+    </div>
+
+    <div class="carte">
+      <div class="titre-ligne"><h2>Joueurs <span class="compte" id="lobby-compte">0</span></h2><span class="petit" id="lobby-min"></span></div>
+      <ul class="joueurs" id="lobby-joueurs"></ul>
+    </div>
+
+    <div class="carte reglages" id="reglages">
+      <h2>Réglages <span class="petit" id="reglages-qui"></span></h2>
+      <div class="modes" id="modes" role="radiogroup" aria-label="Mode de jeu">
+        <button class="mode" data-mode="classique" role="radio"><span class="me">📞</span><b>Classique</b><small>Phrase → dessin → phrase… le grand classique du bouche-à-oreille.</small></button>
+        <button class="mode" data-mode="eclair" role="radio"><span class="me">⚡</span><b>Éclair</b><small>Chronos ultra courts. Pas le temps de réfléchir, gribouille !</small></button>
+        <button class="mode" data-mode="invisible" role="radio"><span class="me">👻</span><b>Encre invisible</b><small>Ton encre s'efface pendant que tu dessines. Bonne chance.</small></button>
+      </div>
+      <div class="grille-reglages">
+        <label>Étapes par carnet <select id="r-tours"></select></label>
+        <label>Temps pour écrire <select id="r-twrite"></select></label>
+        <label>Temps pour dessiner <select id="r-tdraw"></select></label>
+        <label>Joueurs max <select id="r-max"></select></label>
+        <label class="bascule"><input type="checkbox" id="r-mots"><span>Mots imposés</span><small>Chacun doit glisser 2 mots tirés au sort dans sa phrase de départ</small></label>
+      </div>
+      <p class="resume" id="reglages-resume" hidden></p>
+    </div>
+
+    <div class="barre-bas">
+      <button class="btn gros principal" id="btn-lancer" hidden>C'est parti ! 🎬</button>
+      <p class="attente-hote" id="attente-hote" hidden><span class="points"><i></i><i></i><i></i></span> L'hôte va lancer la partie…</p>
+      <button class="btn lien" id="btn-quitter-lobby">Quitter la salle</button>
+    </div>
+  </section>
+
+  <!-- ÉCRIRE / DÉCRIRE -->
+  <section class="ecran" id="ecr-ecrire" hidden>
+    <div class="consigne">
+      <h2 id="ecrire-titre">Écris une phrase de départ bien absurde ✍️</h2>
+      <p class="petit" id="ecrire-sous">Elle va passer de main en main… et se transformer.</p>
+    </div>
+    <div class="mots" id="mots" hidden></div>
+    <div class="cadre-dessin petit-cadre" id="decrire-cadre" hidden><canvas id="decrire-canvas" width="800" height="600"></canvas></div>
+    <div class="texte-prec" id="texte-prec" hidden></div>
+    <div class="carte saisie">
+      <textarea id="in-texte" class="champ" maxlength="140" rows="3" placeholder="Un hamster qui pilote un avion en papier…"></textarea>
+      <div class="ligne entre"><button class="btn petit" id="btn-inspire">💡 Inspire-moi</button><span class="petit" id="compteur">0/140</span></div>
+    </div>
+    <button class="btn gros principal" id="btn-fini-texte" disabled>J'ai fini ! ✅</button>
+  </section>
+
+  <!-- DESSINER -->
+  <section class="ecran" id="ecr-dessin" hidden>
+    <div class="consigne dessin-consigne">
+      <span class="petit" id="dessin-sur">Dessine :</span>
+      <h2 id="dessin-phrase">« … »</h2>
+      <div class="cadre-dessin mini-prompt" id="dessin-prompt-img" hidden><canvas id="dessin-prompt-canvas" width="800" height="600"></canvas></div>
+    </div>
+    <div class="cadre-dessin" id="cadre-dessin"><canvas id="canvas" width="800" height="600" aria-label="Zone de dessin"></canvas><div class="fantome-info" id="fantome-info" hidden>👻 Encre invisible</div></div>
+    <div class="cote">
+    <div class="outils">
+      <div class="outils-ligne">
+        <div class="groupe" id="outils"></div>
+        <div class="groupe">
+          <button class="outil" id="btn-undo" title="Annuler" aria-label="Annuler">↶</button>
+          <button class="outil" id="btn-redo" title="Rétablir" aria-label="Rétablir">↷</button>
+          <button class="outil" id="btn-clear" title="Tout effacer" aria-label="Tout effacer">🗑️</button>
+        </div>
+      </div>
+      <div class="outils-ligne">
+        <div class="tailles" id="tailles"></div>
+        <div class="palette" id="palette"></div>
+      </div>
+    </div>
+    <button class="btn gros principal" id="btn-fini-dessin" disabled>J'ai fini ! ✅</button>
+    </div>
+  </section>
+
+  <!-- ATTENTE -->
+  <section class="ecran" id="ecr-attente" hidden>
+    <div class="attente-boite">
+      <div class="gros-emoji" id="attente-emoji">📨</div>
+      <h2 id="attente-titre">C'est envoyé !</h2>
+      <p class="petit" id="attente-sous">On attend les autres artistes…</p>
+      <div class="cadre-dessin petit-cadre" id="attente-apercu" hidden><canvas id="attente-canvas" width="800" height="600"></canvas></div>
+      <ul class="qui-fini" id="qui-fini"></ul>
+      <button class="btn" id="btn-modifier">✏️ Oups, je modifie</button>
+    </div>
+  </section>
+
+  <!-- RÉVÉLATION -->
+  <section class="ecran" id="ecr-revele" hidden>
+    <div class="album-tete">
+      <span class="album-av" id="album-av">🐸</span>
+      <div><small id="album-num">Carnet 1/5</small><h2 id="album-titre">Le carnet de …</h2></div>
+      <button class="icon-btn" id="btn-dl-album" title="Télécharger ce carnet en PNG" aria-label="Télécharger ce carnet en PNG">📥</button>
+    </div>
+    <div class="fil" id="fil"></div>
+    <div class="barre-revele">
+      <div class="reactions" id="reactions"></div>
+      <div class="ligne entre">
+        <span class="petit" id="revele-info">L'hôte tourne les pages…</span>
+        <button class="btn principal" id="btn-suivant" hidden>Page suivante ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PALMARÈS -->
+  <section class="ecran" id="ecr-podium" hidden>
+    <h2 class="titre-podium">🏆 Le palmarès</h2>
+    <div class="podium" id="podium"></div>
+    <div class="prix" id="prix"></div>
+    <div class="carte">
+      <h2>Les carnets</h2>
+      <ul class="liste-albums" id="liste-albums"></ul>
+    </div>
+    <div class="barre-bas">
+      <button class="btn gros principal" id="btn-rejouer" hidden>On remet ça ! 🔁</button>
+      <p class="attente-hote" id="attente-rejouer"><span class="points"><i></i><i></i><i></i></span> L'hôte décide si on rejoue…</p>
+      <button class="btn lien" id="btn-quitter-fin">Quitter</button>
+    </div>
+  </section>
+
+  <!-- MESSAGE -->
+  <section class="ecran" id="ecr-message" hidden>
+    <div class="attente-boite">
+      <div class="gros-emoji" id="msg-emoji">😢</div>
+      <h2 id="msg-titre">Oups</h2>
+      <p id="msg-texte"></p>
+      <button class="btn gros principal" id="msg-btn">Retour à l'accueil</button>
+    </div>
+  </section>
+
+  <!-- CONNEXION -->
+  <section class="ecran" id="ecr-connexion" hidden>
+    <div class="attente-boite">
+      <div class="gros-emoji tourne">📡</div>
+      <h2 id="cnx-titre">Connexion…</h2>
+      <p class="petit" id="cnx-texte">On frappe à la porte de la salle.</p>
+      <button class="btn lien" id="cnx-annuler">Annuler</button>
+    </div>
+  </section>
+
+  <!-- TESTS -->
+  <section class="ecran" id="ecr-tests" hidden>
+    <h2>Tests automatiques</h2>
+    <p id="tests-resume" class="tests-resume">En cours…</p>
+    <ol id="tests-liste" class="tests-liste"></ol>
+  </section>
+</main>
+
+<div class="vol" id="vol" aria-hidden="true"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<footer class="pied">
+  <span>Bouche-à-Crayon · jeu original par <a href="../../">vaelkor</a></span>
+  <span class="petit">Pair-à-pair, aucune donnée stockée · rien à installer</span>
+</footer>
+
+<script src="js/peerjs.min.js"></script>
+<script src="js/contenu.js"></script>
+<script src="js/logique.js"></script>
+<script src="js/dessin.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/son.js"></script>
+<script src="js/reseau.js"></script>
+<script src="js/tests.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
