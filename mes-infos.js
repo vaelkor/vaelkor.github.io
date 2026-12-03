@@ -178,6 +178,21 @@ const PROJETS = [
   },
 
   {
+    titre: "L'Atelier 3D",
+    type: "Site",
+    statut: "En ligne",
+    date: "2026",
+    resume: "J'imprime en 3D : objets utiles, pièces de rechange, cadeaux… Demande-moi ce qu'il te faut !",
+    description: "Ma page d'impression 3D : mes réalisations à faire tourner en 3D (boîtier de carte mère de trottinette avec clips, cœur « Merci pour tout ! », sapin), un testeur qui affiche ton fichier STL en 3D avec ses dimensions et une estimation du filament et du temps d'impression (sans rien envoyer sur internet), et un formulaire pour me demander une impression. Pas de paiement en ligne : on en parle ensemble par mail.",
+    images: ["images/atelier-3d.jpg"],
+    emoji: "🖨️",
+    outils: ["WebGL", "Impression 3D", "Modélisation 3D"],
+    liens: [
+      { texte: "Ouvrir l'Atelier 3D", url: "projets/atelier-3d/" },
+    ],
+  },
+
+  {
     titre: "Atlas de Midgard",
     type: "Site",
     statut: "Bientôt fini",
