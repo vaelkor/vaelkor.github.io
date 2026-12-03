@@ -165,6 +165,19 @@ const PROJETS = [
   },
 
   {
+    titre: "Néon",
+    type: "Bot",
+    statut: "En ligne",
+    date: "2026",
+    resume: "Mon 2e bot Discord : l'âme de la fête. Soirées, loup-garou, karaoké, tournois, Secret Santa…",
+    description: "Le bot d'animation du serveur (Noctis s'occupe de la modération, Néon de l'ambiance). Événements avec inscriptions et rappels, soirées automatiques avec icebreakers, quiz, défis et « jamais je n'ai jamais », karaoké en vocal avec file d'attente et notes, loup-garou complet (voyante, sorcière, cupidon…), undercover, petit bac, bombe, roue de tirage, calendrier de l'Avent, compte à rebours du Nouvel An, Secret Santa, tournois avec arbre en image et annonces des fêtes de l'année. Tout rapporte des points de fête 🎉.",
+    images: ["images/neon.jpg"],
+    emoji: "🎉",
+    outils: ["Python", "discord.py"],
+    liens: [],
+  },
+
+  {
     titre: "Atlas de Midgard",
     type: "Site",
     statut: "Bientôt fini",

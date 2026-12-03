@@ -1,5 +1,5 @@
 /* Forge · service worker (portée : ce dossier uniquement, réseau d'abord) */
-var CACHE = 'forge-v2';
+var CACHE = 'forge-v3';
 var FILES = ['./', './index.html', './style.css', './data.js', './anim.js', './engine.js', './player.js', './tests.js', './app.js', './icon.svg', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -14,7 +14,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.indexOf(new URL('./', self.registration.scope).pathname) !== 0) return;
-  e.respondWith(fetch(req).then(function (res) {
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(function (res) {
     if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
     return res;
   }).catch(function () {
