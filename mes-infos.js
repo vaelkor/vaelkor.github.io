@@ -47,6 +47,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Mytho",
+    type: "Jeu",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Qui est l'imposteur ? Un jeu de soirée en ligne : tout le monde a le même mot… sauf un mytho.",
+    description: "Mon deuxième jeu multijoueur : chacun reçoit un mot secret, sauf l'imposteur qui a un mot proche (et parfois un fantôme qui n'a rien du tout). Tour à tour, chacun donne un indice, puis on vote pour démasquer le mytho. 901 paires de mots dans 20 thèmes, dont 484 en mode Hard avec des mots ultra proches. Modes Normal, Hard, Chaos et Vocal (parfait sur Discord), option imposteur incognito, et un mode « Un seul téléphone » pour jouer en vrai sans internet. De 3 à 16 joueurs, avec scores et podium.",
+    images: ["images/imposteur.jpg"],
+    emoji: "🕵️",
+    outils: ["HTML / CSS / JS", "WebRTC", "Multijoueur"],
+    liens: [
+      { texte: "Jouer à Mytho", url: "projets/imposteur/" },
+    ],
+  },
+
+  {
     titre: "Gravité",
     type: "Jeu",
     statut: "Terminé",
