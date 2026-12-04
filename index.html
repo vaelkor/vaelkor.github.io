@@ -140,6 +140,7 @@ footer .page{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .det{position:relative;width:100%;max-width:840px;border-radius:22px;overflow:hidden;background:var(--surface);border:1px solid var(--ligne2);animation:monte .25s}
 @keyframes monte{from{transform:translateY(20px);opacity:0}}
 .det .grande{aspect-ratio:16/9;background:#000}
+.video-det{display:block;width:100%;aspect-ratio:16/9;background:#000}
 .det .grande img{width:100%;height:100%;object-fit:contain;display:block}
 .det .grande.genere{display:grid;place-items:center;aspect-ratio:16/6}
 .det .grande.genere .em{font-size:90px}
@@ -300,7 +301,8 @@ function demarrer() {
     tx.append(el("span", "badge", phare.type + " · " + (phare.statut || "")), el("h3", "", phare.titre), el("p", "", phare.resume || ""));
     const b = el("div", "btns");
     liste(phare.liens).filter(k => k && k.url && lienSur(k.url)).slice(0, 2).forEach((k, n) => b.append(lien(k, n ? "btn" : "btn plein")));
-    const plus = el("button", "btn", "En savoir plus"); plus.type = "button"; plus.onclick = () => ouvrir(phare); b.append(plus);
+    if (phare.video && lienSur(phare.video)) { const ba = el("button", "btn", "▶ Bande-annonce"); ba.type = "button"; ba.onclick = () => ouvrir(phare, {lecture: true}); b.append(ba); }
+    const plus = el("button", "btn", "En savoir plus"); plus.type = "button"; plus.onclick = () => ouvrir(phare, {sansVideo: true}); b.append(plus);
     tx.append(b); a.append(im, tx); s.append(a);
     $("#sections").append(s);
   }
@@ -369,10 +371,17 @@ function carte(p) {
 }
 
 // la fenêtre avec tous les détails
-function ouvrir(p) {
+function ouvrir(p, opts = {}) {
   const d = $("#det"); d.textContent = "";
   const x = el("button", "fermer", "✕"); x.onclick = fermer; x.setAttribute("aria-label", "Fermer"); d.append(x);
   const imgs = liste(p.images).filter(lienSur);
+  // une vidéo (bande-annonce) passe avant les images
+  if (p.video && lienSur(p.video) && !opts.sansVideo) {
+    const v = el("video", "video-det"); v.src = p.video; v.controls = true; v.playsInline = true; v.preload = "metadata";
+    if (p.affiche && lienSur(p.affiche)) v.poster = p.affiche;
+    if (opts.lecture) v.autoplay = true;
+    d.append(v);
+  } else
   if (imgs.length) {
     const g = el("div", "grande"); const i = el("img"); i.src = imgs[0]; i.alt = p.titre || ""; g.append(i); d.append(g);
     if (imgs.length > 1) {
@@ -393,7 +402,7 @@ function ouvrir(p) {
   d.append(t);
   $("#fenetre").classList.add("ouverte"); document.body.style.overflow = "hidden";
 }
-function fermer() { $("#fenetre").classList.remove("ouverte"); document.body.style.overflow = ""; }
+function fermer() { document.querySelectorAll("#det video").forEach(v => v.pause()); $("#fenetre").classList.remove("ouverte"); document.body.style.overflow = ""; }
 $("#fenetre").onclick = e => { if (e.target.id === "fenetre") fermer(); };
 addEventListener("keydown", e => { if (e.key === "Escape") fermer(); });
 

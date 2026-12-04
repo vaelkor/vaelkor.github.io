@@ -27,7 +27,12 @@ const PROJETS = [
       { texte: "Télécharger le jeu (Windows)", url: "https://github.com/vaelkor/phantom-time-puzzle-3d/releases/latest/download/Phantom-Time-Puzzle-3D-Windows.zip" },
       { texte: "Page du jeu", url: "https://github.com/vaelkor/phantom-time-puzzle-3d" },
       { texte: "Carte du monde", url: "projets/atlas-midgard/" },
+      { texte: "Montage action", url: "videos/phantom-montage-action.mp4" },
+      { texte: "Montage ambiance", url: "videos/phantom-montage-ambiance.mp4" },
+      { texte: "Teaser (format téléphone)", url: "videos/phantom-teaser-vertical.mp4" },
     ],
+    video: "videos/phantom-bande-annonce.mp4",
+    affiche: "videos/phantom-bande-annonce.jpg",
     vedette: true,
   },
 
