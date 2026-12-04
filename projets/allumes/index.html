@@ -8,11 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Les Allumés · baston de bonshommes bâtons · vaelkor</title>
-<meta name="description" content="Les Allumés : baston de bonshommes bâtons en ligne, de 2 à 8 joueurs. Caisses d'armes qui tombent du ciel, katana, bazooka, boomerang, laser, serpent surprise, arènes piégées. Jouable entre potes ou contre des bots, sur PC et téléphone.">
+<meta name="description" content="Les Allumés : baston de bonshommes bâtons en ligne, de 2 à 8 joueurs. 20 armes (grappin, rayon gelant, mini trou noir, tronçonneuse…), 10 arènes piégées, 7 modes (équipes, football, roi de la colline, gun game…), parades, prises, replay du K.O. final. Entre potes ou contre des bots, sur PC et téléphone.">
 <meta property="og:title" content="Les Allumés · baston de bonshommes bâtons">
-<meta property="og:description" content="Des caisses d'armes tombent du ciel, le dernier bonhomme debout gagne. Salle privée entre potes ou bots, PC et mobile.">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=1">
+<meta property="og:description" content="Des caisses d'armes tombent du ciel, le dernier bonhomme debout gagne. 7 modes, 10 arènes, salle privée entre potes ou bots, PC et mobile.">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=2">
 <script>
 if (/[?&](dbg|demo|test|auto)=1/.test(location.search)) {
   window.__erreurs = [];
@@ -31,11 +31,12 @@ if (/[?&](dbg|demo|test|auto)=1/.test(location.search)) {
 
 <header class="top">
   <a class="brand" href="./" aria-label="Les Allumés, accueil">
-    <img src="icon.svg" alt="" width="42" height="42">
+    <img src="icon.svg?v=2" alt="" width="42" height="42">
     <span><b>Les Allumés</b><small>baston de bonshommes bâtons</small></span>
   </a>
   <div class="top-actions">
     <span class="chip-salle" id="chip-salle" hidden></span>
+    <button class="icon-btn" id="btn-succes" aria-label="Succès et statistiques" title="Succès et statistiques">🏆</button>
     <button class="icon-btn" id="btn-aide" aria-label="Comment jouer" title="Comment jouer">?</button>
     <button class="icon-btn" id="btn-son" aria-label="Couper le son" title="Son">🔊</button>
   </div>
@@ -47,17 +48,17 @@ if (/[?&](dbg|demo|test|auto)=1/.test(location.search)) {
     <div class="hero">
       <canvas id="apercu" class="apercu" width="360" height="200" aria-hidden="true"></canvas>
       <h1>Des caisses tombent du ciel.<br><span class="grad">Le dernier debout gagne.</span></h1>
-      <p class="sous">Baston de bonshommes bâtons entre potes : katana, bazooka, boomerang, laser, serpent surprise… Arènes piégées, lave qui monte et ralenti sur le coup final. 💥</p>
+      <p class="sous">Baston de bonshommes bâtons entre potes : grappin, rayon gelant, mini trou noir, tronçonneuse, katana… Parades, prises, combos, 7 modes de jeu, 10 arènes piégées et replay du coup final. 💥</p>
     </div>
 
     <div class="carte profil">
       <label class="lbl" for="in-nom">Ton bonhomme</label>
       <div class="ligne">
         <input id="in-nom" class="champ" maxlength="14" autocomplete="off" spellcheck="false" placeholder="ton pseudo">
-        <button class="icon-btn" id="btn-hasard" title="Au hasard" aria-label="Couleur et chapeau au hasard">🎲</button>
+        <button class="icon-btn" id="btn-hasard" title="Au hasard" aria-label="Look au hasard">🎲</button>
       </div>
-      <div class="palette" id="palette" role="listbox" aria-label="Couleur"></div>
-      <div class="chapeaux" id="chapeaux" role="listbox" aria-label="Chapeau"></div>
+      <div class="perso" id="perso"></div>
+      <p class="petit">🔒 Certains chapeaux, visages et traînées se débloquent avec les succès (bouton 🏆 en haut).</p>
     </div>
 
     <div class="carte actions" id="bloc-rejoindre-lien" hidden>
@@ -79,15 +80,18 @@ if (/[?&](dbg|demo|test|auto)=1/.test(location.search)) {
     <div class="comment">
       <h2>Comment on joue ?</h2>
       <ul class="touches">
-        <li><b>⬅️ ➡️</b><span>Q / D ou flèches · joystick</span></li>
+        <li><b>⬅️ ➡️ Bouger</b><span>Q / D ou flèches · joystick</span></li>
         <li><b>⤴️ Sauter</b><span>Espace, Z ou ↑ · double saut + saut mural</span></li>
-        <li><b>👊 Frapper / tirer</b><span>Clic gauche, J ou F</span></li>
+        <li><b>👊 Frapper / tirer</b><span>Clic gauche, J ou F · 3 coups = combo</span></li>
         <li><b>🎯 Viser</b><span>La souris (ou ↑ / ↓)</span></li>
-        <li><b>🫳 Lancer l'arme</b><span>Clic droit, K ou G</span></li>
-        <li><b>🎮 Manette</b><span>A saute, X frappe, B lance, stick droit vise</span></li>
+        <li><b>💨 Ruée</b><span>Maj gauche ou L</span></li>
+        <li><b>🛡️ Garde / parade</b><span>Maintiens R ou I · pile au bon moment = parade</span></li>
+        <li><b>🤼 Attraper / lancer</b><span>Clic droit, K ou G (mains vides : on attrape, puis on projette)</span></li>
+        <li><b>💬 Emotes</b><span>T ou les touches 1 à 6</span></li>
+        <li><b>🎮 Manette</b><span>A saute, X frappe, B lance, RB ruée, LB garde, Y emote</span></li>
       </ul>
-      <p class="petit">Touche une caisse pour l'ouvrir. Une arme vide ? Balance-la à la tête de quelqu'un. Sur téléphone : joystick à gauche, boutons à droite, en mode paysage.</p>
-      <button class="btn petit" id="btn-aide2">📖 Toutes les armes et les arènes</button>
+      <p class="petit">Touche une caisse pour l'ouvrir. Une arme vide ? Balance-la à la tête de quelqu'un. En l'air, frapper vers le bas = plongeon. Sur téléphone : joystick à gauche, boutons à droite (taille réglable ⚙️), en mode paysage.</p>
+      <button class="btn petit" id="btn-aide2">📖 Armes, modes et arènes</button>
     </div>
   </section>
 
@@ -112,24 +116,27 @@ if (/[?&](dbg|demo|test|auto)=1/.test(location.search)) {
       <div class="ligne bots-btns" id="bots-btns" hidden>
         <button class="btn petit" id="btn-bot-plus">🤖 + Ajouter un bot</button>
         <button class="btn petit" id="btn-bot-moins">− Retirer un bot</button>
+        <button class="btn petit" id="btn-melange" hidden>🔀 Mélanger les équipes</button>
       </div>
+    </div>
+
+    <div class="carte reglages" id="reglages">
+      <h2>Mode de jeu <span class="petit" id="reglages-qui"></span></h2>
+      <div class="modes" id="modes" role="radiogroup" aria-label="Mode de jeu"></div>
+      <div class="grille-reglages">
+        <label>Manches pour gagner <select id="r-manches"><option value="3">3</option><option value="5">5</option><option value="7">7</option><option value="10">10</option></select></label>
+        <label id="lbl-objets">Objets <select id="r-objets"><option value="0">Aucun (poings only)</option><option value="1">Normal</option><option value="2">Pluie de caisses</option></select></label>
+        <label id="lbl-arene">Arène <select id="r-arene"><option value="-1">🎲 Au hasard (rotation)</option></select></label>
+        <label>Niveau des bots <select id="r-niveau"><option value="0">Tranquille</option><option value="1">Bagarreur</option><option value="2">Terminator</option></select></label>
+        <label id="lbl-armeU">Arme unique <select id="r-armeU"></select></label>
+        <label class="bascule" id="lbl-ff"><input type="checkbox" id="r-ff"><span>Tirs alliés</span><small>On peut blesser ses coéquipiers.</small></label>
+      </div>
+      <p class="resume" id="reglages-resume"></p>
     </div>
 
     <div class="carte">
       <h2>Mon bonhomme</h2>
-      <div class="palette" id="palette2"></div>
-      <div class="chapeaux" id="chapeaux2"></div>
-    </div>
-
-    <div class="carte reglages" id="reglages">
-      <h2>Réglages <span class="petit" id="reglages-qui"></span></h2>
-      <div class="grille-reglages">
-        <label>Manches pour gagner <select id="r-manches"><option value="3">3</option><option value="5">5</option><option value="7">7</option><option value="10">10</option></select></label>
-        <label>Objets <select id="r-objets"><option value="0">Aucun (poings only)</option><option value="1">Normal</option><option value="2">Pluie de caisses</option></select></label>
-        <label>Arène <select id="r-arene"><option value="-1">🎲 Au hasard (rotation)</option></select></label>
-        <label>Niveau des bots <select id="r-niveau"><option value="0">Tranquille</option><option value="1">Bagarreur</option><option value="2">Terminator</option></select></label>
-      </div>
-      <p class="resume" id="reglages-resume"></p>
+      <div class="perso" id="perso2"></div>
     </div>
 
     <div class="barre-bas">
@@ -179,13 +186,17 @@ if (/[?&](dbg|demo|test|auto)=1/.test(location.search)) {
     <button class="jb" id="jb-quitter" aria-label="Quitter la partie" title="Quitter">✕</button>
     <button class="jb" id="jb-son" aria-label="Son" title="Son">🔊</button>
     <button class="jb" id="jb-plein" aria-label="Plein écran" title="Plein écran">⛶</button>
+    <button class="jb" id="jb-reglages" aria-label="Réglages des boutons tactiles" title="Boutons tactiles" hidden>⚙️</button>
   </div>
   <div class="spect" id="spect" hidden>👀 Tu regardes cette manche — tu entres dans l'arène à la prochaine !</div>
   <div class="tactile" id="tactile" hidden>
     <div class="zone-stick"></div>
     <div class="stick"><i></i></div>
     <div class="boutons">
-      <button class="tb tb-lance" data-b="lance" aria-label="Lancer l'arme">🪃</button>
+      <button class="tb tb-emote" data-b="emote" aria-label="Emote">💬</button>
+      <button class="tb tb-garde" data-b="garde" aria-label="Garde">🛡️</button>
+      <button class="tb tb-dash" data-b="dash" aria-label="Ruée">💨</button>
+      <button class="tb tb-lance" data-b="lance" aria-label="Attraper ou lancer">🤼</button>
       <button class="tb tb-tir" data-b="tir" aria-label="Frapper ou tirer">👊</button>
       <button class="tb tb-saut" data-b="saut" aria-label="Sauter">⤴</button>
     </div>
@@ -193,43 +204,65 @@ if (/[?&](dbg|demo|test|auto)=1/.test(location.search)) {
   <div class="tourne" id="tourne"><div>📱↻</div><p>Tourne ton téléphone en mode paysage</p></div>
 </div>
 
+<dialog class="aide" id="dlg-tactile">
+  <div class="aide-in">
+    <button class="icon-btn fermer" id="t-fermer" aria-label="Fermer">✕</button>
+    <h2>⚙️ Boutons tactiles</h2>
+    <label class="curseur">Taille des boutons <input type="range" id="t-taille" min="0.7" max="1.5" step="0.05"></label>
+    <label class="curseur">Opacité <input type="range" id="t-opacite" min="0.3" max="1" step="0.05"></label>
+    <label class="bascule"><input type="checkbox" id="t-gaucher"><span>Mode gaucher</span><small>Joystick à droite, boutons à gauche.</small></label>
+    <label class="bascule"><input type="checkbox" id="t-vibre"><span>Vibrations</span><small>Le téléphone vibre quand tu prends un coup ou mets un K.O.</small></label>
+    <button class="btn petit" id="t-defaut">Par défaut</button>
+  </div>
+</dialog>
+
+<dialog class="aide" id="dlg-succes">
+  <div class="aide-in">
+    <button class="icon-btn fermer" id="succes-fermer" aria-label="Fermer">✕</button>
+    <h2>🏆 Succès <span class="compte" id="succes-compte"></span></h2>
+    <p class="petit">Chaque succès débloque un chapeau, un visage ou une traînée. Tout est enregistré sur cet appareil uniquement.</p>
+    <ul class="liste-succes" id="liste-succes"></ul>
+    <h3>📊 Mes statistiques</h3>
+    <ul class="liste-stats" id="liste-stats"></ul>
+  </div>
+</dialog>
+
 <dialog class="aide" id="aide">
   <div class="aide-in">
     <button class="icon-btn fermer" id="aide-fermer" aria-label="Fermer">✕</button>
     <h2>📖 Les Allumés</h2>
-    <p>Chaque manche, tout le monde tombe dans une arène. <b>Le dernier bonhomme debout</b> marque un point. Le premier à atteindre le nombre de manches choisi gagne la partie.</p>
-    <h3>🕹️ Mouvements</h3>
+    <p>Chaque manche, tout le monde tombe dans une arène. En mode classique, <b>le dernier bonhomme debout</b> marque un point. Le premier à atteindre le nombre de manches choisi gagne la partie… et on revoit le coup final au ralenti.</p>
+    <h3>🥋 Combat</h3>
     <ul>
-      <li><b>Double saut</b> en l'air, <b>saut mural</b> en appuyant vers un mur, <b>bas</b> pour descendre d'une plateforme fine.</li>
-      <li>Les <b>caisses</b> s'ouvrent dès qu'on les touche (ou qu'on tire dessus). Mains vides = l'arme est ramassée toute seule.</li>
-      <li>Plus de munitions ? <b>Lance ton arme</b> : elle assomme qui la prend dans la tête.</li>
+      <li><b>Combo</b> : trois coups de poing d'affilée, le troisième envoie en l'air.</li>
+      <li><b>Ruée</b> (Maj / L / 💨) : un coup de poing pendant la ruée frappe plus fort. Une ruée en l'air par saut.</li>
+      <li><b>Garde</b> (R / I / 🛡️) : bloque les coups de face. Appuie <b>pile au moment du coup</b> pour une <b>parade</b> qui sonne l'attaquant. Attention, la garde s'use.</li>
+      <li><b>Prises</b> : mains vides, la touche « lancer » attrape un adversaire. Relance pour le <b>projeter</b> (dans le vide, c'est encore mieux). L'attrapé se débat en martelant les touches.</li>
+      <li><b>Plongeon</b> : en l'air, frappe vers le bas.</li>
     </ul>
-    <h3>🔫 L'arsenal</h3>
+    <h3>🔫 L'arsenal (20 armes et objets)</h3>
     <ul class="arsenal">
-      <li><b>Pistolet</b> : fiable, 10 balles.</li>
-      <li><b>Sulfateuse</b> : on garde le doigt appuyé, ça arrose.</li>
-      <li><b>Pétoire</b> : 7 plombs d'un coup, et un recul qui sert de super saut.</li>
-      <li><b>Fusil à lunette</b> : rayon instantané qui traverse tout le monde.</li>
-      <li><b>Bazooka</b> : roquette qui accélère, gros boum.</li>
-      <li><b>Grenades</b> : ça rebondit, ça explose.</li>
-      <li><b>Bombe collante</b> : elle se colle aux murs… ou aux gens.</li>
-      <li><b>Mines</b> : posées au sol, elles s'arment après une seconde.</li>
-      <li><b>Laser</b> : se charge, puis rebondit sur les murs.</li>
-      <li><b>Katana</b> : coup rapide qui <b>renvoie les balles</b> !</li>
-      <li><b>Marteau</b> : lent, mais envoie en orbite et casse les blocs.</li>
-      <li><b>Boomerang</b> : revient dans ta main… s'il ne touche personne avant.</li>
-      <li><b>Jetpack</b>, <b>Bouclier</b>, <b>Soin</b> et… le <b>serpent surprise</b> 🐍.</li>
+      <li><b>Pistolet</b>, <b>Sulfateuse</b>, <b>Minigun</b> (il faut le faire tourner avant), <b>Pétoire</b> (recul = super saut), <b>Fusil à lunette</b> (traverse tout le monde).</li>
+      <li><b>Bazooka</b>, <b>Grenades</b>, <b>Bombe collante</b>, <b>Mines</b>, <b>Peaux de banane</b> (ça glisse !).</li>
+      <li><b>Laser</b> qui rebondit, <b>Rayon gelant</b> (fige en bloc de glace, un coup le brise), <b>Mini trou noir</b> qui aspire tout.</li>
+      <li><b>Katana</b> (renvoie les balles), <b>Marteau</b>, <b>Tronçonneuse</b>, <b>Boomerang</b>.</li>
+      <li><b>Grappin</b> (on s'accroche partout, ou on tire un adversaire), <b>Lasso</b>, <b>Téléporteur</b>.</li>
+      <li>Bonus : <b>Jetpack</b>, <b>Bouclier</b>, <b>Soin</b>, <b>Potion mystère</b> (géant ou minus) et le <b>serpent surprise</b> 🐍.</li>
+    </ul>
+    <h3>🎮 Les modes</h3>
+    <ul>
+      <li><b>Classique</b> : dernier debout. <b>Équipes</b> : Rouges contre Bleus (tirs alliés au choix).</li>
+      <li><b>Roi de la colline</b> : reste seul 10 secondes dans la zone, qui se déplace.</li>
+      <li><b>Football</b> : deux équipes, un ballon, un but = une manche.</li>
+      <li><b>Arme unique</b>, <b>Chaos lunaire</b> (gravité basse + pluie de caisses) et <b>Gun Game</b> (chaque K.O. donne l'arme suivante).</li>
     </ul>
     <h3>🗺️ Les arènes</h3>
     <ul>
-      <li><b>Toits de Minuit</b> : rafales de vent qui poussent tout le monde.</li>
-      <li><b>La Fonderie</b> : plateformes mobiles au-dessus de la lave… qui monte.</li>
-      <li><b>La Banquise</b> : ça glisse, et des glaçons tombent du plafond.</li>
-      <li><b>Le Temple à Pics</b> : pics, pièges et briques qui s'effritent.</li>
-      <li><b>Le Chantier</b> : un boulet de démolition balaie le milieu.</li>
-      <li><b>Station Orbitale</b> : gravité lunaire, sauts géants.</li>
+      <li><b>Toits de Minuit</b> (rafales), <b>La Fonderie</b> (lave qui monte), <b>La Banquise</b> (glace et glaçons), <b>Le Temple à Pics</b>, <b>Le Chantier</b> (boulet de démolition), <b>Station Orbitale</b> (gravité lunaire).</li>
+      <li><b>Le Train Express</b> : vent de face et portiques à sauter. <b>La Tour des Ascenseurs</b> : tout monte et descend. <b>L'Usine à Tapis</b> : tapis roulants et pilons. <b>La Nuit d'Orage</b> : il fait noir et la foudre tombe.</li>
+      <li>Et parfois, des évènements surprises : pluie de caisses, gravité en panne, tremblement de terre.</li>
     </ul>
-    <p class="petit">Au bout d'une minute : <b>mort subite</b>, des bombes pleuvent. Rien n'est enregistré, tout passe directement entre vos appareils (WebRTC).</p>
+    <p class="petit">Au bout d'une minute : <b>mort subite</b>, des bombes pleuvent. Rien n'est envoyé sur un serveur : la partie passe directement entre vos appareils (WebRTC), et tes succès restent sur ton appareil.</p>
   </div>
 </dialog>
 
@@ -240,15 +273,15 @@ if (/[?&](dbg|demo|test|auto)=1/.test(location.search)) {
   <span class="petit">Pair-à-pair, aucune donnée stockée · rien à installer</span>
 </footer>
 
-<script src="js/peerjs.min.js?v=1"></script>
-<script src="js/arenes.js?v=1"></script>
-<script src="js/monde.js?v=1"></script>
-<script src="js/son.js?v=1"></script>
-<script src="js/rendu.js?v=1"></script>
-<script src="js/controles.js?v=1"></script>
-<script src="js/bots.js?v=1"></script>
-<script src="js/qr.js?v=1"></script>
-<script src="js/reseau.js?v=1"></script>
-<script src="js/app.js?v=1"></script>
+<script src="js/peerjs.min.js?v=2"></script>
+<script src="js/arenes.js?v=2"></script>
+<script src="js/monde.js?v=2"></script>
+<script src="js/son.js?v=2"></script>
+<script src="js/rendu.js?v=2"></script>
+<script src="js/controles.js?v=2"></script>
+<script src="js/bots.js?v=2"></script>
+<script src="js/qr.js?v=2"></script>
+<script src="js/reseau.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

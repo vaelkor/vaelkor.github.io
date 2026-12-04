@@ -88,7 +88,30 @@
     victoire: function (o, t) { [523, 659, 784, 1046, 784, 1046, 1318].forEach(function (f, i) { ton(o, t + i * 0.12, f, 0, 0.3, 'square', 0.18); ton(o, t + i * 0.12, f / 2, 0, 0.3, 'triangle', 0.18); }); },
     ui: function (o, t) { ton(o, t, 700, 900, 0.06, 'triangle', 0.2); },
     joueur: function (o, t) { ton(o, t, 520, 0, 0.08, 'triangle', 0.2); ton(o, t + 0.08, 780, 0, 0.1, 'triangle', 0.2); },
-    alerte: function (o, t) { ton(o, t, 1300, 1100, 0.1, 'sine', 0.08); }
+    alerte: function (o, t) { ton(o, t, 1300, 1100, 0.1, 'sine', 0.08); },
+    tir7: function (o, t) { souffle(o, t, 0.05, 'lowpass', 3800, 600, 0.8, 0.45); ton(o, t, 500, 200, 0.04, 'square', 0.1); },
+    tir8: function (o, t) { ton(o, t, 2400, 900, 0.35, 'sine', 0.25); ton(o, t, 3200, 1500, 0.3, 'triangle', 0.12); souffle(o, t, 0.3, 'highpass', 5000, 0, 1, 0.2); },
+    dash: function (o, t) { souffle(o, t, 0.18, 'bandpass', 800, 3000, 2, 0.45, 0.02); },
+    parade: function (o, t) { ton(o, t, 1800, 0, 0.4, 'triangle', 0.4); ton(o, t, 2700, 0, 0.3, 'sine', 0.25); ton(o, t + 0.05, 3600, 0, 0.2, 'sine', 0.12); },
+    bloque: function (o, t) { souffle(o, t, 0.08, 'bandpass', 1500, 600, 3, 0.5); ton(o, t, 400, 300, 0.08, 'square', 0.1); },
+    combo: function (o, t) { [600, 800, 1100].forEach(function (f, i) { ton(o, t + i * 0.05, f, 0, 0.1, 'square', 0.18); }); souffle(o, t, 0.2, 'lowpass', 2000, 200, 1, 0.8); },
+    saisie: function (o, t) { ton(o, t, 260, 420, 0.12, 'triangle', 0.3); },
+    gel: function (o, t) { for (var i = 0; i < 6; i++) ton(o, t + i * 0.03, 2500 + Math.random() * 2000, 0, 0.15, 'sine', 0.1); },
+    banane: function (o, t) { ton(o, t, 900, 150, 0.45, 'sine', 0.35); ton(o, t + 0.1, 600, 1200, 0.2, 'triangle', 0.15); },
+    tp: function (o, t) { ton(o, t, 300, 2000, 0.25, 'sine', 0.25); ton(o, t + 0.05, 2000, 300, 0.25, 'triangle', 0.12); },
+    lasso: function (o, t) { souffle(o, t, 0.1, 'highpass', 3000, 0, 1, 0.6); ton(o, t, 1400, 400, 0.08, 'sawtooth', 0.12); },
+    trounoir: function (o, t) { ton(o, t, 120, 40, 1.4, 'sawtooth', 0.25); ton(o, t, 180, 60, 1.4, 'sine', 0.35); },
+    scie: function (o, t) { ton(o, t, 160 + Math.random() * 40, 0, 0.09, 'sawtooth', 0.18); souffle(o, t, 0.09, 'bandpass', 1500, 0, 2, 0.15); },
+    potion: function (o, t) { for (var i = 0; i < 5; i++) ton(o, t + i * 0.05, 300 + i * 120, 0, 0.08, 'sine', 0.18); },
+    ballon: function (o, t) { ton(o, t, 180, 90, 0.12, 'sine', 0.6); souffle(o, t, 0.05, 'lowpass', 900, 0, 1, 0.3); },
+    but: function (o, t) { souffle(o, t, 1.6, 'bandpass', 900, 1400, 0.6, 0.6, 0.2); [523, 659, 784, 1046].forEach(function (f, i) { ton(o, t + i * 0.1, f, 0, 0.3, 'square', 0.15); }); },
+    emote: function (o, t) { ton(o, t, 880, 1320, 0.1, 'triangle', 0.18); },
+    tonnerre: function (o, t) { souffle(o, t, 2.2, 'lowpass', 400, 50, 0.7, 0.9, 0.15); },
+    foudre: function (o, t) { souffle(o, t, 0.25, 'highpass', 3000, 0, 1, 1.2); souffle(o, t, 2, 'lowpass', 600, 50, 0.7, 1.2, 0.02); },
+    klaxon: function (o, t) { ton(o, t, 330, 0, 0.5, 'sawtooth', 0.25); ton(o, t, 415, 0, 0.5, 'sawtooth', 0.2); },
+    pilon: function (o, t) { ton(o, t, 70, 35, 0.4, 'square', 0.6); souffle(o, t, 0.3, 'lowpass', 700, 80, 1, 1); },
+    zone: function (o, t) { ton(o, t, 660, 0, 0.12, 'triangle', 0.2); ton(o, t + 0.12, 990, 0, 0.18, 'triangle', 0.2); },
+    succes: function (o, t) { [784, 988, 1175, 1568].forEach(function (f, i) { ton(o, t + i * 0.08, f, 0, 0.25, 'triangle', 0.22); }); }
   };
 
   /* x : position dans l'arène (0..1280) pour la stéréo */
