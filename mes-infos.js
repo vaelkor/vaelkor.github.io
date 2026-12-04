@@ -52,6 +52,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Les Allumés",
+    type: "Jeu",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Baston de bonshommes bâtons en ligne entre potes : caisses d'armes, arènes piégées et ralenti sur le K.O. final.",
+    description: "Mon troisième jeu multijoueur : de 2 à 8 joueurs s'affrontent dans le navigateur, sur PC (clavier, souris, manette) ou sur téléphone (commandes tactiles). Des caisses tombent du ciel avec 12 armes (katana qui renvoie les balles, bazooka, boomerang, laser qui rebondit…) et des bonus (jetpack, bouclier, serpent surprise), dans 6 arènes piégées : lave qui monte, banquise glissante, boulet de démolition, gravité lunaire… Le dernier debout gagne la manche. Avec des bots pour jouer seul, des pantins désarticulés, des taches d'encre et un ralenti sur le K.O. final.",
+    images: ["images/allumes.jpg"],
+    emoji: "🥊",
+    outils: ["HTML / CSS / JS", "Canvas", "WebRTC", "Multijoueur"],
+    liens: [
+      { texte: "Jouer aux Allumés", url: "projets/allumes/" },
+    ],
+  },
+
+  {
     titre: "Mytho",
     type: "Jeu",
     statut: "Terminé",

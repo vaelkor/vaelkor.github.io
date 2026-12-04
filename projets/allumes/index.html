@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d0718">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Les Allumés · baston de bonshommes bâtons · vaelkor</title>
+<meta name="description" content="Les Allumés : baston de bonshommes bâtons en ligne, de 2 à 8 joueurs. Caisses d'armes qui tombent du ciel, katana, bazooka, boomerang, laser, serpent surprise, arènes piégées. Jouable entre potes ou contre des bots, sur PC et téléphone.">
+<meta property="og:title" content="Les Allumés · baston de bonshommes bâtons">
+<meta property="og:description" content="Des caisses d'armes tombent du ciel, le dernier bonhomme debout gagne. Salle privée entre potes ou bots, PC et mobile.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=1">
+<script>
+if (/[?&](dbg|demo|test|auto)=1/.test(location.search)) {
+  window.__erreurs = [];
+  window.addEventListener('error', function (e) {
+    window.__erreurs.push(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno);
+    var d = document.createElement('pre');
+    d.className = 'errjs';
+    d.textContent = 'ERRJS ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno;
+    (document.body || document.documentElement).appendChild(d);
+  });
+}
+</script>
+</head>
+<body data-ecran="accueil">
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="Les Allumés, accueil">
+    <img src="icon.svg" alt="" width="42" height="42">
+    <span><b>Les Allumés</b><small>baston de bonshommes bâtons</small></span>
+  </a>
+  <div class="top-actions">
+    <span class="chip-salle" id="chip-salle" hidden></span>
+    <button class="icon-btn" id="btn-aide" aria-label="Comment jouer" title="Comment jouer">?</button>
+    <button class="icon-btn" id="btn-son" aria-label="Couper le son" title="Son">🔊</button>
+  </div>
+</header>
+
+<main id="app">
+  <!-- ACCUEIL -->
+  <section class="ecran" id="ecr-accueil">
+    <div class="hero">
+      <canvas id="apercu" class="apercu" width="360" height="200" aria-hidden="true"></canvas>
+      <h1>Des caisses tombent du ciel.<br><span class="grad">Le dernier debout gagne.</span></h1>
+      <p class="sous">Baston de bonshommes bâtons entre potes : katana, bazooka, boomerang, laser, serpent surprise… Arènes piégées, lave qui monte et ralenti sur le coup final. 💥</p>
+    </div>
+
+    <div class="carte profil">
+      <label class="lbl" for="in-nom">Ton bonhomme</label>
+      <div class="ligne">
+        <input id="in-nom" class="champ" maxlength="14" autocomplete="off" spellcheck="false" placeholder="ton pseudo">
+        <button class="icon-btn" id="btn-hasard" title="Au hasard" aria-label="Couleur et chapeau au hasard">🎲</button>
+      </div>
+      <div class="palette" id="palette" role="listbox" aria-label="Couleur"></div>
+      <div class="chapeaux" id="chapeaux" role="listbox" aria-label="Chapeau"></div>
+    </div>
+
+    <div class="carte actions" id="bloc-rejoindre-lien" hidden>
+      <p class="invit">On t'attend dans la salle <b class="code" id="code-invit">-----</b> 🥊</p>
+      <button class="btn gros principal" id="btn-rejoindre-lien">Entrer dans l'arène 🚀</button>
+      <button class="btn lien" id="btn-autre">Non, je veux créer ma propre salle</button>
+    </div>
+
+    <div class="carte actions" id="bloc-actions">
+      <button class="btn gros principal" id="btn-creer">🔥 Créer une salle</button>
+      <div class="ou"><span>ou</span></div>
+      <div class="ligne rejoindre">
+        <input id="in-code" class="champ code-champ" maxlength="5" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Code de la salle" autocapitalize="characters">
+        <button class="btn" id="btn-rejoindre">Rejoindre</button>
+      </div>
+      <button class="btn gros secondaire" id="btn-solo">🤖 Jouer tout seul contre des bots</button>
+    </div>
+
+    <div class="comment">
+      <h2>Comment on joue ?</h2>
+      <ul class="touches">
+        <li><b>⬅️ ➡️</b><span>Q / D ou flèches · joystick</span></li>
+        <li><b>⤴️ Sauter</b><span>Espace, Z ou ↑ · double saut + saut mural</span></li>
+        <li><b>👊 Frapper / tirer</b><span>Clic gauche, J ou F</span></li>
+        <li><b>🎯 Viser</b><span>La souris (ou ↑ / ↓)</span></li>
+        <li><b>🫳 Lancer l'arme</b><span>Clic droit, K ou G</span></li>
+        <li><b>🎮 Manette</b><span>A saute, X frappe, B lance, stick droit vise</span></li>
+      </ul>
+      <p class="petit">Touche une caisse pour l'ouvrir. Une arme vide ? Balance-la à la tête de quelqu'un. Sur téléphone : joystick à gauche, boutons à droite, en mode paysage.</p>
+      <button class="btn petit" id="btn-aide2">📖 Toutes les armes et les arènes</button>
+    </div>
+  </section>
+
+  <!-- SALON -->
+  <section class="ecran" id="ecr-lobby" hidden>
+    <div class="salon-haut carte" id="salon-haut">
+      <div class="salon-code">
+        <span class="lbl" id="lbl-code">Code de la salle</span>
+        <b class="code gros-code" id="lobby-code">-----</b>
+        <div class="ligne petits-btns" id="btns-partage">
+          <button class="btn petit" id="btn-copier">🔗 Copier le lien</button>
+          <button class="btn petit" id="btn-partager" hidden>📤 Partager</button>
+          <button class="btn petit" id="btn-qr">▦ QR code</button>
+        </div>
+      </div>
+      <div class="qr-boite" id="qr-boite" hidden><canvas id="qr" width="240" height="240" aria-label="QR code pour rejoindre"></canvas><small>Scanne pour rejoindre</small></div>
+    </div>
+
+    <div class="carte">
+      <div class="titre-ligne"><h2>Bagarreurs <span class="compte" id="lobby-compte">0</span><span class="petit">/8</span></h2></div>
+      <ul class="joueurs" id="lobby-joueurs"></ul>
+      <div class="ligne bots-btns" id="bots-btns" hidden>
+        <button class="btn petit" id="btn-bot-plus">🤖 + Ajouter un bot</button>
+        <button class="btn petit" id="btn-bot-moins">− Retirer un bot</button>
+      </div>
+    </div>
+
+    <div class="carte">
+      <h2>Mon bonhomme</h2>
+      <div class="palette" id="palette2"></div>
+      <div class="chapeaux" id="chapeaux2"></div>
+    </div>
+
+    <div class="carte reglages" id="reglages">
+      <h2>Réglages <span class="petit" id="reglages-qui"></span></h2>
+      <div class="grille-reglages">
+        <label>Manches pour gagner <select id="r-manches"><option value="3">3</option><option value="5">5</option><option value="7">7</option><option value="10">10</option></select></label>
+        <label>Objets <select id="r-objets"><option value="0">Aucun (poings only)</option><option value="1">Normal</option><option value="2">Pluie de caisses</option></select></label>
+        <label>Arène <select id="r-arene"><option value="-1">🎲 Au hasard (rotation)</option></select></label>
+        <label>Niveau des bots <select id="r-niveau"><option value="0">Tranquille</option><option value="1">Bagarreur</option><option value="2">Terminator</option></select></label>
+      </div>
+      <p class="resume" id="reglages-resume"></p>
+    </div>
+
+    <div class="barre-bas">
+      <button class="btn gros principal" id="btn-lancer" hidden>Lancer la baston 🥊</button>
+      <p class="attente-hote" id="attente-hote" hidden><span class="points"><i></i><i></i><i></i></span> L'hôte va lancer la partie…</p>
+      <button class="btn lien" id="btn-quitter-lobby">Quitter la salle</button>
+    </div>
+  </section>
+
+  <!-- PODIUM -->
+  <section class="ecran" id="ecr-podium" hidden>
+    <h2 class="titre-podium" id="podium-titre">🏆 Champion·ne !</h2>
+    <canvas id="podium-cv" class="podium-cv" width="520" height="220"></canvas>
+    <ol class="classement" id="classement"></ol>
+    <div class="barre-bas">
+      <button class="btn gros principal" id="btn-rejouer" hidden>Revanche ! 🔁</button>
+      <p class="attente-hote" id="attente-rejouer"><span class="points"><i></i><i></i><i></i></span> L'hôte décide si on remet ça…</p>
+      <button class="btn lien" id="btn-quitter-fin">Quitter</button>
+    </div>
+  </section>
+
+  <!-- MESSAGE -->
+  <section class="ecran" id="ecr-message" hidden>
+    <div class="attente-boite">
+      <div class="gros-emoji" id="msg-emoji">😢</div>
+      <h2 id="msg-titre">Oups</h2>
+      <p id="msg-texte"></p>
+      <button class="btn gros principal" id="msg-btn">Retour à l'accueil</button>
+    </div>
+  </section>
+
+  <!-- CONNEXION -->
+  <section class="ecran" id="ecr-connexion" hidden>
+    <div class="attente-boite">
+      <div class="gros-emoji tourne">🔥</div>
+      <h2 id="cnx-titre">Connexion…</h2>
+      <p class="petit" id="cnx-texte">On frappe à la porte de l'arène.</p>
+      <button class="btn lien" id="cnx-annuler">Annuler</button>
+    </div>
+  </section>
+</main>
+
+<!-- JEU (plein écran) -->
+<div class="jeu" id="jeu" hidden>
+  <canvas id="cv"></canvas>
+  <div class="jeu-btns">
+    <button class="jb" id="jb-quitter" aria-label="Quitter la partie" title="Quitter">✕</button>
+    <button class="jb" id="jb-son" aria-label="Son" title="Son">🔊</button>
+    <button class="jb" id="jb-plein" aria-label="Plein écran" title="Plein écran">⛶</button>
+  </div>
+  <div class="spect" id="spect" hidden>👀 Tu regardes cette manche — tu entres dans l'arène à la prochaine !</div>
+  <div class="tactile" id="tactile" hidden>
+    <div class="zone-stick"></div>
+    <div class="stick"><i></i></div>
+    <div class="boutons">
+      <button class="tb tb-lance" data-b="lance" aria-label="Lancer l'arme">🪃</button>
+      <button class="tb tb-tir" data-b="tir" aria-label="Frapper ou tirer">👊</button>
+      <button class="tb tb-saut" data-b="saut" aria-label="Sauter">⤴</button>
+    </div>
+  </div>
+  <div class="tourne" id="tourne"><div>📱↻</div><p>Tourne ton téléphone en mode paysage</p></div>
+</div>
+
+<dialog class="aide" id="aide">
+  <div class="aide-in">
+    <button class="icon-btn fermer" id="aide-fermer" aria-label="Fermer">✕</button>
+    <h2>📖 Les Allumés</h2>
+    <p>Chaque manche, tout le monde tombe dans une arène. <b>Le dernier bonhomme debout</b> marque un point. Le premier à atteindre le nombre de manches choisi gagne la partie.</p>
+    <h3>🕹️ Mouvements</h3>
+    <ul>
+      <li><b>Double saut</b> en l'air, <b>saut mural</b> en appuyant vers un mur, <b>bas</b> pour descendre d'une plateforme fine.</li>
+      <li>Les <b>caisses</b> s'ouvrent dès qu'on les touche (ou qu'on tire dessus). Mains vides = l'arme est ramassée toute seule.</li>
+      <li>Plus de munitions ? <b>Lance ton arme</b> : elle assomme qui la prend dans la tête.</li>
+    </ul>
+    <h3>🔫 L'arsenal</h3>
+    <ul class="arsenal">
+      <li><b>Pistolet</b> : fiable, 10 balles.</li>
+      <li><b>Sulfateuse</b> : on garde le doigt appuyé, ça arrose.</li>
+      <li><b>Pétoire</b> : 7 plombs d'un coup, et un recul qui sert de super saut.</li>
+      <li><b>Fusil à lunette</b> : rayon instantané qui traverse tout le monde.</li>
+      <li><b>Bazooka</b> : roquette qui accélère, gros boum.</li>
+      <li><b>Grenades</b> : ça rebondit, ça explose.</li>
+      <li><b>Bombe collante</b> : elle se colle aux murs… ou aux gens.</li>
+      <li><b>Mines</b> : posées au sol, elles s'arment après une seconde.</li>
+      <li><b>Laser</b> : se charge, puis rebondit sur les murs.</li>
+      <li><b>Katana</b> : coup rapide qui <b>renvoie les balles</b> !</li>
+      <li><b>Marteau</b> : lent, mais envoie en orbite et casse les blocs.</li>
+      <li><b>Boomerang</b> : revient dans ta main… s'il ne touche personne avant.</li>
+      <li><b>Jetpack</b>, <b>Bouclier</b>, <b>Soin</b> et… le <b>serpent surprise</b> 🐍.</li>
+    </ul>
+    <h3>🗺️ Les arènes</h3>
+    <ul>
+      <li><b>Toits de Minuit</b> : rafales de vent qui poussent tout le monde.</li>
+      <li><b>La Fonderie</b> : plateformes mobiles au-dessus de la lave… qui monte.</li>
+      <li><b>La Banquise</b> : ça glisse, et des glaçons tombent du plafond.</li>
+      <li><b>Le Temple à Pics</b> : pics, pièges et briques qui s'effritent.</li>
+      <li><b>Le Chantier</b> : un boulet de démolition balaie le milieu.</li>
+      <li><b>Station Orbitale</b> : gravité lunaire, sauts géants.</li>
+    </ul>
+    <p class="petit">Au bout d'une minute : <b>mort subite</b>, des bombes pleuvent. Rien n'est enregistré, tout passe directement entre vos appareils (WebRTC).</p>
+  </div>
+</dialog>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<footer class="pied">
+  <span>Les Allumés · jeu original par <a href="../../">vaelkor</a></span>
+  <span class="petit">Pair-à-pair, aucune donnée stockée · rien à installer</span>
+</footer>
+
+<script src="js/peerjs.min.js?v=1"></script>
+<script src="js/arenes.js?v=1"></script>
+<script src="js/monde.js?v=1"></script>
+<script src="js/son.js?v=1"></script>
+<script src="js/rendu.js?v=1"></script>
+<script src="js/controles.js?v=1"></script>
+<script src="js/bots.js?v=1"></script>
+<script src="js/qr.js?v=1"></script>
+<script src="js/reseau.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
