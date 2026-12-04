@@ -198,6 +198,19 @@ const PROJETS = [
   },
 
   {
+    titre: "Rune",
+    type: "Bot",
+    statut: "En ligne",
+    date: "2026",
+    resume: "Mon 3e bot Discord : un couteau suisse créatif aux mille pouvoirs.",
+    description: "Rune fait plein de trucs différents : un compagnon virtuel à élever (dracon, loup des neiges, corbeau d'Odin…), une aventure viking avec un boss de la semaine pour tout le serveur, des échecs, des dames, de l'othello et de la bataille navale en image, et une toile de pixels que tout le serveur peint ensemble. Il aide aussi à réviser le brevet (240 QCM, flashcards, conjugaison, pomodoro en groupe) et propose météo, memes, blasons vikings, runes, défi dessin du jour et capsules temporelles. Sans clé d'API : tout est dessiné par le bot.",
+    images: ["images/rune.jpg"],
+    emoji: "ᚱ",
+    outils: ["Python", "discord.py", "Pillow"],
+    liens: [],
+  },
+
+  {
     titre: "L'Atelier 3D",
     type: "Site",
     statut: "En ligne",
