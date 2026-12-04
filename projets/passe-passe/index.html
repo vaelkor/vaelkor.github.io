@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#07050c">
+<title>Passe-Passe · transfert entre tes appareils</title>
+<meta name="description" content="Passe-Passe : envoie fichiers, photos, textes et liens entre ton PC et ton téléphone en scannant un QR code. Direct d'appareil à appareil, chiffré, sans compte ni installation.">
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="icon" href="icon.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png?v=1">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<a class="sauter" href="#texte">Aller à la zone d'envoi</a>
+
+<header class="barre">
+  <a class="retour" href="../../" title="Retour au portfolio de vaelkor" aria-label="Retour au portfolio">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+  </a>
+  <div class="marque">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="18" cy="24" r="11"/><circle cx="30" cy="24" r="11"/><path d="M14 20h12l-3-3M34 28H22l3 3"/></svg></span>
+    <span class="nom-app">Passe<span>-</span>Passe</span>
+  </div>
+  <button id="moi" class="moi" type="button" aria-label="Modifier le nom de cet appareil">
+    <span class="moi-e" id="moi-e">🦊</span><span class="moi-n" id="moi-n">…</span>
+    <svg class="crayon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>
+  </button>
+  <span id="signal" class="signal" role="status" title="Connexion au serveur de mise en relation"><i></i><b>Connexion…</b></span>
+  <button id="btn-aide" class="rond" type="button" aria-label="Comment ça marche et sécurité" title="Comment ça marche ?">?</button>
+</header>
+
+<div id="bandeau" class="bandeau" hidden role="alert">
+  <span id="bandeau-txt"></span>
+  <button id="bandeau-btn" type="button">Réessayer</button>
+</div>
+
+<main class="cadre">
+  <!-- ===== salle ===== -->
+  <aside class="salle" id="salle" aria-label="Appareils">
+    <section class="carte-code" id="carte-code">
+      <div class="cc-tete">
+        <h1>Relie un autre appareil</h1>
+        <button id="fermer-ajout" class="rond petit" type="button" aria-label="Fermer" hidden>×</button>
+      </div>
+      <p class="cc-sous">Ouvre l'appareil photo de ton téléphone et vise ce code.</p>
+      <div class="qr-zone">
+        <div class="qr-cadre" id="qr-cadre">
+          <canvas id="qr" width="232" height="232" role="img" aria-label="QR code pour rejoindre cet appareil"></canvas>
+          <span class="coin c1"></span><span class="coin c2"></span><span class="coin c3"></span><span class="coin c4"></span>
+          <span class="laser" aria-hidden="true"></span>
+        </div>
+        <div class="orbite" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+      <div class="code-bloc">
+        <span class="code-lbl">ou tape ce code sur l'autre appareil</span>
+        <button class="code" id="mon-code" type="button" title="Copier le lien" aria-label="Ton code">······</button>
+      </div>
+      <div class="cc-actions">
+        <button id="copier-lien" class="btn-s" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg>Copier le lien</button>
+        <button id="partager-lien" class="btn-s" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg>Partager</button>
+      </div>
+      <form id="rejoindre" class="rejoindre" autocomplete="off">
+        <label for="code-in">Tu as le code d'un autre appareil ?</label>
+        <div class="rj-ligne">
+          <input id="code-in" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC DEF" aria-describedby="rj-msg">
+          <button type="submit" class="btn-p">Rejoindre</button>
+          <button type="button" id="btn-scan" class="btn-s icone" hidden aria-label="Scanner un QR code avec la caméra" title="Scanner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/></svg></button>
+        </div>
+        <p id="rj-msg" class="rj-msg" aria-live="polite"></p>
+      </form>
+      <p class="astuce-wifi"><span aria-hidden="true">📶</span> Sur le <b>même Wi-Fi</b>, ça file beaucoup plus vite.</p>
+    </section>
+
+    <section class="appareils" aria-labelledby="titre-app">
+      <div class="app-tete">
+        <h2 id="titre-app">Dans la salle <span id="nb-app" class="pastille">1</span></h2>
+        <button id="btn-ajout" class="btn-s ajout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
+      </div>
+      <ul id="liste-app" class="liste-app"></ul>
+      <button id="btn-quitter" class="lien-discret" type="button" hidden>Quitter la salle</button>
+    </section>
+  </aside>
+
+  <!-- ===== fil ===== -->
+  <section class="flux" aria-label="Échanges">
+    <div class="onglets" role="tablist">
+      <button role="tab" id="tab-fil" aria-controls="fil" aria-selected="true" class="actif" type="button">Fil</button>
+      <button role="tab" id="tab-recus" aria-controls="recus" aria-selected="false" type="button">Reçus <span id="nb-recus" class="pastille" hidden>0</span></button>
+      <span class="memoire" id="memoire" title="Les fichiers reçus restent seulement dans cet onglet"></span>
+    </div>
+
+    <div id="fil" class="fil" role="log" aria-live="polite" aria-label="Fil des échanges" tabindex="-1">
+      <div class="vide" id="vide">
+        <div class="vide-art" aria-hidden="true">
+          <span class="d d1">💻</span><span class="trait"><i></i><i></i><i></i></span><span class="d d2">📱</span>
+        </div>
+        <h2>Ton pont entre tes appareils</h2>
+        <p>Glisse des fichiers ici, colle une image <kbd>Ctrl</kbd>+<kbd>V</kbd>, ou écris un message.<br>Tout passe <b>directement</b> d'un appareil à l'autre.</p>
+        <ul class="vide-puces">
+          <li><span aria-hidden="true">📸</span> Photos &amp; vidéos</li>
+          <li><span aria-hidden="true">📁</span> Dossiers entiers</li>
+          <li><span aria-hidden="true">🔗</span> Liens &amp; textes</li>
+          <li><span aria-hidden="true">🔒</span> Chiffré, sans compte</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="recus" class="recus" role="tabpanel" aria-labelledby="tab-recus" hidden>
+      <div class="recus-barre">
+        <span id="recus-info">Rien reçu pour l'instant.</span>
+        <div class="recus-act">
+          <button id="zip-tout" class="btn-p" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Tout télécharger (.zip)</button>
+          <button id="vider" class="btn-s" type="button" disabled>Vider</button>
+        </div>
+      </div>
+      <div id="galerie" class="galerie"></div>
+    </div>
+
+    <form id="compo" class="compo" autocomplete="off">
+      <div class="cibles" id="cibles" role="radiogroup" aria-label="Envoyer à"></div>
+      <div class="compo-ligne">
+        <button type="button" id="btn-fichiers" class="outil" aria-label="Envoyer des fichiers" title="Fichiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7"/></svg></button>
+        <button type="button" id="btn-dossier" class="outil" aria-label="Envoyer un dossier" title="Dossier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></button>
+        <button type="button" id="btn-presse" class="outil" aria-label="Envoyer le contenu de mon presse-papiers" title="Envoyer mon presse-papiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM9 5H6a1 1 0 00-1 1v14a1 1 0 001 1h12a1 1 0 001-1V6a1 1 0 00-1-1h-3"/></svg></button>
+        <label for="texte" class="sr">Message</label>
+        <textarea id="texte" rows="1" placeholder="Message, lien, code…" enterkeyhint="send"></textarea>
+        <button type="submit" class="envoyer" id="btn-envoyer" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2-7z"/></svg></button>
+      </div>
+      <input type="file" id="in-fichiers" multiple hidden>
+      <input type="file" id="in-dossier" webkitdirectory multiple hidden>
+    </form>
+  </section>
+</main>
+
+<div id="depot" class="depot" hidden aria-hidden="true">
+  <div class="depot-boite"><div class="depot-ico">⇣</div><b id="depot-txt">Lâche pour envoyer</b><span>Fichiers et dossiers acceptés</span></div>
+</div>
+
+<div id="anim-lien" class="anim-lien" hidden aria-hidden="true">
+  <div class="al-scene">
+    <span class="al-a" id="al-a">💻</span>
+    <span class="al-onde"></span><span class="al-onde o2"></span>
+    <span class="al-b" id="al-b">📱</span>
+  </div>
+  <p class="al-txt" id="al-txt">Connecté !</p>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<dialog id="d-aide" class="dlg" aria-labelledby="aide-titre">
+  <form method="dialog" class="dlg-x"><button class="rond petit" aria-label="Fermer">×</button></form>
+  <h2 id="aide-titre">Comment ça marche ?</h2>
+  <ol class="etapes">
+    <li><b>Ouvre Passe-Passe</b> sur tes deux appareils (PC, téléphone, tablette…).</li>
+    <li><b>Scanne le QR code</b> avec l'appareil photo du téléphone, ou tape le code à 6 lettres.</li>
+    <li><b>Envoie</b> : glisse des fichiers, colle une image, écris un texte. Ça arrive instantanément.</li>
+  </ol>
+  <p>Tu peux relier <b>plus de deux appareils</b> : tout le monde rejoint la même salle, et tu choisis à qui envoyer (« Tous » ou un appareil précis). La prochaine fois, tes appareils se retrouvent tout seuls tant que la page est ouverte des deux côtés.</p>
+  <h3>🔒 Sécurité &amp; vie privée</h3>
+  <ul class="secu">
+    <li><b>Direct d'appareil à appareil.</b> Les fichiers passent directement entre tes appareils grâce à WebRTC, la technologie des appels vidéo dans le navigateur.</li>
+    <li><b>Chiffré de bout en bout.</b> Toute connexion WebRTC est chiffrée (DTLS) : même si quelqu'un regardait passer les données sur le réseau, il ne verrait que du charabia.</li>
+    <li><b>Un serveur juste pour se présenter.</b> Un serveur public (PeerJS) aide les deux appareils à se trouver, comme un standard téléphonique. Il ne voit jamais tes fichiers ni tes messages.</li>
+    <li><b>Si le réseau bloque le direct</b> (certains réseaux d'école ou d'entreprise), un relais peut faire passer les données, qui restent chiffrées.</li>
+    <li><b>Rien n'est stocké.</b> Ce que tu reçois reste dans la mémoire de cet onglet jusqu'à ce que tu le télécharges. Tu fermes l'onglet : tout disparaît.</li>
+    <li><b>Ton code = ta clé.</b> Ne le donne qu'à tes appareils ou à des proches. Tu peux exclure un appareil, ou <button id="btn-nouveau-code" class="lien-discret" type="button">changer de code</button>.</li>
+    <li><b>Intégrité vérifiée.</b> Chaque fichier est contrôlé à l'arrivée (somme CRC32) : s'il y a eu un souci, il est renvoyé automatiquement.</li>
+  </ul>
+  <h3>💡 Astuces</h3>
+  <ul class="secu">
+    <li>Sur le même Wi-Fi, c'est le plus rapide. En 4G ça marche aussi, mais moins vite.</li>
+    <li>Garde la page ouverte des deux côtés pendant l'envoi. Si la connexion saute, le transfert reprend là où il s'était arrêté.</li>
+    <li>Installe Passe-Passe comme une appli (menu du navigateur → « Installer » / « Ajouter à l'écran d'accueil ») : sur Android, il apparaîtra même dans le menu « Partager ».</li>
+  </ul>
+</dialog>
+
+<dialog id="d-profil" class="dlg petit-dlg" aria-labelledby="profil-titre">
+  <form method="dialog" class="dlg-x"><button class="rond petit" aria-label="Fermer">×</button></form>
+  <h2 id="profil-titre">Cet appareil</h2>
+  <form id="f-profil">
+    <label for="profil-nom">Nom visible par tes autres appareils</label>
+    <div class="rj-ligne"><input id="profil-nom" maxlength="32" required><button type="button" id="profil-hasard" class="btn-s icone" aria-label="Nom au hasard" title="Au hasard">🎲</button></div>
+    <span class="lbl">Emoji</span>
+    <div id="profil-emojis" class="emojis" role="radiogroup" aria-label="Emoji"></div>
+    <div class="dlg-act"><button type="submit" class="btn-p">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<dialog id="d-echec" class="dlg petit-dlg" aria-labelledby="echec-titre">
+  <form method="dialog" class="dlg-x"><button class="rond petit" aria-label="Fermer">×</button></form>
+  <div class="echec-ico" aria-hidden="true">🔌</div>
+  <h2 id="echec-titre">Connexion impossible</h2>
+  <p id="echec-txt"></p>
+  <ul id="echec-liste" class="secu"></ul>
+  <div class="dlg-act">
+    <button type="button" id="echec-reessayer" class="btn-p" autofocus>Réessayer</button>
+    <button type="button" id="echec-fermer" class="btn-s">Fermer</button>
+  </div>
+</dialog>
+
+<dialog id="d-scan" class="dlg scan-dlg" aria-labelledby="scan-titre">
+  <form method="dialog" class="dlg-x"><button class="rond petit" aria-label="Fermer">×</button></form>
+  <h2 id="scan-titre">Vise le QR code de l'autre appareil</h2>
+  <div class="scan-video"><video id="scan-video" playsinline muted></video><span class="laser"></span></div>
+  <p id="scan-msg" class="rj-msg"></p>
+</dialog>
+
+<div id="visio" class="visio" hidden role="dialog" aria-modal="true" aria-label="Aperçu">
+  <button id="visio-x" class="rond" type="button" aria-label="Fermer l'aperçu">×</button>
+  <div id="visio-contenu" class="visio-contenu"></div>
+  <div class="visio-barre"><span id="visio-nom"></span><button id="visio-dl" class="btn-p" type="button">Télécharger</button></div>
+</div>
+
+<noscript><p class="noscript">Passe-Passe a besoin de JavaScript pour fonctionner.</p></noscript>
+
+<script src="js/peerjs.min.js?v=1"></script>
+<script src="js/qr.js?v=1"></script>
+<script src="js/outils.js?v=1"></script>
+<script src="js/reseau.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>

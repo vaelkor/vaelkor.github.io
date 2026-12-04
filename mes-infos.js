@@ -211,6 +211,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Passe-Passe",
+    type: "Site",
+    statut: "En ligne",
+    date: "2026",
+    resume: "Envoie fichiers, photos et textes entre ton PC et ton téléphone : un scan, et c'est relié.",
+    description: "Passe-Passe relie tes appareils en scannant un QR code : fichiers de toutes tailles, dossiers, photos, liens et textes passent directement de l'un à l'autre, chiffrés, sans compte ni installation. Reprise automatique si la connexion saute, vérification de chaque fichier, galerie des reçus avec téléchargement en .zip, et même plusieurs appareils dans la même salle. Rien n'est stocké sur un serveur : tout reste chez toi.",
+    images: ["images/passe-passe.jpg"],
+    emoji: "🪄",
+    outils: ["HTML / CSS / JS", "WebRTC", "PWA"],
+    liens: [
+      { texte: "Ouvrir Passe-Passe", url: "projets/passe-passe/" },
+    ],
+  },
+
+  {
     titre: "L'Atelier 3D",
     type: "Site",
     statut: "En ligne",
