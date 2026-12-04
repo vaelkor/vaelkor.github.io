@@ -125,6 +125,73 @@
   };
   B.NB_DESSINS = DOODLES.length;
 
+  /* ----- variantes pour les défis ----- */
+  // un seul trait continu : une spirale / un escargot qui finit en zigzag
+  function unTrait(g, c, tag) {
+    var pts = [], cx = 400 + g.j(80), cy = 300 + g.j(60), a0 = g.r() * 6;
+    if (tag !== undefined) pts.push(1 + tag, 1);
+    for (var i = 0; i < 160; i++) { var a = a0 + i * 0.2, r = 10 + i * 1.4; pts.push(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8); }
+    for (i = 0; i < 12; i++) pts.push(cx + 240 + g.j(20) - i * 10, cy + (i % 2 ? 80 : -80));
+    var s = [g.r() < 0.5 ? 9 : 0, c, 2];
+    for (i = 0; i < pts.length; i += 2) s.push(Math.round(pts[i]), Math.round(pts[i + 1]));
+    return [s];
+  }
+  // cubiste : maison / robot en formes géométriques
+  function cubiste(g) {
+    var ox = g.j(60), oy = g.j(30);
+    g.fill(11, 5, 5);
+    g.shape(10, 8, 1, 0, 470 + oy, 800, 600);
+    g.shape(10, 18, 2, 250 + ox, 260 + oy, 550 + ox, 470 + oy);
+    g.shape(10, 4, 2, 230 + ox, 200 + oy, 570 + ox, 262 + oy);
+    g.shape(10, 17, 1, 370 + ox, 380 + oy, 430 + ox, 470 + oy);
+    g.shape(4, 12, 3, 280 + ox, 300 + oy, 340 + ox, 350 + oy);
+    g.shape(11, 6, 1, 600, 50, 720, 170);
+    g.shape(3, 5, 2, 560, 110, 520, 110); g.shape(3, 5, 2, 660, 190, 660, 230);
+    g.shape(5, 0, 1, 60 + g.j(20), 400, 140 + g.j(20), 470);
+  }
+  // petit ajout (relais) : un chapeau, un soleil, des étoiles…
+  function ajout(g) {
+    var k = Math.floor(g.r() * 4), x = 120 + g.r() * 560, y = 90 + g.r() * 380;
+    if (k === 0) { g.shape(10, 0, 1, x - 50, y - 20, x + 50, y); g.shape(10, 0, 1, x - 28, y - 90, x + 28, y - 18); g.shape(4, 4, 2, x - 28, y - 40, x + 28, y - 28); }
+    else if (k === 1) { g.circle(6, 2, x, y, 40); g.fill(6, x, y); for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4; g.line(5, 1, [x + Math.cos(a) * 55, y + Math.sin(a) * 55, x + Math.cos(a) * 80, y + Math.sin(a) * 80]); } }
+    else if (k === 2) { for (var j = 0; j < 5; j++) { var sx = x + g.j(120), sy = y + g.j(80); g.line(6, 2, [sx - 14, sy, sx + 14, sy]); g.line(6, 2, [sx, sy - 14, sx, sy + 14]); } }
+    else { g.path(15, 3, [x - 80, y, x - 40, y - 40, x, y, x + 40, y - 40, x + 80, y], 6); g.circle(0, 1, x, y + 50, 30); }
+  }
+  function decale(d, dx, dy) {
+    return d.map(function (s) {
+      var o = s.slice(), t = s[0], n = L.NCOORDS[t] === -1 ? s.length - 3 : (t === 12 ? 2 : L.NCOORDS[t]);
+      for (var k = 3; k < 3 + n; k++) o[k] = (k - 3) % 2 ? o[k] + dy : o[k] + dx;
+      return o;
+    });
+  }
+  // Fabrique le dessin d'un bot pour une consigne (mod, couleurs, relais…). tag : marqueur de test.
+  B.dessinPour = function (rand, task, tag) {
+    rand = rand || Math.random;
+    task = task || {};
+    var mod = task.mod, g = new Gen(rand), d, tagS = tag !== undefined ? [0, tag % 20, 0, 1 + tag, 1, 1 + tag, 1] : null;
+    if (task.prompt && task.prompt.relais) { ajout(g); d = L.cleanDraw(g.s) || []; if (tagS) d.unshift(tagS); return d; }
+    if (mod === 'trait') return L.cleanDraw(unTrait(g, Math.floor(rand() * 20), tag)) || [];
+    if (mod === 'formes') { cubiste(g); d = L.cleanDraw(g.s) || []; if (tagS) d.unshift([3, tag % 20, 0, 1 + tag, 1, 1 + tag, 1]); return d; }
+    d = B.dessin(rand);
+    if (tagS) d.unshift(tagS);
+    if (mod === 'palette' && Array.isArray(task.couleurs) && task.couleurs.length) {
+      var cs = task.couleurs;
+      d = d.filter(function (s) { return s[0] !== 12; }).map(function (s) { var o = s.slice(); if (o[0] !== 1 && o[0] !== 6) o[1] = cs[s[1] % cs.length]; return o; });
+    }
+    if (mod === 'gros') d = d.map(function (s) { var o = s.slice(); if (o[0] !== 2 && o[0] !== 6) o[2] = Math.max(3, o[2]); return o; });
+    if (mod === 'miroir') { var m = []; d.forEach(function (s) { m.push(s); if (s !== tagS) m.push(BC.D ? BC.D.variantes(s, 1)[1] : s); }); d = L.cleanDraw(m) || d; }
+    if (mod === 'anim') {
+      var dx = 30 + Math.floor(rand() * 30), a = d.concat([[13, 0, 0]], decale(d.slice(tagS ? 1 : 0), dx, -15), [[13, 0, 0]], decale(d.slice(tagS ? 1 : 0), dx * 2, 0));
+      d = L.cleanDraw(a) || d;
+    }
+    return d;
+  };
+  B.emojis = function (rand) {
+    var n = 2 + Math.floor(rand() * 4), s = [];
+    for (var i = 0; i < n; i++) s.push(BC.EMOJI_CLAVIER[Math.floor(rand() * BC.EMOJI_CLAVIER.length)]);
+    return s.join('');
+  };
+
   /* Bot client générique.
    * opt : nom, av, send(obj), setT(fn, ms), rand, delai(kind) -> ms, tag (marqueur pour les tests), log (bool),
    *       reagit (bool : envoie des réactions/likes pendant la révélation), paresseux (n'envoie jamais rien). */
@@ -132,19 +199,25 @@
     var rand = opt.rand || Math.random;
     var bot = { nom: opt.nom, av: opt.av, id: null, jeton: opt.jeton || null, tasks: [], rv: [], sent: {}, errs: [], kicked: false, connected: true, step: -1, fini: false, etat: null, fin: null };
     function pick(a) { return a[Math.floor(rand() * a.length)]; }
-    function content(kind) {
-      if (kind === 'draw') {
-        var d = B.dessin(rand);
-        if (opt.tag !== undefined) d.unshift([0, opt.tag % 20, 0, 1 + opt.tag, 1, 1 + opt.tag, 1]);
-        return { dessin: d };
-      }
-      var t = kind === 'write' ? pick(BC.INSPI) : pick(rand() < 0.5 ? BC.DEVINE : BC.INSPI);
-      if (opt.tag !== undefined) t = '[b' + opt.tag + '] ' + t;
+    function content(kind, task) {
+      task = task || {};
+      if (kind === 'draw') return { dessin: B.dessinPour(rand, task, opt.tag) };
+      var reg = bot.etat && bot.etat.reglages, mode = task.mode || (reg && reg.mode);
+      var t;
+      if (mode === 'emoji' && kind === 'describe') t = B.emojis(rand);
+      else if (kind === 'write') t = pick(L.phrasesFor(reg ? L.cleanSettings(L.DEFAULTS, reg) : null));
+      else if (mode === 'histoire') t = pick(BC.SUITES);
+      else t = pick(rand() < 0.5 ? BC.DEVINE : BC.INSPI);
+      if (opt.tag !== undefined) t = (mode === 'emoji' && kind === 'describe' ? '🏷' + tagEmoji(opt.tag) + ' ' : '[b' + opt.tag + '] ') + t;
       return { texte: t };
     }
+    // marqueur emoji unique par bot (le mode rébus filtre tout sauf les emojis)
+    function tagEmoji(n) { return BC.AVATARS[n % BC.AVATARS.length]; }
     function submitNow(step, kind) {
       if (bot.sent[step] || opt.paresseux || !bot.connected) return;
-      var c = content(kind);
+      var task = null;
+      for (var i = bot.tasks.length - 1; i >= 0; i--) if (bot.tasks[i].step === step) { task = bot.tasks[i]; break; }
+      var c = content(kind, task);
       bot.sent[step] = c;
       var m = { t: 'submit', step: step };
       if (c.dessin) m.dessin = c.dessin; else m.texte = c.texte;
@@ -166,19 +239,20 @@
             opt.setT(function () { if (bot.step === st) submitNow(st, k); }, opt.delai ? opt.delai(k) : 10);
           }
           break;
-        case 'collect': if (bot.step === m.step) submitNow(m.step, L.kindAt(m.step)); break;
+        case 'collect': if (bot.step === m.step && bot.tasks.length) submitNow(m.step, bot.tasks[bot.tasks.length - 1].kind); break;
         case 'rv':
           bot.rv.push(m);
           if (opt.reagit) {
             var nr = Math.floor(rand() * 3);
             for (var i = 0; i < nr; i++) opt.setT(function () { opt.send({ t: 'react', e: Math.floor(rand() * BC.REACTIONS.length) }); }, 200 + rand() * 2500);
-            if (m.page.k === 'draw' && !m.page.missing && m.page.by !== bot.id && rand() < 0.45) {
+            if (!m.page.missing && !m.page.auto && m.page.by !== bot.id && rand() < (m.page.k === 'draw' ? 0.45 : 0.15)) {
               var a = m.a, p = m.p;
               opt.setT(function () { opt.send({ t: 'like', a: a, p: p }); }, 500 + rand() * 2000);
             }
           }
           break;
         case 'rvsync': bot.rvsync = (bot.rvsync || 0) + 1; break;
+        case 'chathist': bot.chathist = m.l; break;
         case 'fin': bot.fin = m; bot.fini = true; break;
         case 'kicked': bot.kicked = true; break;
         case 'err': bot.errs.push(m.code); break;

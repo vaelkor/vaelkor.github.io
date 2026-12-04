@@ -173,6 +173,147 @@
     "épouvantail", "aquarium", "manège", "sous-marin", "ventilateur", "panda", "crêpe", "sablier"
   ];
 
+  /* ---------- thèmes : phrases de départ + mots imposés ---------- */
+  BC.THEMES = {
+    absurde: { nom: 'Absurde', emoji: '🤪', phrases: BC.INSPI, mots: BC.MOTS },
+    animaux: { nom: 'Animaux', emoji: '🐾', phrases: [
+      "Un hérisson qui se coiffe avec une fourchette", "Une girafe qui joue au basket", "Un chat qui apprend à aboyer",
+      "Un éléphant qui a peur d'une coccinelle", "Une famille de canards qui traverse l'autoroute", "Un poulpe qui fait la vaisselle",
+      "Un paresseux qui gagne une course de vitesse", "Un flamant rose qui tient sur une seule patte… sur un skate",
+      "Un lion qui se fait couper la crinière", "Une baleine qui chante sous la douche", "Un chien qui attend le facteur avec un bouquet",
+      "Une autruche qui cache sa tête dans un seau de pop-corn", "Un singe qui vole les lunettes d'un touriste", "Une vache qui saute par-dessus la Lune",
+      "Un ours polaire en maillot de bain", "Un castor qui construit un château", "Un perroquet professeur de langues",
+      "Une tortue avec une carapace de course", "Un pingouin qui glisse sur le ventre jusqu'à la mer", "Un loup déguisé en grand-mère",
+      "Un lapin qui creuse jusqu'en Chine", "Une chouette qui fait ses devoirs la nuit", "Un hamster dans une roue géante",
+      "Un zèbre qui a perdu ses rayures", "Un crabe qui marche tout droit", "Une abeille qui se perd dans un champ de sucettes",
+      "Un mouton qui se fait tondre en coupe punk", "Un chameau qui boit un milkshake dans le désert", "Une coccinelle qui compte ses points",
+      "Un écureuil qui cache ses noisettes dans une banque", "Un dauphin qui fait un selfie", "Une limace qui fait du toboggan"
+    ], mots: ["hérisson", "girafe", "poulpe", "paresseux", "flamant rose", "castor", "perroquet", "autruche", "zèbre", "chameau",
+      "écureuil", "dauphin", "loutre", "koala", "lama", "pélican", "taupe", "morse", "panda", "kangourou", "suricate", "hippopotame",
+      "méduse", "corbeau", "lapin", "ver de terre", "araignée", "requin", "poussin", "vache"] },
+    ecole: { nom: 'École', emoji: '🏫', phrases: [
+      "Un prof qui arrive en classe en trottinette", "La cantine qui sert des frites au chocolat", "Un cartable qui s'enfuit pendant la récré",
+      "Une interro surprise sur la vie des escargots", "Le directeur qui fait du breakdance dans la cour", "Une trousse qui mange les crayons",
+      "Un élève qui s'endort sur son livre de maths", "La sonnerie qui sonne avec trois heures d'avance", "Un tableau noir qui dessine tout seul",
+      "Une sortie scolaire sur la Lune", "Le prof de sport qui ne trouve plus son sifflet", "Une bataille de boules de papier",
+      "Un compas qui fait des ronds de jambe", "Le bus scolaire qui part sans le chauffeur", "Une calculatrice qui donne toujours 42",
+      "Un exposé sur les dinosaures présenté par un dinosaure", "La photo de classe où tout le monde éternue", "Un casier rempli de chaussettes sales",
+      "Un dictionnaire qui ne connaît qu'un seul mot", "Une gomme qui efface le professeur", "Le CDI transformé en jungle",
+      "La récré qui dure trois semaines", "Un stylo quatre couleurs qui en a une cinquième", "Le prof d'histoire qui arrive en armure",
+      "Un élève qui lève la main pendant une heure", "La cantinière qui jongle avec des yaourts", "Une règle qui mesure les blagues",
+      "Le bulletin scolaire d'un chat", "Un sac à dos qui pèse une tonne"
+    ], mots: ["trousse", "cartable", "cantine", "tableau", "craie", "compas", "règle", "gomme", "récré", "dictée", "bulletin",
+      "casier", "sonnerie", "stylo", "cahier", "équerre", "classeur", "calculatrice", "photocopieuse", "surveillant", "colle",
+      "interro", "punition", "exposé", "devoirs", "carte de France", "microscope", "globe", "dictionnaire", "gymnase"] },
+    fantastique: { nom: 'Fantastique & vikings', emoji: '🐉', phrases: [
+      "Un viking qui a le mal de mer", "Un dragon qui garde un trésor de chaussettes", "Une sorcière qui rate sa potion",
+      "Un chevalier qui a peur des papillons", "Un troll qui vit sous un toboggan", "Un drakkar qui navigue dans une baignoire",
+      "Un magicien qui transforme son chat en théière", "Une fée qui a perdu sa baguette", "Un géant qui marche sur une ville en chaussons",
+      "Une licorne qui fait du rodéo", "Un nain qui creuse jusqu'au centre de la Terre", "Un viking qui découvre le ketchup",
+      "Un château qui flotte dans les nuages", "Un elfe qui tire à l'arc sur des pommes", "Un sorcier qui fait la cuisine avec des grenouilles",
+      "Un dragon qui éternue des étincelles", "Une armée de squelettes qui fait la conga", "Un viking qui tresse la barbe de son copain",
+      "Une épée magique coincée dans un gâteau", "Un phénix qui renaît de ses cendres… en retard", "Une princesse qui sauve le dragon",
+      "Un loup-garou chez le coiffeur", "Un livre de sorts qui mord", "Un gobelin qui vend des tapis volants",
+      "Une sirène qui chante faux", "Un viking qui fait du ski avec son bouclier", "Un fantôme dans une armure trop grande",
+      "Une potion qui fait pousser les oreilles", "Un balai volant en panne d'essence"
+    ], mots: ["viking", "dragon", "drakkar", "hache", "bouclier", "casque à cornes", "sorcière", "chaudron", "potion", "baguette magique",
+      "chevalier", "armure", "troll", "elfe", "nain", "fée", "licorne", "château", "trésor", "grimoire", "phénix", "loup-garou",
+      "couronne", "épée", "catapulte", "tour", "gobelin", "parchemin", "cristal", "dragonnet"] },
+    espace: { nom: 'Espace & robots', emoji: '🚀', phrases: [
+      "Un astronaute qui fait du trampoline sur la Lune", "Un robot qui apprend à danser la salsa", "Une soucoupe volante qui fait un créneau",
+      "Un alien qui découvre la neige", "Une fusée qui décolle avec un chat à bord", "Une planète en forme de donut",
+      "Un robot cuisinier qui fait brûler les pâtes", "Un astronaute qui perd sa glace en apesanteur", "Saturne qui fait du hula-hoop avec ses anneaux",
+      "Un extraterrestre qui demande son chemin", "Une station spatiale qui sert des crêpes", "Un trou noir qui aspire toutes les chaussettes",
+      "Une comète qui laisse une traînée de paillettes", "Un robot qui a peur de l'eau", "Un martien qui fait ses courses",
+      "Le soleil qui prend des vacances", "Une météorite qui tombe dans une piscine", "Un robot aspirateur qui conquiert le monde",
+      "Un alien coincé dans un distributeur", "Une course de fusées à pédales", "Un astronaute qui plante des tomates sur Mars",
+      "Une étoile qui a le trac", "Un cyborg qui recharge son téléphone avec son doigt", "Un télescope qui voit une fête sur la Lune",
+      "Une navette spatiale garée en double file", "Un robot qui écrit un poème d'amour", "Une galaxie en forme de spirale de spaghettis"
+    ], mots: ["fusée", "astronaute", "planète", "comète", "robot", "alien", "soucoupe", "satellite", "météorite", "galaxie", "laser",
+      "trou noir", "cosmonaute", "télescope", "Saturne", "Lune", "étoile", "antenne", "cyborg", "station spatiale", "scaphandre",
+      "Mars", "téléporteur", "vaisseau", "radar", "rover", "écran", "batterie", "pixel", "hologramme"] },
+    miam: { nom: 'Miam', emoji: '🍕', phrases: [
+      "Une pizza qui fait du surf sur une vague de fromage", "Un croissant qui fait la course avec une baguette", "Une frite qui se croit trop cool",
+      "Un brocoli qui se déguise en arbre", "Un gâteau qui refuse d'être mangé", "Un hamburger à vingt étages",
+      "Une tomate qui rougit de honte", "Un spaghetti qui fait du saut à l'élastique", "Une glace qui fond de peur",
+      "Un œuf qui fait de la plongée dans une poêle", "Une raclette sur la plage", "Un cornichon qui joue les super-héros",
+      "Un bonbon qui colle à tout le monde", "Une banane qui fait du yoga", "Un oignon qui fait pleurer tout le monde",
+      "Une crêpe qui fait du parachute", "Un sandwich qui a trop de mayo", "Un donut qui fait du hula-hoop",
+      "Une carotte qui porte des lunettes", "Un chef cuisinier poursuivi par une poule", "Une soupe qui fait des bulles de rire",
+      "Un cookie qui joue aux échecs", "Un camembert qui sent trop fort pour l'ascenseur", "Une pastèque qui fait du bowling",
+      "Un taco qui fait la sieste", "Un popcorn qui explose de rire", "Une sucette géante qui fait de l'ombre"
+    ], mots: ["pizza", "croissant", "frite", "brocoli", "gâteau", "hamburger", "tomate", "spaghetti", "glace", "raclette", "cornichon",
+      "bonbon", "banane", "oignon", "crêpe", "sandwich", "donut", "carotte", "soupe", "cookie", "camembert", "pastèque", "taco",
+      "popcorn", "sucette", "chocolat", "fraise", "baguette", "sushi", "nouilles"] },
+    sport: { nom: 'Sport', emoji: '⚽', phrases: [
+      "Un gardien de but qui fait la sieste", "Un cycliste qui pédale à l'envers", "Un nageur qui a oublié son maillot",
+      "Un match de foot entre des pingouins", "Un sumo qui fait de la danse classique", "Une course de sacs sur la Lune",
+      "Un skieur qui descend la pente en luge", "Un arbitre qui siffle tout le temps", "Un tennisman qui joue contre un mur qui gagne",
+      "Un marathon de tortues", "Un basketteur qui tire avec une pastèque", "Un boxeur qui a peur des araignées",
+      "Une partie de golf dans un champ de taupes", "Un surfeur qui surfe sur une vague de spaghettis", "Un haltérophile qui soulève un éléphant",
+      "Un joueur de rugby qui fait un câlin à tout le monde", "Une patineuse qui tourne trop vite", "Un champion de ping-pong contre un robot",
+      "Un perchiste qui s'envole dans l'espace", "Un match de volley sur un nuage", "Un coureur poursuivi par un chien",
+      "Une coupe qui fait la fête toute seule", "Un plongeur qui tombe dans une piscine de gelée", "Un footballeur qui marque contre son camp",
+      "Une équipe de fourmis qui fait du tir à la corde", "Un karatéka qui casse une planche… en mousse", "Un escaladeur sur une montagne de crêpes"
+    ], mots: ["ballon", "but", "arbitre", "sifflet", "raquette", "panier", "trophée", "médaille", "maillot", "vélo", "piscine",
+      "ski", "luge", "haltère", "ring", "filet", "podium", "chronomètre", "crampons", "surf", "skateboard", "golf", "judo",
+      "plongeoir", "patin", "frisbee", "trampoline", "tatami", "coupe", "supporter"] },
+    cinema: { nom: 'Cinéma & héros', emoji: '🎬', phrases: [
+      "Un super-héros qui a oublié sa cape au pressing", "Un cowboy dans un western sous la pluie", "Un détective qui cherche ses lunettes",
+      "Un pirate qui enterre un trésor de bonbons", "Un monstre géant qui attaque une ville en carton", "Un espion qui se cache derrière une plante",
+      "Un réalisateur qui crie « coupez » à un oiseau", "Un zombie qui veut juste un câlin", "Un ninja qui fait trop de bruit",
+      "Une course-poursuite en caddie", "Un savant fou qui crée un hamster géant", "Un méchant qui rit trop fort et s'étouffe",
+      "Un cascadeur qui saute par-dessus douze vaches", "Une princesse qui pilote un hélicoptère", "Un vampire qui fait bronzette",
+      "Un héros qui sauve un chat coincé dans un arbre", "Une momie qui tourne un film d'horreur", "Un explorateur poursuivi par une boule géante",
+      "Un robot géant qui fait la vaisselle", "Un fantôme qui joue dans une comédie musicale", "Un dinosaure dans un parc d'attractions",
+      "Un super-vilain qui rate son plan à cause d'un pigeon", "Un magicien qui fait disparaître le pop-corn", "Un shérif qui arrête un escargot",
+      "Un sous-marin qui découvre une ville engloutie", "Une star de cinéma sur un tapis rouge en pantoufles", "Un pirate de l'espace avec un perroquet robot"
+    ], mots: ["cape", "masque", "lasso", "pop-corn", "caméra", "clap", "tapis rouge", "cascade", "laser", "trésor", "épée",
+      "chapeau de cowboy", "loupe", "fusée", "monstre", "héros", "méchant", "vampire", "zombie", "momie", "ninja", "pirate",
+      "shérif", "explosion", "limousine", "statuette", "projecteur", "cinéma", "costume", "parapluie"] }
+  };
+  BC.THEME_ORDRE = ['tout', 'absurde', 'animaux', 'ecole', 'fantastique', 'espace', 'miam', 'sport', 'cinema', 'perso'];
+  BC.THEME_NOMS = { tout: '🎲 Tout mélangé', perso: '📝 Mes phrases à moi' };
+
+  // Suites d'histoire (bots en mode Histoire)
+  BC.SUITES = [
+    "Et soudain, tout le monde s'est mis à danser", "Mais personne n'avait prévu l'arrivée des pigeons",
+    "Alors il a décidé de partir en vacances sur la Lune", "Heureusement, un hamster passait par là",
+    "Le lendemain, la ville entière était recouverte de spaghettis", "Puis un dragon est venu demander le Wi-Fi",
+    "Et c'est comme ça qu'ils sont devenus célèbres", "Malheureusement, il pleuvait des frites ce jour-là",
+    "Tout à coup, la gravité a pris sa journée", "Finalement, ils ont fait la fête jusqu'au matin"
+  ];
+
+  // Clavier du mode Rébus emoji
+  BC.EMOJI_CLAVIER = ["😀", "😂", "😍", "😱", "😴", "🤢", "😡", "🥶", "🥵", "🤔", "👍", "👎", "👋", "💪", "🏃", "💃",
+    "👶", "👵", "👮", "🧙", "🧛", "🧟", "🤖", "👽", "👻", "💀", "🐶", "🐱", "🐭", "🐰", "🦊", "🐻",
+    "🐼", "🐷", "🐮", "🐸", "🐵", "🐔", "🐧", "🐦", "🦆", "🦉", "🐴", "🦄", "🐝", "🐛", "🐌", "🐞",
+    "🐢", "🐍", "🦖", "🐙", "🦀", "🐟", "🐬", "🐳", "🦈", "🐘", "🦒", "🌵", "🌲", "🌸", "🍄", "🌍",
+    "🌙", "⭐", "☀️", "☁️", "🌧️", "⚡", "❄️", "🔥", "🌊", "🍎", "🍌", "🍓", "🥕", "🍕", "🍔", "🍟",
+    "🌭", "🍦", "🎂", "🍩", "🍪", "☕", "⚽", "🏀", "🎸", "🎮", "🎨", "📚", "✏️", "💻", "📱", "💡",
+    "🚗", "🚌", "🚀", "✈️", "🚲", "🛸", "🏠", "🏰", "🎁", "🎈", "👑", "💎", "💰", "💩", "❤️", "💔",
+    "❓", "❗", "➕", "➡️", "⬆️", "🔄", "🚫", "💤"];
+
+  // Tampons (outil « Tampons » du dessin)
+  BC.TAMPONS = ["⭐", "❤️", "😀", "😂", "😎", "😱", "👀", "👍", "🔥", "💧", "⚡", "🌈",
+    "☀️", "🌙", "☁️", "🌸", "🌲", "🍄", "🐱", "🐶", "🐟", "🦋", "🐞", "👑",
+    "🎩", "🕶️", "🎈", "🎁", "🍕", "🍦", "⚽", "🚗", "🚀", "🏠", "💀", "💥"];
+
+  // Palettes de couleurs (la classique = L.PALETTE, les autres en couleurs libres)
+  BC.PALETTES = [
+    { nom: 'Classique', emoji: '🎨' },
+    { nom: 'Pastel', emoji: '🍬', c: ['#fecaca', '#fed7aa', '#fef08a', '#d9f99d', '#bbf7d0', '#a5f3fc', '#bfdbfe', '#c7d2fe', '#e9d5ff', '#fbcfe8',
+      '#f5f5f4', '#e7e5e4', '#fda4af', '#fdba74', '#fde047', '#86efac', '#67e8f9', '#93c5fd', '#c4b5fd', '#f9a8d4'] },
+    { nom: 'Néon', emoji: '⚡', c: ['#ff0080', '#ff00ff', '#bf00ff', '#7c3aed', '#00f0ff', '#00ffa3', '#39ff14', '#ccff00', '#ffee00', '#ff9900',
+      '#ff3131', '#ffffff', '#0a0a0a', '#1e1b4b', '#0f766e', '#1d4ed8', '#be185d', '#facc15', '#22d3ee', '#a3e635'] },
+    { nom: 'Nature', emoji: '🌿', c: ['#14532d', '#166534', '#15803d', '#65a30d', '#a3e635', '#713f12', '#92400e', '#b45309', '#d6a77a', '#fde68a',
+      '#0c4a6e', '#0369a1', '#38bdf8', '#bae6fd', '#78716c', '#a8a29e', '#e7e5e4', '#dc2626', '#f59e0b', '#fef3c7'] },
+    { nom: 'Peau & cheveux', emoji: '🧑', c: ['#fde7d6', '#f8d0b0', '#eab38a', '#d49a6a', '#b87a4b', '#8d5524', '#6b3e1f', '#4a2a14', '#2d1a0e', '#1a0f08',
+      '#fff3b0', '#f6c453', '#d97706', '#b45309', '#7c2d12', '#e11d48', '#fb7185', '#9ca3af', '#f5f5f4', '#111111'] },
+    { nom: 'Noir & blanc', emoji: '🖤', c: ['#000000', '#1a1a1a', '#333333', '#4d4d4d', '#666666', '#808080', '#999999', '#b3b3b3', '#cccccc', '#e6e6e6',
+      '#ffffff', '#0f172a', '#1e293b', '#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0', '#f8fafc'] }
+  ];
+
   BC.AVATARS = ["🐸", "🦊", "🐼", "🐨", "🐯", "🦁", "🐷", "🐙", "🦄", "🐲", "🐵", "🐧", "🦉", "🐝", "🐞", "🦖",
     "👽", "🤖", "👻", "🎃", "🍕", "🌮", "🍩", "🥑", "🌵", "🍄", "⭐", "🌈", "🔥", "⚡", "🎸", "🐳"];
   BC.AV_COULEURS = ["#a855f7", "#f472b6", "#22d3ee", "#facc15", "#4ade80", "#fb923c", "#60a5fa", "#f87171"];

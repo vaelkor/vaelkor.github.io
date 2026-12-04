@@ -10,7 +10,7 @@
 <meta property="og:title" content="Bouche-à-Crayon">
 <meta property="og:description" content="Le téléphone qui gribouille : écris, dessine, devine, et regarde tout partir en vrille. Salles privées entre amis.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <script>
 if (/[?&](dbg|demo|test)=1/.test(location.search)) {
   window.__erreurs = [];
@@ -98,6 +98,7 @@ if (/[?&](dbg|demo|test)=1/.test(location.search)) {
         <li><b>✍️ Tout le monde écrit</b> une phrase absurde.</li>
         <li><b>🎨 Les carnets tournent</b> : tu dessines la phrase du voisin, le suivant devine ton dessin, le suivant le redessine…</li>
         <li><b>🍿 La grande révélation</b> : on rejoue chaque carnet trait par trait, on réagit, on vote pour les meilleurs dessins.</li>
+        <li><b>🎲 13 modes de jeu</b> : Histoire, Dessin à relais, Rébus emoji, Animation, Yeux bandés, Un seul trait, Miroir, Chaos… plus des thèmes, tes propres phrases et plein de pinceaux.</li>
       </ol>
       <p class="petit">Salles 100 % privées : seuls ceux qui ont le code peuvent entrer. Rien n'est enregistré nulle part, tout passe directement entre vos appareils.</p>
     </div>
@@ -121,21 +122,40 @@ if (/[?&](dbg|demo|test)=1/.test(location.search)) {
     <div class="carte">
       <div class="titre-ligne"><h2>Joueurs <span class="compte" id="lobby-compte">0</span></h2><span class="petit" id="lobby-min"></span></div>
       <ul class="joueurs" id="lobby-joueurs"></ul>
+      <div class="ligne lobby-actions">
+        <button class="btn petit" id="btn-bot" hidden>🤖 Ajouter un bot</button>
+        <button class="btn petit" id="btn-spec">👀 Je regarde seulement</button>
+      </div>
+    </div>
+
+    <div class="carte chat">
+      <h2>💬 Discussion</h2>
+      <ul class="chat-liste" id="chat-lobby" aria-live="polite"></ul>
+      <form class="ligne chat-form" data-chat><input class="champ" maxlength="100" autocomplete="off" placeholder="Dis bonjour…" aria-label="Message"><button class="btn petit" type="submit">Envoyer</button></form>
     </div>
 
     <div class="carte reglages" id="reglages">
       <h2>Réglages <span class="petit" id="reglages-qui"></span></h2>
-      <div class="modes" id="modes" role="radiogroup" aria-label="Mode de jeu">
-        <button class="mode" data-mode="classique" role="radio"><span class="me">📞</span><b>Classique</b><small>Phrase → dessin → phrase… le grand classique du bouche-à-oreille.</small></button>
-        <button class="mode" data-mode="eclair" role="radio"><span class="me">⚡</span><b>Éclair</b><small>Chronos ultra courts. Pas le temps de réfléchir, gribouille !</small></button>
-        <button class="mode" data-mode="invisible" role="radio"><span class="me">👻</span><b>Encre invisible</b><small>Ton encre s'efface pendant que tu dessines. Bonne chance.</small></button>
-      </div>
+      <div class="modes" id="modes" role="radiogroup" aria-label="Mode de jeu"></div>
+      <p class="mode-detail" id="mode-detail"></p>
+      <div class="chaos-pool" id="chaos-pool" hidden><span class="petit">Défis possibles en mode Chaos :</span><div class="puces" id="chaos-puces"></div></div>
       <div class="grille-reglages">
         <label>Étapes par carnet <select id="r-tours"></select></label>
         <label>Temps pour écrire <select id="r-twrite"></select></label>
         <label>Temps pour dessiner <select id="r-tdraw"></select></label>
         <label>Joueurs max <select id="r-max"></select></label>
-        <label class="bascule"><input type="checkbox" id="r-mots"><span>Mots imposés</span><small>Chacun doit glisser 2 mots tirés au sort dans sa phrase de départ</small></label>
+        <label>Thème des phrases <select id="r-theme"></select></label>
+        <label>Révélation <select id="r-auto"></select></label>
+      </div>
+      <div class="perso-bloc" id="perso-bloc" hidden>
+        <label class="lbl" for="r-perso">📝 Tes phrases (une par ligne, 60 max)</label>
+        <textarea id="r-perso" class="champ" rows="5" placeholder="Le prof de maths en tutu&#10;Mon chat qui conduit le bus&#10;…"></textarea>
+        <div class="ligne entre"><span class="petit" id="perso-compte">0 phrase</span><button class="btn petit" id="btn-perso">💾 Enregistrer la liste</button></div>
+      </div>
+      <div class="bascules">
+        <label class="bascule"><input type="checkbox" id="r-depart"><span>🎰 Phrases de départ tirées au sort</span><small>Personne n'écrit au début : on part direct sur un dessin, avec une phrase du thème choisi</small></label>
+        <label class="bascule"><input type="checkbox" id="r-mots"><span>🔤 Mots imposés</span><small>Chacun doit glisser 2 mots tirés au sort dans sa phrase de départ</small></label>
+        <label class="bascule"><input type="checkbox" id="r-filtre"><span>🧼 Filtre anti-gros-mots</span><small>Masque les insultes dans les phrases et la discussion (conseillé en famille)</small></label>
       </div>
       <p class="resume" id="reglages-resume" hidden></p>
     </div>
@@ -156,6 +176,7 @@ if (/[?&](dbg|demo|test)=1/.test(location.search)) {
     <div class="mots" id="mots" hidden></div>
     <div class="cadre-dessin petit-cadre" id="decrire-cadre" hidden><canvas id="decrire-canvas" width="800" height="600"></canvas></div>
     <div class="texte-prec" id="texte-prec" hidden></div>
+    <div class="clavier-emoji" id="clavier-emoji" hidden></div>
     <div class="carte saisie">
       <textarea id="in-texte" class="champ" maxlength="140" rows="3" placeholder="Un hamster qui pilote un avion en papier…"></textarea>
       <div class="ligne entre"><button class="btn petit" id="btn-inspire">💡 Inspire-moi</button><span class="petit" id="compteur">0/140</span></div>
@@ -170,21 +191,31 @@ if (/[?&](dbg|demo|test)=1/.test(location.search)) {
       <h2 id="dessin-phrase">« … »</h2>
       <div class="cadre-dessin mini-prompt" id="dessin-prompt-img" hidden><canvas id="dessin-prompt-canvas" width="800" height="600"></canvas></div>
     </div>
-    <div class="cadre-dessin" id="cadre-dessin"><canvas id="canvas" width="800" height="600" aria-label="Zone de dessin"></canvas><div class="fantome-info" id="fantome-info" hidden>👻 Encre invisible</div></div>
+    <div class="cadre-dessin" id="cadre-dessin"><canvas id="canvas" width="800" height="600" aria-label="Zone de dessin"></canvas><div class="fantome-info" id="fantome-info" hidden>👻 Encre invisible</div><div class="bandeau" id="bandeau" hidden></div></div>
     <div class="cote">
+    <div class="anim-barre" id="anim-barre" hidden>
+      <span class="anim-num" id="anim-num">🎞️ Image 1/4</span>
+      <button class="btn petit" id="btn-image">➕ Image suivante</button>
+      <button class="btn petit" id="btn-apercu">▶ Aperçu</button>
+    </div>
     <div class="outils">
       <div class="outils-ligne">
         <div class="groupe" id="outils"></div>
         <div class="groupe">
-          <button class="outil" id="btn-undo" title="Annuler" aria-label="Annuler">↶</button>
-          <button class="outil" id="btn-redo" title="Rétablir" aria-label="Rétablir">↷</button>
+          <button class="outil" id="btn-undo" title="Annuler (Ctrl+Z)" aria-label="Annuler">↶</button>
+          <button class="outil" id="btn-redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">↷</button>
           <button class="outil" id="btn-clear" title="Tout effacer" aria-label="Tout effacer">🗑️</button>
         </div>
       </div>
+      <div class="sous-outils" id="sous-outils"></div>
       <div class="outils-ligne">
         <div class="tailles" id="tailles"></div>
-        <div class="palette" id="palette"></div>
+        <div class="palette-tete">
+          <select id="sel-palette" aria-label="Palette de couleurs"></select>
+          <label class="couleur-libre" id="couleur-libre" title="Couleur au choix"><input type="color" id="in-couleur" value="#7c3aed" aria-label="Couleur au choix"><span>🌈</span></label>
+        </div>
       </div>
+      <div class="palette" id="palette"></div>
     </div>
     <button class="btn gros principal" id="btn-fini-dessin" disabled>J'ai fini ! ✅</button>
     </div>
@@ -228,6 +259,11 @@ if (/[?&](dbg|demo|test)=1/.test(location.search)) {
       <h2>Les carnets</h2>
       <ul class="liste-albums" id="liste-albums"></ul>
     </div>
+    <div class="carte chat">
+      <h2>💬 Alors, vos impressions ?</h2>
+      <ul class="chat-liste" id="chat-podium" aria-live="polite"></ul>
+      <form class="ligne chat-form" data-chat><input class="champ" maxlength="100" autocomplete="off" placeholder="C'était n'importe quoi 😂" aria-label="Message"><button class="btn petit" type="submit">Envoyer</button></form>
+    </div>
     <div class="barre-bas">
       <button class="btn gros principal" id="btn-rejouer" hidden>On remet ça ! 🔁</button>
       <p class="attente-hote" id="attente-rejouer"><span class="points"><i></i><i></i><i></i></span> L'hôte décide si on rejoue…</p>
@@ -263,6 +299,15 @@ if (/[?&](dbg|demo|test)=1/.test(location.search)) {
   </section>
 </main>
 
+<div class="annonce" id="annonce" hidden><div class="annonce-carte"><small>Défi pour ce dessin</small><span class="annonce-emoji" id="annonce-emoji">🎲</span><b id="annonce-nom">Chaos</b><p id="annonce-desc"></p></div></div>
+
+<div class="revoir" id="revoir" hidden role="dialog" aria-modal="true" aria-labelledby="revoir-titre">
+  <div class="revoir-boite">
+    <div class="revoir-tete"><span class="album-av" id="revoir-av">🐸</span><div><small id="revoir-num">Rediffusion</small><h2 id="revoir-titre">Le carnet de …</h2></div><button class="icon-btn" id="revoir-fermer" aria-label="Fermer">✖</button></div>
+    <div class="fil" id="revoir-fil"></div>
+  </div>
+</div>
+
 <div class="vol" id="vol" aria-hidden="true"></div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
@@ -272,14 +317,15 @@ if (/[?&](dbg|demo|test)=1/.test(location.search)) {
 </footer>
 
 <script src="js/peerjs.min.js"></script>
-<script src="js/contenu.js"></script>
-<script src="js/logique.js"></script>
-<script src="js/dessin.js"></script>
-<script src="js/bots.js"></script>
-<script src="js/qr.js"></script>
-<script src="js/son.js"></script>
-<script src="js/reseau.js"></script>
-<script src="js/tests.js"></script>
-<script src="js/app.js"></script>
+<script src="js/contenu.js?v=2"></script>
+<script src="js/logique.js?v=2"></script>
+<script src="js/dessin.js?v=2"></script>
+<script src="js/bots.js?v=2"></script>
+<script src="js/qr.js?v=2"></script>
+<script src="js/son.js?v=2"></script>
+<script src="js/reseau.js?v=2"></script>
+<script src="js/tests.js?v=2"></script>
+<script src="js/gif.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

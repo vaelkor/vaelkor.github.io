@@ -102,7 +102,7 @@
     essai('validation', function () {
       ok(L.cleanDraw([[0, 0, 0, 1, 2, 3, 4]]) !== null, 'Dessin valide accepté');
       ok(L.cleanDraw([[0, 0, 0, 1e9, -5]])[0][3] === L.W && L.cleanDraw([[0, 0, 0, 1e9, -5]])[0][4] === 0, 'Coordonnées hors cadre ramenées dans le cadre');
-      ok(L.cleanDraw('abc') === null && L.cleanDraw([[9, 0, 0, 1, 1]]) === null && L.cleanDraw([[0, 99, 0, 1, 1]]) === null
+      ok(L.cleanDraw('abc') === null && L.cleanDraw([[16, 0, 0, 1, 1]]) === null && L.cleanDraw([[0, 25, 0, 1, 1]]) === null
         && L.cleanDraw([[0, 0, 0, 1]]) === null && L.cleanDraw([[2, 0, 0, 1, 1, 2, 2]]) === null && L.cleanDraw([[0, 0, 0, 'x', 1]]) === null
         && L.cleanDraw([[0, 0, 0, null, 1]]) === null && L.cleanDraw([{}]) === null && L.cleanDraw([[0.5, 0, 0, 1, 1]]) === null, 'Dessins malformés refusés');
       var gros = []; for (var i = 0; i < L.MAX_STROKES + 1; i++) gros.push([0, 0, 0, 1, 1]);
@@ -116,8 +116,29 @@
       ok(L.filtre('Quel CON !') === 'Quel C** !' && L.filtre('c0nnard') === 'c******', 'Filtre : majuscules et leetspeak');
       ok(L.filtre('un contenu content de la confiture, dispute, répute') === 'un contenu content de la confiture, dispute, répute', 'Filtre : pas de faux positifs sur les mots normaux');
       ok(L.filtre('putain de merde') === 'p***** de m****', 'Filtre : plusieurs mots');
-      var st = L.cleanSettings(L.DEFAULTS, { mode: 'hack', tours: 999, tWrite: 7, max: 1000, mots: 'oui' });
-      ok(st.mode === 'classique' && st.tours === 0 && st.tWrite === 45 && st.max === 10 && st.mots === false, 'Réglages invalides ignorés');
+      var st = L.cleanSettings(L.DEFAULTS, { mode: 'hack', tours: 999, tWrite: 7, max: 1000, mots: 'oui', theme: '__proto__', auto: 3, chaos: ['x'], perso: 'nope', filtre: 1 });
+      ok(st.mode === 'classique' && st.tours === 0 && st.tWrite === 45 && st.max === 10 && st.mots === false && st.theme === 'tout' && st.auto === 0 && st.filtre === true && st.chaos.length === L.CHAOS_MODS.length && st.perso.length === 0, 'Réglages invalides ignorés');
+      var pl = []; for (var q = 0; q < 200; q++) pl.push('Phrase ' + (q % 70) + (q === 3 ? ' <b>connard</b>' : ''));
+      st = L.cleanSettings(L.DEFAULTS, { theme: 'perso', perso: pl.concat(['', 42, null]), chaos: ['trait', 'miroir', 'pirate'] });
+      ok(st.theme === 'perso' && st.perso.length === L.MAX_PERSO && st.perso[3].indexOf('<') < 0 && st.perso[3].indexOf('connard') < 0 && st.chaos.join() === 'trait,miroir', 'Phrases perso : nettoyées, filtrées, dédoublonnées, 60 max ; pool Chaos filtré');
+      ok(L.phrasesFor(st)[0] === 'Phrase 0' && L.phrasesFor({ theme: 'perso', perso: [] }).length > 100 && L.phrasesFor({ theme: 'animaux' }) === BC.THEMES.animaux.phrases, 'Thèmes : phrases perso, repli si liste vide, thème choisi');
+      var tt = true; for (var th in BC.THEMES) { if (BC.THEMES[th].phrases.length < 25 || BC.THEMES[th].mots.length < 25) tt = false; }
+      ok(tt && Object.keys(BC.THEMES).length >= 8, Object.keys(BC.THEMES).length + ' thèmes d\'au moins 25 phrases et 25 mots');
+      ok(L.cleanText('putain de merde', 140, true) === 'putain de merde', 'Filtre désactivable par l\'hôte');
+      ok(L.emojiSeul('un 🐷 dans 🚀 !') === '🐷 🚀' && L.emojiSeul('bonjour') === '' && L.emojiSeul('👨‍👩‍👧 ❤️') === '👨‍👩‍👧 ❤️' && L.emojiSeul('123') === '', 'Rébus : seuls les emojis sont gardés');
+      // nouveaux outils
+      var d2 = L.cleanDraw([[7, 3, 5, 10, 10, 20, 20], [8, 40, 0, 1, 1], [9, 0, 2, 5, 5], [10, 1, 1, 1, 2, 3, 4], [11, 2, 1, 1, 2, 3, 4], [12, 0, 3, 100, 100, 5], [13, 0, 0], [14, 4, 1, 3, 3], [0, L.COUL_LIBRE + 0xff8800, 1, 2, 2]]);
+      ok(d2 && d2.length === 9 && d2[5][5] === 5 && L.hex(d2[8][1]) === '#ff8800', 'Nouveaux outils valides : bombe, marqueur, néon, formes pleines, tampon, image, plume, couleur libre');
+      ok(L.cleanDraw([[12, 0, 0, 1, 1, 999]]) === null && L.cleanDraw([[12, 0, 0, 1, 1, 1.5]]) === null && L.cleanDraw([[0, 25, 0, 1, 1]]) === null && L.cleanDraw([[15, 0, 0, 1, 1]]) === null && L.cleanDraw([[0, 0, 6, 1, 1]]) === null && L.cleanDraw([[13, 0, 0, 1]]) === null, 'Tampon inconnu, couleur ou outil invalide refusés');
+      ok(L.codeCouleur('#ef4444') === 4 && L.codeCouleur('#123456') === L.COUL_LIBRE + 0x123456 && L.hex(L.codeCouleur('#123456')) === '#123456', 'Couleurs libres : codage aller-retour');
+      // défis
+      var trait1 = [[0, 1, 1, 1, 1, 5, 5]], trait2 = trait1.concat([[0, 1, 1, 9, 9]]);
+      ok(L.checkMod('trait', trait1) && !L.checkMod('trait', trait2) && !L.checkMod('trait', [[4, 0, 0, 1, 1, 2, 2]]) && L.checkMod('trait', [[6, 0, 0]].concat(trait1)), 'Défi « un seul trait » vérifié par l\'hôte');
+      ok(L.checkMod('formes', [[4, 0, 0, 1, 1, 2, 2], [2, 3, 0, 5, 5], [11, 1, 1, 1, 1, 9, 9]]) && !L.checkMod('formes', trait1), 'Défi « cubiste » vérifié');
+      ok(L.checkMod('palette', [[0, 4, 0, 1, 1], [1, 0, 0, 1, 1]], [4, 6, 8]) && !L.checkMod('palette', [[0, 5, 0, 1, 1]], [4, 6, 8]) && !L.checkMod('palette', [[12, 0, 0, 1, 1, 0]], [4, 6, 8]), 'Défi « palette imposée » vérifié');
+      ok(L.checkMod('gros', [[0, 0, 3, 1, 1], [2, 0, 0, 1, 1]]) && !L.checkMod('gros', [[0, 0, 1, 1, 1]]), 'Défi « gros pinceau » vérifié');
+      ok(L.checkMod('anim', [[0, 0, 0, 1, 1], [13, 0, 0], [13, 0, 0], [13, 0, 0]]) && !L.checkMod('anim', [[13, 0, 0], [13, 0, 0], [13, 0, 0], [13, 0, 0]]) && !L.checkMod(null, [[13, 0, 0]]), 'Animation : 4 images max, interdite hors mode animation');
+      ok(L.kindAt(0, 'relais', 5) === 'write' && L.kindAt(3, 'relais', 5) === 'draw' && L.kindAt(4, 'relais', 5) === 'describe' && L.kindAt(4, 'classique', 5) === 'describe', 'Relais : écrire, dessiner ×N, deviner');
       ok(BC.INSPI.length >= 100, 'Au moins 100 phrases d\'inspiration (' + BC.INSPI.length + ')');
       var dbl = {}; BC.INSPI.forEach(function (s) { dbl[s] = (dbl[s] || 0) + 1; });
       ok(Object.keys(dbl).length === BC.INSPI.length, 'Phrases d\'inspiration sans doublon');
@@ -166,6 +187,55 @@
       });
     });
 
+    essai('éditeur v2', function () {
+      var box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px;opacity:0;pointer-events:none';
+      var c = BC.D.makeCanvas(); c.style.cssText = 'width:400px;height:300px;display:block';
+      box.appendChild(c); document.body.appendChild(box);
+      function ev(type, x, y) { c.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: 'mouse', button: 0, clientX: x, clientY: y, bubbles: true, cancelable: true, isPrimary: true })); }
+      function trait(x0, y0, x1, y1) { ev('pointerdown', x0, y0); for (var i = 1; i <= 8; i++) ev('pointermove', x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8); ev('pointerup', x1, y1); }
+      var E = new BC.D.Editor(c, {});
+      E.sym = 1; trait(20, 20, 100, 60);
+      ok(E.strokes.length === 2 && E.strokes[1][3] === 800 - E.strokes[0][3], 'Symétrie miroir : le trait est doublé en reflet');
+      E.sym = 2; E.tool = 4; trait(30, 30, 60, 60);
+      ok(E.strokes.length === 6 && E.undo() && E.strokes.length === 2, 'Kaléidoscope ×4, et « annuler » retire les 4 reflets d\'un coup');
+      E.sym = 0;
+      [7, 8, 9, 14].forEach(function (t) { E.tool = t; trait(50, 150, 300, 200); });
+      E.tool = 12; E.tampon = 3; ev('pointerdown', 200, 100); ev('pointerup', 200, 100);
+      E.tool = 10; trait(300, 200, 380, 280);
+      ok(E.strokes.length === 8 && L.cleanDraw(E.data()) !== null && E.strokes[6][0] === 12 && E.strokes[6][5] === 3, 'Bombe, marqueur, néon, plume, tampon, rectangle plein : enregistrés et valides');
+      var got = null; E.onPipette = null;
+      E.destroy(); box.remove();
+      // animation
+      box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:300px;opacity:0;pointer-events:none';
+      c = BC.D.makeCanvas(); c.style.cssText = 'width:400px;height:300px;display:block'; box.appendChild(c); document.body.appendChild(box);
+      E = new BC.D.Editor(c, { mod: 'anim', onPipette: function (k) { got = k; } });
+      ok(!E.nouvelleImage(), 'Animation : pas de nouvelle image tant que la première est vide');
+      trait(20, 20, 200, 200); ok(E.nouvelleImage() && E.image() === 2, 'Animation : image 2');
+      trait(40, 20, 220, 200); E.nouvelleImage(); trait(60, 20, 240, 200); E.nouvelleImage(); trait(80, 20, 260, 200);
+      ok(E.image() === 4 && !E.nouvelleImage() && L.checkMod('anim', L.cleanDraw(E.data())), 'Animation : 4 images max, dessin accepté par l\'hôte');
+      ok(BC.D.images(E.data()).length === 4 && BC.D.images(E.data())[3].length === 1, 'Animation : découpage en images');
+      E.tool = -1; ev('pointerdown', 10, 10); ev('pointerup', 10, 10);
+      ok(got === 1, 'Pipette : récupère la couleur sous le doigt (blanc = ' + got + ')');
+      E.destroy();
+      // un seul trait
+      E = new BC.D.Editor(c, { mod: 'trait' }); var bloque = 0; E.tool = 4; trait(10, 10, 100, 100);
+      ok(E.strokes.length === 1 && E.strokes[0][0] === 0, 'Un seul trait : les formes sont remplacées par le crayon');
+      E.onChange = function () {}; trait(150, 150, 200, 200);
+      ok(E.strokes.length === 1 && E.bloque(), 'Un seul trait : impossible d\'en faire un 2e');
+      E.clear(); ok(E.strokes.length === 0 && !E.bloque(), 'Un seul trait : « tout effacer » permet de recommencer');
+      E.destroy();
+      E = new BC.D.Editor(c, { mod: 'palette', couleurs: [4, 8, 12] }); E.color = 5; trait(10, 10, 100, 100);
+      ok(E.strokes[0][1] === 4, 'Palette imposée : couleur hors palette remplacée');
+      E.destroy();
+      E = new BC.D.Editor(c, { base: [[0, 0, 3, 10, 10, 300, 300]] }); trait(10, 10, 100, 100);
+      ok(E.strokes.length === 1 && E.base.length === 1 && E.truth.getImageData(250, 250, 1, 1).data[0] < 50, 'Relais : le dessin précédent sert de fond, sans être renvoyé');
+      E.destroy(); box.remove();
+      var bd = BC.Bots.dessinPour(mulberry(3), { mod: 'anim' });
+      var big = BC.D.albumCanvas({ nom: 'Anim', av: 0, mode: 'anim', pages: [{ k: 'draw', nom: 'B', av: 2, draw: bd, by: 'y', mod: 'anim' }] });
+      ok(big.height > 600, 'Export PNG d\'une animation (planche d\'images)');
+    });
+
     /* ---------- parties complètes ---------- */
     function verifier(W, nom, opt) {
       opt = opt || {};
@@ -173,8 +243,9 @@
       ok(H.phase === 'fin', nom + ' : partie terminée jusqu\'au palmarès');
       ok(H.errors === 0, nom + ' : aucune exception côté hôte' + (H.lastError ? ' (' + H.lastError.message + ')' : ''));
       ok(H.books.length === n && H.books.every(function (b) { return b.pages.length === S; }), nom + ' : ' + n + ' carnets de ' + S + ' pages');
-      bon = H.books.every(function (b, bi) { return b.pages.every(function (p, i) { return p.k === (i % 2 ? 'draw' : 'text'); }); });
-      ok(bon, nom + ' : alternance texte / dessin');
+      bon = H.books.every(function (b, bi) { return b.pages.every(function (p, i) { return p.k === (L.kindAt(i, H.settings.mode, S) === 'draw' ? 'draw' : 'text'); }); });
+      ok(bon, nom + ' : enchaînement texte / dessin respecté (' + H.settings.mode + ')');
+      ok(!H.lastBad || ['dessin-defi', 'dessin', 'dessin-relais'].indexOf(H.lastBad) < 0 || opt.badOk, nom + ' : tous les dessins des bots sont acceptés (' + (H.lastBad || 'ok') + ')');
       bon = H.books.every(function (b, bi) {
         var v = {};
         return b.owner === H.order[bi] && b.pages.every(function (p, i) { if (v[p.by]) return false; v[p.by] = 1; return p.by === H.order[(bi + i) % n]; });
@@ -231,7 +302,7 @@
       // (les rv envoyés pendant la toute 1re seconde de révélation sont normaux ; on a compté avant)
       if (evts && evts.reveal) evts.reveal(W);
       var garde = 0;
-      while (W.host.phase === 'reveal' && garde++ < 600) { W.cmd({ t: 'next' }); W.clock.wait(120); if (evts && evts.pendantReveal) evts.pendantReveal(W, garde); }
+      while (W.host.phase === 'reveal' && garde++ < 600) { if (!(evts && evts.sansNext)) W.cmd({ t: 'next' }); W.clock.wait(evts && evts.sansNext ? 1000 : 120); if (evts && evts.pendantReveal) evts.pendantReveal(W, garde); }
       W.clock.wait(500);
       W.host.stop();
       return W;
@@ -323,8 +394,8 @@
             ok(kicked.kicked, '12 joueurs : le joueur exclu est prévenu');
             W.reconnect(kicked); W.clock.wait(400);
             ok(kicked.errs.indexOf('banni') >= 0, '12 joueurs : l\'exclu ne peut pas revenir avec son jeton');
-            intrus = W.add(13, { nom: 'Intrus' }); W.clock.wait(200);
-            ok(intrus.errs.indexOf('encours') >= 0, '12 joueurs : impossible de rejoindre une partie en cours');
+            intrus = W.add(13, { nom: 'Intrus' }); W.clock.wait(400);
+            ok(intrus.id && H.players[intrus.id].spec && H.order.indexOf(intrus.id) < 0 && !intrus.tasks.length, '12 joueurs : arriver en cours de partie = spectateur, sans consigne');
           }
           if (s === 2) {
             badAvant = H.bad;
@@ -359,7 +430,8 @@
           if (s === 5) W.disconnect(W.bots[9]);
         }
       });
-      verifier(W, '12 joueurs', { sauf: [W.bots[4], W.bots[9]], n: 12 });
+      verifier(W, '12 joueurs', { sauf: [W.bots[4], W.bots[9]], n: 12, badOk: true });
+      ok(intrus.rv.length > 0 && intrus.fin, '12 joueurs : le spectateur voit la révélation et le palmarès');
       var H = W.host, kid = kicked.id, bon = true;
       H.books.forEach(function (b) { b.pages.forEach(function (p, i) { if (p.by === kid && i >= 2 && !p.missing) bon = false; }); });
       ok(bon, '12 joueurs : les pages de l\'exclu sont sautées, la partie continue');
@@ -378,6 +450,82 @@
       });
       verifier(W, '12 joueurs (5 étapes, sans chrono)', { n: 12 });
       ok(W.host.steps === 5, '12 joueurs : réglage des étapes respecté');
+    });
+
+    // chaque mode, joué en entier par des bots
+    ['histoire', 'relais', 'emoji', 'aveugle', 'trait', 'palette', 'miroir', 'formes', 'anim', 'chaos'].forEach(function (mode, mi) {
+      essai('mode ' + mode, function () {
+        var n = mode === 'relais' ? 5 : 4;
+        var W = partie(n, { mode: mode, tDraw: 60, tWrite: 30 }, 100 + mi);
+        var nom = L.MODES[mode].emoji + ' ' + L.MODES[mode].nom;
+        verifier(W, nom, { n: n });
+        var H = W.host, manq = 0;
+        H.books.forEach(function (b) { b.pages.forEach(function (p) { if (p.missing) manq++; }); });
+        ok(manq === 0, nom + ' : aucune page perdue (' + manq + ')');
+        var bon = true;
+        if (mode === 'relais') {
+          H.books.forEach(function (b) { var prev = 0; b.pages.forEach(function (p, i) { if (p.k !== 'draw') return; if ((p.bs || 0) !== prev) bon = false; prev = p.draw.length; }); });
+          ok(bon, nom + ' : chaque dessin reprend exactement le précédent (dessin cumulé)');
+          ok(W.bots.every(function (b) { return b.tasks.every(function (t) { return t.kind !== 'draw' || t.step === 1 || (t.prompt && t.prompt.relais && t.prompt.base.length > 0); }); }), nom + ' : les dessinateurs reçoivent la phrase + le dessin en cours');
+        }
+        if (mode === 'emoji') {
+          H.books.forEach(function (b) { b.pages.forEach(function (p, i) { if (i > 0 && p.k === 'text' && L.emojiSeul(p.text) !== p.text) bon = false; }); });
+          ok(bon, nom + ' : les descriptions ne contiennent que des emojis');
+        }
+        if (L.MODES[mode].mod || mode === 'chaos') {
+          H.books.forEach(function (b) { b.pages.forEach(function (p) { if (p.k === 'draw' && !p.mod) bon = false; if (p.k === 'draw' && !L.checkMod(p.mod, p.draw, null) && p.mod !== 'palette') bon = false; }); });
+          ok(bon, nom + ' : chaque dessin porte son défi et le respecte');
+        }
+        if (mode === 'chaos') {
+          var vus = {}; H.mods.forEach(function (m) { if (m) vus[m] = 1; });
+          ok(Object.keys(vus).length >= 1 && W.bots[0].tasks.some(function (t) { return t.mod; }), nom + ' : défis tirés au sort (' + Object.keys(vus).join(', ') + ')');
+        }
+        if (mode === 'palette') {
+          ok(W.bots.every(function (b) { return b.tasks.every(function (t) { return t.kind !== 'draw' || (t.couleurs && t.couleurs.length === 3); }); }), nom + ' : 3 couleurs envoyées à chaque dessinateur');
+        }
+        if (mode === 'anim') ok(H.books.some(function (b) { return b.pages.some(function (p) { return p.k === 'draw' && L.nbImages(p.draw) > 1; }); }), nom + ' : les animations ont plusieurs images');
+      });
+    });
+
+    essai('options', function () {
+      var W = partie(4, { theme: 'perso', perso: ['Mon chat en kimono', 'Un tracteur amoureux', 'La Lune en vacances', 'Un pigeon DJ'], depart: true, auto: 5, mots: true }, 77, { sansNext: true });
+      verifier(W, 'Phrases perso tirées + révélation auto', { n: 4 });
+      var H = W.host;
+      ok(H.books.every(function (b) { return b.pages[0].auto && b.pages[0].tire && H.settings.perso.indexOf(b.pages[0].text) >= 0; }), 'Départ tiré au sort dans la liste perso de l\'hôte');
+      var txts = H.books.map(function (b) { return b.pages[0].text; });
+      ok(txts.filter(function (t, i) { return txts.indexOf(t) === i; }).length === 4, 'Départ tiré au sort : pas deux fois la même phrase');
+      ok(W.bots.every(function (b) { return b.tasks[0].step === 1 && b.tasks[0].kind === 'draw'; }), 'Départ tiré au sort : on commence directement par dessiner');
+      ok(H.phase === 'fin', 'Révélation automatique : arrivée au palmarès sans que l\'hôte touche à rien');
+      ok(H.awards.prix.length >= 4, H.awards.prix.length + ' prix décernés (' + H.awards.prix.map(function (p) { return p.emoji; }).join('') + ')');
+
+      W = World(88);
+      for (var i = 0; i < 5; i++) W.add(i);
+      W.clock.wait(300);
+      var sp = W.bots[4];
+      W.raw(sp, JSON.stringify({ t: 'profil', spec: true })); W.clock.wait(100);
+      W.raw(W.bots[1], JSON.stringify({ t: 'chat', txt: 'Salut espèce de connard <3' })); W.clock.wait(100);
+      ok(W.bots[2].etat && W.host.chat.length === 1 && W.host.chat[0].txt === 'Salut espèce de c****** ‹3', 'Discussion : message diffusé et filtré (' + (W.host.chat[0] && W.host.chat[0].txt) + ')');
+      for (i = 0; i < 10; i++) W.raw(W.bots[1], JSON.stringify({ t: 'chat', txt: 'spam ' + i }));
+      W.clock.wait(100);
+      ok(W.host.chat.length === 1 && W.host.lastBad === 'chat-flood', 'Discussion : anti-spam');
+      var tard = W.add(6, { nom: 'Tardif' }); W.clock.wait(200);
+      ok(tard.chathist && tard.chathist.length === 1, 'Discussion : un nouveau venu reçoit l\'historique');
+      W.disconnect(tard); W.clock.wait(100);
+      W.cmd({ t: 'start' });
+      W.until(function () { return W.host.phase === 'play'; }, 5000);
+      ok(W.host.order.length === 4 && W.host.order.indexOf(sp.id) < 0, 'Spectateur volontaire : pas dans la partie');
+      W.until(function () { return W.host.phase === 'reveal'; }, 2000000);
+      var garde = 0; while (W.host.phase === 'reveal' && garde++ < 300) { W.cmd({ t: 'next' }); W.clock.wait(150); }
+      ok(sp.rv.length === 16 && sp.fin, 'Spectateur volontaire : voit toute la révélation');
+      // likes sur une phrase
+      var H2 = W.host, a0 = H2.books[0], qT = -1;
+      a0.pages.forEach(function (p, q) { if (p.k === 'text' && !p.auto && qT < 0 && q > 0) qT = q; });
+      var autre = W.bots.filter(function (b) { return b.id !== a0.pages[qT].by && b !== sp; })[0];
+      W.raw(autre, JSON.stringify({ t: 'like', a: 0, p: qT })); W.clock.wait(100);
+      ok((H2.likes['0.' + qT] || []).length === 1, 'On peut liker une phrase');
+      W.cmd({ t: 'relobby' }); W.clock.wait(100);
+      ok(W.host.players[sp.id] && W.host.players[sp.id].spec, 'Spectateur volontaire : le reste à la manche suivante');
+      W.host.stop();
     });
 
     essai('salon', function () {
@@ -399,8 +547,22 @@
       W.host.stop();
     });
 
+    var gifOk = false;
+    essai('gif', function () {
+      var pages = [{ k: 'text', nom: 'A', av: 1, text: 'Un pingouin en vacances', by: 'x' }, { k: 'draw', nom: 'B', av: 2, draw: BC.Bots.dessin(mulberry(5), 1), by: 'y' },
+        { k: 'draw', nom: 'C', av: 3, draw: BC.Bots.dessinPour(mulberry(6), { mod: 'anim' }), by: 'z', mod: 'anim' }];
+      BC.GIF.carnet({ nom: 'Test', av: 0, mode: 'classique', pages: pages }, function (blob) { gifOk = blob; });
+    });
     ok(!(root.__erreurs && root.__erreurs.length), 'Aucune erreur JavaScript sur la page');
-    res.lignes.push({ ok: true, nom: '(durée : ' + (Date.now() - t0) + ' ms)' });
-    done(res);
+    function fini() { res.lignes.push({ ok: true, nom: '(durée : ' + (Date.now() - t0) + ' ms)' }); done(res); }
+    var essais = 0;
+    (function attendGif() {
+      if (gifOk === false && essais++ < 100) return setTimeout(attendGif, 100);
+      if (!gifOk) { ok(false, 'GIF animé : pas généré'); return fini(); }
+      var img = new Image(), u = URL.createObjectURL(gifOk);
+      img.onload = function () { ok(img.width === 480 && img.height === 420 && gifOk.size > 5000, 'GIF animé d\'un carnet : fichier valide (' + Math.round(gifOk.size / 1024) + ' Ko)'); URL.revokeObjectURL(u); fini(); };
+      img.onerror = function () { ok(false, 'GIF animé : fichier illisible'); fini(); };
+      img.src = u;
+    })();
   };
 })(typeof window !== 'undefined' ? window : this);
