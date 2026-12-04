@@ -82,6 +82,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Sillon",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Un vrai studio de remix dans le navigateur : multipiste, effets, Nightcore/Slowed, mashups, platines DJ et pads.",
+    description: "Sillon permet de remixer ses propres morceaux directement dans le navigateur : timeline multipiste avec clips, automation et 14 effets, vitesse et tonalité indépendantes (Nightcore, Slowed + Reverb…), détection du BPM et de la tonalité, mashups automatiques et karaoké. Il y a aussi deux platines DJ avec scratch et sync, une découpe en 16 pads avec séquenceur, des effets glitch et un bouton « Remix surprise ». Tout s'exporte en WAV ou en pistes séparées, et les démos sont entièrement synthétisées.",
+    images: ["images/sillon.jpg"],
+    emoji: "💿",
+    outils: ["HTML / CSS / JS", "Web Audio", "AudioWorklet", "PWA"],
+    liens: [
+      { texte: "Ouvrir Sillon", url: "projets/sillon/" },
+    ],
+  },
+
+  {
     titre: "Gravité",
     type: "Jeu",
     statut: "Terminé",
