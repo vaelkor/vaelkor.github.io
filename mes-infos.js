@@ -256,6 +256,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Atelier Théâtre",
+    type: "Site",
+    statut: "En ligne",
+    date: "2026",
+    resume: "Le site d'un atelier théâtre de collège, que la prof modifie elle-même sans toucher au code.",
+    description: "Un site fait pour une prof de théâtre : spectacles avec dates, compte à rebours et ajout à l'agenda, vidéos, documents, actus et galerie photo. À l'entrée, un code ouvre l'espace élèves (planning des répétitions, scènes à apprendre) ou l'espace prof, qui permet de tout modifier depuis n'importe quel ordi : textes, dates, PDF, photos, vidéos, ordre des rubriques, thème, codes d'accès, avec corbeille et sauvegarde. Les codes sont vérifiés côté serveur et les documents élèves restent privés. (Le contenu affiché est un exemple.)",
+    images: ["images/atelier-theatre.jpg"],
+    emoji: "🎭",
+    outils: ["HTML / CSS / JS", "Supabase", "Edge Functions"],
+    liens: [
+      { texte: "Ouvrir le site", url: "https://vaelkor.github.io/atelier-theatre/" },
+    ],
+  },
+
+  {
     titre: "L'Atelier 3D",
     type: "Site",
     statut: "En ligne",
