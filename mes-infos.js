@@ -97,6 +97,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Bobine",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Un vrai logiciel de montage vidéo dans le navigateur : timeline, titres animés, transitions, effets et export MP4.",
+    description: "Bobine est un studio de montage complet qui tourne entièrement dans le navigateur : timeline multipiste, 16 titres animés, sous-titres, 20 transitions et 15 looks calculés par la carte graphique, fond vert, images clés et musique calée sur le rythme. Un montage auto, des modèles TikTok/YouTube et des tutos interactifs aident à démarrer, puis l'export se fait en vrai MP4 grâce à un multiplexeur écrit à la main. C'est le grand frère de Sillon : tes remix peuvent servir de bande-son.",
+    images: ["images/bobine.jpg"],
+    emoji: "🎬",
+    outils: ["HTML / CSS / JS", "WebGL", "WebCodecs", "PWA"],
+    liens: [
+      { texte: "Ouvrir Bobine", url: "projets/bobine/" },
+    ],
+  },
+
+  {
     titre: "Gravité",
     type: "Jeu",
     statut: "Terminé",

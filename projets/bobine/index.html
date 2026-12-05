@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07050c">
+<title>Bobine · studio de montage vidéo</title>
+<meta name="description" content="Bobine : un studio de montage vidéo dans le navigateur. Timeline multipiste, titres animés, sous-titres, transitions GPU, looks et effets, fond vert, images clés, musique sur le rythme, montage auto et export MP4. Par vaelkor.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg?v=1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+
+<div id="accueil" class="accueil">
+  <canvas id="accCanvas" aria-hidden="true"></canvas>
+  <div class="acc-box">
+    <div class="acc-bobine" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b></div>
+    <h1 class="acc-logo">Bobine</h1>
+    <p class="acc-sous">Le studio de montage vidéo dans ton navigateur.<br>Coupe, ajoute des titres, de la musique, des transitions, des effets… puis exporte en MP4.</p>
+    <div class="acc-btns">
+      <button id="entrer" class="btn-go">Entrer dans le studio</button>
+    </div>
+    <p id="accReprise" class="acc-reprise" hidden></p>
+    <ul class="acc-modes">
+      <li>Timeline multipiste</li><li>Titres animés</li><li>Sous-titres</li><li>20 transitions</li><li>Looks &amp; effets</li><li>Fond vert</li><li>Images clés</li><li>Montage sur le rythme</li><li>Montage auto</li><li>Export MP4</li>
+    </ul>
+    <p class="acc-astuce">Aucune vidéo ni musique protégée : les démos sont générées par le code. Tes fichiers restent sur ton appareil.</p>
+  </div>
+</div>
+
+<div id="app">
+  <header class="top">
+    <div class="brand">
+      <span class="marque" aria-hidden="true"><i></i></span>
+      <b class="logo">Bobine</b>
+      <input id="projNom" class="proj-nom" type="text" maxlength="40" aria-label="Nom du projet" spellcheck="false">
+      <span id="etatSauve" class="etat-sauve" title="Sauvegarde automatique dans ce navigateur"></span>
+    </div>
+    <div class="top-c">
+      <button id="undo" class="tb" title="Annuler (Ctrl+Z)" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button id="redo" class="tb" title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+      <button id="btnFormat" class="btn format-b" title="Format du projet"><span id="fmtIco" class="fmt-ico"></span><span id="fmtTxt">16:9</span></button>
+    </div>
+    <div class="top-r">
+      <button id="btnAuto" class="btn surprise" title="Montage automatique sur le rythme">✨ <span>Montage auto</span></button>
+      <button id="btnProjets" class="btn" title="Mes projets"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projets</span></button>
+      <button id="btnTutos" class="btn" title="Tutos, recettes et glossaire">🎓 <span>Tutos</span></button>
+      <button id="btnExport" class="btn plein" title="Exporter (Ctrl+E)"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Exporter</span></button>
+    </div>
+  </header>
+
+  <aside id="gauche" class="panneau gauche" aria-label="Bibliothèque">
+    <nav id="pnTabs" class="pn-tabs" role="tablist" aria-label="Panneaux"></nav>
+    <div id="pnCorps" class="pn-corps"></div>
+    <button class="sheet-x" aria-label="Fermer le panneau" onclick="document.body.classList.remove('pn-ouvert')">✕</button>
+  </aside>
+
+  <section id="centre" class="centre" aria-label="Aperçu">
+    <div class="ecran-zone">
+      <div id="ecran" class="ecran">
+        <canvas id="vue"></canvas>
+        <canvas id="vueOv" class="vue-ov" aria-label="Aperçu du montage : clique un élément pour le sélectionner"></canvas>
+      </div>
+    </div>
+    <div id="transport" class="transport">
+      <div class="tc"><b id="tcCur">00:00:00</b><span>/</span><small id="tcDur">00:00:00</small></div>
+      <div class="tr-c">
+        <button class="tb" id="tDebut" title="Début (Origine)" aria-label="Aller au début"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></button>
+        <button class="tb" id="tPrec" title="Image précédente (←)" aria-label="Image précédente"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="tplay" id="tPlay" title="Lecture / pause (Espace)" aria-label="Lecture"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5v15l13-7.5z"/><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+        <button class="tb" id="tSuiv" title="Image suivante (→)" aria-label="Image suivante"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button class="tb" id="tFin" title="Fin (Fin)" aria-label="Aller à la fin"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button>
+        <button class="tb" id="tBoucle" title="Lecture en boucle" aria-label="Boucle"><svg viewBox="0 0 24 24"><path d="M4 12a6 6 0 0 1 6-6h8l-3-3M20 12a6 6 0 0 1-6 6H6l3 3"/></svg></button>
+      </div>
+      <div class="tr-r">
+        <div class="vu" id="vu" aria-hidden="true"><i></i></div>
+        <button class="tb" id="tZones" title="Zones de sécurité" aria-label="Zones de sécurité"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7h16M4 17h16" stroke-dasharray="2 2"/></svg></button>
+        <button class="tb" id="tPng" title="Capturer l’image (PNG)" aria-label="Capturer l’image"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+        <button class="tb" id="tPlein" title="Plein écran (F)" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="droite" class="panneau droite" aria-label="Inspecteur">
+    <div class="ins-h"><h3 id="insTitre">Propriétés</h3></div>
+    <nav id="insTabs" class="ins-tabs"></nav>
+    <div id="insCorps" class="ins-corps"></div>
+    <button class="sheet-x" aria-label="Fermer l’inspecteur" onclick="document.body.classList.remove('ins-ouvert')">✕</button>
+  </aside>
+
+  <section id="bas" class="bas" aria-label="Timeline">
+    <div id="tlPoignee" class="tl-poignee" title="Glisser pour redimensionner" aria-hidden="true"></div>
+    <div id="tlBar" class="tl-bar"></div>
+    <div id="tl" class="tl">
+      <div id="tlHeads" class="tl-heads"><div class="tl-corner"><span>Pistes</span><button id="tlAddPiste" class="mini" title="Ajouter une piste">+ Piste</button></div><div id="tlHList" class="tl-hlist"></div></div>
+      <div id="tlZone" class="tl-zone"><canvas id="tlCanvas" aria-label="Timeline du montage"></canvas></div>
+    </div>
+  </section>
+
+  <nav id="mobNav" class="mob-nav" aria-label="Navigation mobile">
+    <button data-m="medias">🎞️<span>Médias</span></button>
+    <button data-m="texte">T<span>Texte</span></button>
+    <button data-m="effets">✦<span>Effets</span></button>
+    <button data-m="ins">⚙️<span>Réglages</span></button>
+    <button data-m="outils">✨<span>Outils</span></button>
+  </nav>
+</div>
+
+<input id="fichier" type="file" accept="video/*,image/*,audio/*,.srt,.vtt,.bobine,.mp4,.webm,.mov,.mkv,.gif,.wav,.mp3,.ogg,.m4a,.flac" multiple hidden>
+<div id="dropZone" class="drop-zone" hidden><div><b>Dépose tes fichiers</b><span>vidéos, images, GIF, sons, sous-titres .srt, projets .bobine</span></div></div>
+
+<script src="js/util.js?v=1"></script>
+<script src="js/state.js?v=1"></script>
+<script src="js/demo.js?v=1"></script>
+<script src="js/media.js?v=1"></script>
+<script src="js/gl.js?v=1"></script>
+<script src="js/texte.js?v=1"></script>
+<script src="js/render.js?v=1"></script>
+<script src="js/audio.js?v=1"></script>
+<script src="js/player.js?v=1"></script>
+<script src="js/cmd.js?v=1"></script>
+<script src="js/timeline.js?v=1"></script>
+<script src="js/panneaux.js?v=1"></script>
+<script src="js/inspecteur.js?v=1"></script>
+<script src="js/mp4.js?v=1"></script>
+<script src="js/gif.js?v=1"></script>
+<script src="js/export.js?v=1"></script>
+<script src="js/projet.js?v=1"></script>
+<script src="js/smart.js?v=1"></script>
+<script src="js/tuto.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
