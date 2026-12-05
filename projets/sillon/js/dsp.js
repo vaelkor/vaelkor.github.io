@@ -528,6 +528,134 @@
     return [L, R];
   };
 
+  /* ---------- analyse pour les transitions DJ : énergie, silences (breaks), hits, premier temps ---------- */
+  const SL_clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+  D.transitionAna = function (m, sr, bpm, offset) {
+    const fps = 100, hop = Math.max(1, Math.round(sr / fps)), win = hop * 2, dur = m.length / sr;
+    const n = Math.max(1, Math.floor((m.length - win) / hop) + 1);
+    const raw = new Float32Array(n);
+    for (let f = 0; f < n; f++) { const o = f * hop, e = Math.min(m.length, o + win); let s = 0; for (let i = o; i < e; i++) s += m[i] * m[i]; raw[f] = Math.sqrt(s / win); }
+    // énergie lissée sur 50 ms (fenêtre centrée)
+    const pre = new Float64Array(n + 1); for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + raw[i];
+    const rms = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const a = Math.max(0, i - 2), b = Math.min(n, i + 3); rms[i] = (pre[b] - pre[a]) / (b - a); }
+    const pr = new Float64Array(n + 1); for (let i = 0; i < n; i++) pr[i + 1] = pr[i] + rms[i];
+    const tOf = f => (f * hop + win / 2) / sr;
+    const fOf = t => Math.max(0, Math.min(n, Math.round((t * sr - win / 2) / hop)));
+    const mean = (t0, t1) => { const a = Math.min(n - 1, fOf(t0)), b = Math.max(a + 1, Math.min(n, fOf(t1))); return (pr[b] - pr[a]) / (b - a); };
+    const sorted = Float32Array.from(rms).sort();
+    const pct = p => sorted[Math.min(n - 1, Math.floor(p * n))];
+    const q80 = pct(0.8), q70 = pct(0.7);
+    let ls = 0, lc = 0; for (let i = 0; i < n; i++) if (rms[i] >= q70) { ls += rms[i]; lc++; }
+    const loud = Math.max(1e-5, lc ? ls / lc : q80);
+    const thr = Math.max(1e-4, q80 * 0.16); // ≈ −16 dB sous les passages forts
+    let first = 0, last = n - 1;
+    while (first < n && rms[first] < thr) first++;
+    while (last > 0 && rms[last] < thr) last--;
+    // breaks : courts trous calmes au milieu du morceau
+    const breaks = [];
+    for (let i = first; i <= last;) {
+      if (rms[i] < thr) { let j = i; while (j <= last && rms[j] < thr) j++; const a = tOf(i), b = tOf(j); if (b - a >= 0.06 && b - a <= 3) breaks.push({ a, b }); i = j; }
+      else i++;
+    }
+    // enveloppe d'attaques pour la force des coups
+    const oe = D.onsetEnv(m, sr, 1e9), e = oe.env.length ? prepEnv(oe.env, oe.fps) : new Float32Array(1), ne = e.length;
+    const es = Float32Array.from(e).sort(), eMax = es[Math.floor(0.995 * (ne - 1))] || 1e-9;
+    const eAt = (t, r) => { const k = Math.round((t - oe.t0) * oe.fps), R = r || 3; let v = 0; for (let d = -R; d <= R; d++) { const j = k + d; if (j >= 0 && j < ne && e[j] > v) v = e[j]; } return v; };
+    // début précis d'une attaque : la moyenne sur 1 ms dépasse 25 % du pic local
+    const attack = (t, pre, post) => {
+      const a = Math.max(0, Math.round((t - (pre || 0.06)) * sr)), b = Math.min(m.length, Math.round((t + (post || 0.1)) * sr)), w = Math.max(1, Math.round(sr * 0.001));
+      let mx = 0; for (let i = a; i < b; i++) { const v = Math.abs(m[i]); if (v > mx) mx = v; }
+      if (mx < 1e-4) return t;
+      let acc = 0;
+      for (let i = a; i < b; i++) { acc += Math.abs(m[i]); if (i - a >= w) acc -= Math.abs(m[i - w]); if (i - a >= w - 1 && acc / w > 0.25 * mx) return Math.max(0, (i - w + 1) / sr); }
+      return t;
+    };
+    const beat = bpm > 0 ? 60 / bpm : 0.5;
+    // recale la phase de la grille sur les vraies attaques (médiane des écarts sur les temps bien nets)
+    let shift = 0;
+    if (bpm > 0) {
+      // pour chaque temps net : instant où l'énergie (fenêtre 4 ms) monte le plus vite, à ±50 ms
+      const ds = [], st = Math.max(1, Math.round(sr * 0.0005)), wl = Math.round(sr * 0.004), nS = Math.round(0.1 * sr / st);
+      const env = new Float32Array(nS + 1);
+      for (let t = offset, k = 0; t < dur - 0.1 && k < 600; t += beat, k++) {
+        if (t < 0.06 || eAt(t, Math.ceil(0.05 * oe.fps)) < 0.3 * eMax) continue;
+        const a = Math.round((t - 0.05) * sr);
+        let mx = 0;
+        for (let j = 0; j <= nS; j++) { const o = a + j * st; let s = 0; for (let i = o; i < o + wl; i++) s += m[i] * m[i]; env[j] = Math.sqrt(s / wl); if (env[j] > mx) mx = env[j]; }
+        const lag = Math.round(0.003 * sr / st);
+        let best = 0, bj = -1;
+        for (let j = 0; j + lag <= nS; j++) { const d = env[j + lag] - env[j]; if (d > best) { best = d; bj = j; } }
+        if (bj < 0 || best < 0.25 * mx) continue;
+        ds.push((a + bj * st + wl) / sr - t);
+      }
+      // on ne recale que si la plupart des temps sont d'accord (à ±3 ms près) : sinon (swing, batterie jouée…) on garde la grille
+      if (ds.length >= 8) {
+        ds.sort((x, y) => x - y);
+        let bc = 0, bv = 0;
+        for (let i = 0, j = 0; i < ds.length; i++) { while (ds[i] - ds[j] > 0.006) j++; if (i - j + 1 > bc) { bc = i - j + 1; bv = ds[(i + j) >> 1]; } }
+        if (bc >= 0.4 * ds.length) shift = SL_clamp(bv, -0.06, 0.06);
+      }
+    }
+    offset = ((offset + shift) % beat + beat) % beat;
+    let hits = [];
+    for (const br of breaks) {
+      const t = attack(br.b), apres = mean(t, t + 8 * beat) / loud, force = Math.min(1, eAt(t) / eMax);
+      if (apres < 0.25) continue;
+      hits.push({ t, apres, force, brk: true, sc: apres * (0.5 + force) * 1.5 });
+    }
+    // drops sans silence : l'énergie double d'un coup sur un temps
+    if (bpm > 0) for (let t = offset + 8 * beat; t < dur - 4 * beat; t += beat) {
+      const av = mean(t - 8 * beat, t), ap = mean(t, t + 8 * beat);
+      if (ap / loud > 0.6 && ap > av * 2) { const ta = attack(t), force = Math.min(1, eAt(ta) / eMax); hits.push({ t: ta, apres: ap / loud, force, brk: false, sc: ap / loud * (0.5 + force) * Math.min(1, ap / av / 3) }); }
+    }
+    hits.sort((a, b) => a.t - b.t);
+    const merged = [];
+    for (const x of hits) { const p = merged[merged.length - 1]; if (p && x.t - p.t < 2 * beat) { if (x.sc > p.sc) merged[merged.length - 1] = x; } else merged.push(x); }
+    hits = merged;
+    // premier temps de la mesure : là où tapent les attaques, et là où tombent les hits
+    let bar0 = offset;
+    if (bpm > 0) {
+      // 1) changements d'accord / de note de basse : le spectre (30–1000 Hz) du temps qui suit diffère de celui d'avant
+      const dec = Math.max(1, Math.floor(sr / 2700)), fs = sr / dec;
+      const lo = D.biquad(m, 'lp', Math.min(1100, fs * 0.4), 0.7, sr); D.biquad(lo, 'lp', Math.min(1100, fs * 0.4), 0.7, sr, 0, true);
+      const x = decimate(lo, dec), N = 512, H = Math.max(1, Math.round(fs / 50)), nF = Math.max(0, Math.floor((x.length - N) / H) + 1);
+      const k0 = Math.max(1, Math.round(30 * N / fs)), k1 = Math.min(N / 2 - 1, Math.round(1000 * N / fs)), nb = k1 - k0 + 1;
+      const cum = new Float32Array((nF + 1) * nb), hw = D.hann(N), re = new Float64Array(N), im = new Float64Array(N);
+      for (let f = 0; f < nF; f++) {
+        for (let i = 0; i < N; i++) { re[i] = x[f * H + i] * hw[i]; im[i] = 0; }
+        D.fft(re, im);
+        const o1 = f * nb, o2 = (f + 1) * nb;
+        for (let b = 0; b < nb; b++) { const k = k0 + b; cum[o2 + b] = cum[o1 + b] + Math.log(1 + 50 * Math.sqrt(re[k] * re[k] + im[k] * im[k])); }
+      }
+      const fAt = t => SL_clamp(Math.round((t * fs - N / 2) / H), 0, nF);
+      const nov = t => {
+        const a = fAt(t - beat), c = fAt(t), b = fAt(t + beat); if (c - a < 1 || b - c < 1) return 0;
+        let s = 0; for (let q = 0; q < nb; q++) { const u = (cum[c * nb + q] - cum[a * nb + q]) / (c - a), v = (cum[b * nb + q] - cum[c * nb + q]) / (b - c); s += Math.abs(v - u); }
+        return s / nb;
+      };
+      const sc = [0, 0, 0, 0], so = [0, 0, 0, 0], cnt = [0, 0, 0, 0], cn = [0, 0, 0, 0];
+      let k = 0;
+      for (let t = offset; t < dur; t += beat, k++) {
+        if (nF && t >= beat && t <= dur - beat) { sc[k % 4] += nov(t); cn[k % 4]++; }
+        so[k % 4] += Math.min(1.5, eAt(t) / eMax); cnt[k % 4]++;
+      }
+      for (let p = 0; p < 4; p++) { sc[p] /= Math.max(1, cn[p]); so[p] /= Math.max(1, cnt[p]); }
+      const mxN = Math.max(...sc) || 1, mxO = Math.max(...so) || 1;
+      for (let p = 0; p < 4; p++) sc[p] = sc[p] / mxN + 0.35 * so[p] / mxO;
+      const hb = hits.filter(x => x.brk), hd = hits.filter(x => !x.brk);
+      for (const [list, wt] of [[hb, 1], [hd, 0.4]]) for (const x of list) {
+        const kk = Math.round((x.t - offset) / beat);
+        if (Math.abs(offset + kk * beat - x.t) < 0.07) sc[((kk % 4) + 4) % 4] += wt / list.length;
+      }
+      sc[0] *= 1.02;
+      let p = 0; for (let i = 1; i < 4; i++) if (sc[i] > sc[p]) p = i;
+      bar0 = (offset + p * beat) % (4 * beat);
+      if (bar0 > 4 * beat - 0.08) bar0 -= 4 * beat; // premier temps juste avant 0 : mesure 1 = le début
+    }
+    return { fps: sr / hop, t0: win / 2 / sr, rms, loud, thr, breaks, hits, bar0, beat, bar: 4 * beat, bpm, dur, shift };
+  };
+
   /* ---------- statistiques (tests) ---------- */
   D.peak = chs => { let p = 0; for (const c of chs) for (let i = 0; i < c.length; i++) { const a = Math.abs(c[i]); if (a > p) p = a; } return p; };
   D.rms = x => { let s = 0; for (let i = 0; i < x.length; i++) s += x[i] * x[i]; return Math.sqrt(s / Math.max(1, x.length)); };

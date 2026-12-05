@@ -9,7 +9,7 @@
     studio: () => { SL.Studio.redraw(); },
     effets: () => SL.Effets.show(),
     vitesse: c => SL.Outils.show('vitesse', c), analyse: c => SL.Outils.show('analyse', c), karaoke: c => SL.Outils.show('karaoke', c), glitch: c => SL.Outils.show('glitch', c),
-    mashup: () => SL.Mashup.show(), dj: c => SL.DJ.show(c), decoupe: c => SL.Sampler.show(c), visuel: () => { }, projet: () => SL.Projet.show(), tutos: () => SL.Tutos.renderHub()
+    mashup: () => SL.Mashup.show(), dj: c => SL.DJ.show(c), transition: () => SL.Transition.show(), decoupe: c => SL.Sampler.show(c), visuel: () => { }, projet: () => SL.Projet.show(), tutos: () => SL.Tutos.renderHub()
   };
   SL.go = function (v, ctx) {
     if (!SHOW[v]) v = 'studio';
@@ -254,7 +254,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     SL.Studio.init(); SL.Effets.init(); SL.Outils.initVitesse(); SL.Outils.initAnalyse(); SL.Outils.initKaraoke(); SL.Outils.initGlitch();
-    SL.Mashup.init(); SL.DJ.init(); SL.Sampler.init(); SL.Visu.init(); SL.Projet.init(); SL.Tutos.init();
+    SL.Mashup.init(); SL.DJ.init(); SL.Transition.init(); SL.Sampler.init(); SL.Visu.init(); SL.Projet.init(); SL.Tutos.init();
     initTop();
     SL.$('#fichier').addEventListener('change', e => { if (e.target.files.length) SL.importFiles(e.target.files); e.target.value = ''; });
     SL.$('#entrer').addEventListener('click', entrer);

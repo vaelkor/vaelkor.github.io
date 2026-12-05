@@ -25,6 +25,7 @@
   const choisirSon = () => { const a = Array.from(SL.src.values()); const s = a.find(s => s.meta.origine === 'import') || a.find(s => s.meta.mix) || a[0]; return s ? { src: s.id } : undefined; };
   const sonBatterie = () => { const a = Array.from(SL.src.values()); const s = a.find(s => s.meta.origine === 'import') || a.find(s => s.meta.demo && s.meta.demo.stem === 0) || a[0]; return s ? { src: s.id } : undefined; };
   async function demo() { if (!SL.P.tracks.some(t => t.clips.length)) await SL.loadDemo('A'); }
+  async function transition() { await demo(); const T = SL.Transition; if (!(SL.src.get(T.idA) && SL.src.get(T.idB))) await T.loadDemo(); for (let k = 0; k < 80 && !T.plan; k++) await SL.wait(150); }
   async function platines() { await demo(); for (let k = 0; k < 60 && !(SL.DJ.decks[0].src && SL.DJ.decks[1].src && SL.DJ.decks[1].bpm); k++) { if (k === 2 && !SL.DJ.decks[0].src) SL.DJ.autoLoad(true); await SL.wait(150); } }
   async function decoupe() { for (let k = 0; k < 40 && SL.Sampler.slices.length < 4; k++) await SL.wait(150); }
   const jouer = { cible: '#tPlay', titre: 'Écoute le résultat', texte: 'Appuie sur ▶ (ou Espace) pour écouter.', ok: () => SL.E.playing, act: 'click' };
@@ -87,7 +88,16 @@
       { cible: '.dj-deck.dA .lps', titre: 'Les boucles', texte: 'Un chiffre = une boucle de N temps. Reclique dessus pour en sortir.', snap: () => JSON.stringify(SL.DJ.decks.map(d => d.loop)), ok: s => JSON.stringify(SL.DJ.decks.map(d => d.loop)) !== s, act: { click: '.dj-deck.dA .lp:nth-child(3)' } },
       { cible: '.dj-mixer', titre: 'La table de mixage', texte: 'KILL coupe complètement les graves, médiums ou aigus. Le bouton Filtre étouffe (à gauche) ou amincit (à droite) le son.' },
       { cible: '#djRec', titre: 'Enregistre ton mix', texte: 'Clique pour enregistrer, reclique pour arrêter : le mix arrive dans ta bibliothèque.', snap: () => SL.DJ.lastRec, ok: s => !!SL.DJ.rec || SL.DJ.lastRec !== s, act: 'click' }] },
-    { id: 'vue-decoupe', type: 'vue', vue: 'decoupe', ico: '🥁', nom: 'Découpe & pads', desc: 'Jouer un son en morceaux, faire une séquence.', prep: demo, steps: [
+    { id: 'vue-transition', type: 'vue', vue: 'transition', ico: '🔀', nom: 'Transition DJ', desc: 'Passer d\'un morceau à l\'autre sans casser le rythme.', prep: transition, steps: [
+      { vue: 'transition', cible: '#v-transition .mu-grid', titre: 'A puis B', texte: 'A, c\'est le morceau qui joue. B, celui qui arrive. Tes morceaux importés apparaissent dans les listes ; ici c\'est la démo.' },
+      { cible: '#v-transition .tr-a', titre: 'Où quitter A ?', texte: 'Sillon a choisi la fin d\'une phrase, juste avant un petit silence (la bande jaune). Essaie « Point suivant ›» ou clique sur la forme d\'onde.', snap: () => SL.Transition.exit, ok: s => SL.Transition.exit !== s, act: 'click' },
+      { cible: '#v-transition .tr-b', titre: 'Où faire entrer B ?', texte: 'Les petits triangles sont des « hits » : un gros coup juste après un silence. B démarre pile dessus, là où la mesure suivante de A aurait commencé.' },
+      { cible: '#v-transition .tr-time', titre: 'La transition', texte: 'En haut A, en dessous B, et en couleur les effets : filtre, écho, réverb inversée, montée, impact. Le trait rose, c\'est le hit.' },
+      { cible: '#trEcoute', titre: 'Écoute !', texte: '« Écouter la transition » joue 8 secondes avant et 8 secondes après le hit.', snap: () => SL.Transition.nEcoute || 0, ok: s => (SL.Transition.nEcoute || 0) > s, act: 'click' },
+      { cible: '#v-transition .tr-styles .seg', titre: 'Change de style', texte: '« Drop » coupe A en beauté et fait exploser B. « Fondu long » mélange les deux pendant 16 mesures. « Coupure sèche » passe d\'un coup.', snap: () => SL.Transition.o.style, ok: s => SL.Transition.o.style !== s, act: 'click' },
+      { cible: '#v-transition .tr-fx', titre: 'Dose les effets', texte: 'Chaque effet a un interrupteur et un curseur d\'intensité. Ils sont tous calés sur le tempo de A. « Remplir automatiquement » remet tout comme au début.' },
+      { cible: texte('#v-transition .btn', 'Créer dans le studio'), titre: 'Garde-la', texte: 'Sillon pose A, la transition et B sur 3 pistes du studio. Ensuite « Exporter » en fait un fichier WAV.', snap: () => SL.Transition.nCreate, ok: s => SL.Transition.nCreate > s, act: 'click' },
+      Object.assign({}, jouer, { texte: 'La tête de lecture est 8 secondes avant le hit : appuie sur ▶ !' })] },    { id: 'vue-decoupe', type: 'vue', vue: 'decoupe', ico: '🥁', nom: 'Découpe & pads', desc: 'Jouer un son en morceaux, faire une séquence.', prep: demo, steps: [
       { vue: 'decoupe', ctx: sonBatterie, prep: decoupe, cible: '#v-decoupe .pick', titre: 'Choisis un son', texte: 'Une batterie ou un morceau entier, ça marche.' },
       { cible: '.sp-wave', titre: 'La découpe', texte: 'Sillon a coupé le son en 16 morceaux, là où ça tape. Tu peux glisser les traits blancs pour ajuster.' },
       { cible: '.pads', titre: 'Joue !', texte: 'Tape 3 fois sur les pads… ou utilise le clavier : 1 2 3 4 / A Z E R / Q S D F / W X C V.', snap: () => SL.Sampler.nHits || 0, ok: s => (SL.Sampler.nHits || 0) >= s + 3, act: 'pads' },
@@ -130,7 +140,12 @@
       { vue: 'mashup', cible: texte('#v-mashup .btn', 'Charger les 2 démos'), titre: 'Deux morceaux', texte: 'Choisis A et B (tes imports apparaissent dans les listes) ou charge les 2 démos.', ok: () => Array.from(SL.src.values()).filter(s => s.meta.mix).length >= 2, act: 'click' },
       { cible: texte('#v-mashup .btn', 'Créer le mashup'), titre: 'Mélange', texte: 'Instrumental de A + voix de B, au même tempo et dans la même tonalité. Clique sur « Créer le mashup ».', snap: () => SL.Mashup.nCreate || 0, ok: s => (SL.Mashup.nCreate || 0) > s, act: 'click' },
       jouer] },
-    { id: 'r-drop', type: 'recette', ico: '💥', nom: 'Faire un drop', desc: 'Une montée qui explose sur un impact.', prep: demo, steps: [
+    { id: 'r-transition', type: 'recette', ico: '🔀', nom: 'Enchaîner deux morceaux', desc: 'Une transition de DJ propre, en un clic.', prep: transition, steps: [
+      { vue: 'transition', cible: '#v-transition .mu-grid', titre: 'Tes deux morceaux', texte: 'Choisis A (celui qui joue) et B (celui qui arrive). Sans fichier à toi, la démo est déjà chargée.' },
+      { cible: texte('#v-transition .btn', 'Remplir automatiquement'), titre: 'Un clic', texte: 'Sillon choisit le moment de sortie, le hit d\'entrée et les effets.', snap: () => SL.Transition.nAuto, ok: s => SL.Transition.nAuto > s, act: 'click' },
+      { cible: '#trEcoute', titre: 'Écoute', texte: 'Écoute le passage de A vers B.', snap: () => SL.Transition.nEcoute || 0, ok: s => (SL.Transition.nEcoute || 0) > s, act: 'click' },
+      { cible: texte('#v-transition .btn', 'Créer dans le studio'), titre: 'Dans le studio', texte: 'Pose la transition dans le studio pour l\'exporter.', snap: () => SL.Transition.nCreate, ok: s => SL.Transition.nCreate > s, act: 'click' },
+      Object.assign({}, jouer, { texte: 'Appuie sur ▶ : ça démarre 8 secondes avant le hit.' })] },    { id: 'r-drop', type: 'recette', ico: '💥', nom: 'Faire un drop', desc: 'Une montée qui explose sur un impact.', prep: demo, steps: [
       { vue: 'studio', cible: regle, titre: 'Choisis le moment', texte: 'Clique sur la règle vers la mesure 9 : c\'est là que ça va exploser.', snap: () => SL.E.pos(), ok: s => Math.abs(SL.E.pos() - s) > 0.05 && SL.E.pos() > 0.5, act: 'regleClic' },
       { vue: 'glitch', cible: texte('#v-glitch .preset', 'Montée (riser) 4'), titre: 'La montée', texte: 'Ajoute une montée de 4 mesures : elle finira pile sur ta tête de lecture.', snap: nFxClips, ok: s => nFxClips() > s, act: 'click' },
       { cible: texte('#v-glitch .preset', 'Impact'), titre: 'L\'impact', texte: 'Puis l\'impact, qui tombe sur le drop.', snap: nFxClips, ok: s => nFxClips() > s, act: 'click' },
@@ -235,7 +250,7 @@
       points,
       h('h4', { id: 'tutoTitre' }, st.titre),
       h('p', { 'aria-live': 'polite' }, st.texte),
-      st.ok ? h('div', { class: 'tb-faire' }, c.dejaFait ? '✓ C\'est déjà fait — clique « Suivant »' : (cibleEl(st) ? '👉 À toi : utilise l\'élément en surbrillance' : '👉 À toi de jouer')) : null,
+      st.ok ? h('div', { class: 'tb-faire' }, c.dejaFait ? '✓ C\'est déjà fait — clique « Suivant »' : (cibleEl(st) ? '👉 À toi : utilise l\'élément en surbrillance' : '👉 À toi de jouer')) : '',
       h('div', { class: 'tb-b' },
         c.i > 0 ? h('button', { class: 'btn', onclick: () => go(c.i - 1) }, '‹ Retour') : h('button', { class: 'btn', onclick: () => T.stop() }, 'Passer'),
         h('span', { class: 'sp' }),
@@ -341,6 +356,11 @@
     ['stutter', 'Stutter', 'Le son « bégaie » : un petit bout répété très vite.'],
     ['riser', 'Riser / montée', 'Un son qui monte pour créer de la tension avant un drop.'],
     ['drop', 'Drop', 'Le moment où tout revient d\'un coup après une montée.'],
+    ['transition', 'Transition', 'Le passage d\'un morceau au suivant. Le DJ cale les tempos pour que le rythme ne s\'arrête jamais.'],
+    ['break', 'Break', 'Un petit silence (ou presque) dans un morceau, souvent juste avant que tout revienne.'],
+    ['hit', 'Hit', 'Un gros coup (batterie, basse…) qui arrive d\'un coup, souvent juste après un break. Parfait pour faire entrer un morceau.'],
+    ['reverse-reverb', 'Réverb inversée', 'Un son passé dans une réverb puis joué à l\'envers : il « aspire » et monte jusqu\'au coup qui suit.'],
+    ['passe-haut', 'Filtre passe-haut', 'Il enlève les graves. En le faisant monter, les basses s\'en vont petit à petit.'],
     ['karaoke', 'Séparation (karaoké)', 'Isoler ou retirer une partie d\'un mix. Ici c\'est une approximation par filtrage, pas une IA.'],
     ['wav', 'WAV', 'Un format audio sans perte, lisible partout. Le WebM est plus léger mais compressé.'],
     ['metronome', 'Métronome', 'Un « tic » sur chaque temps pour suivre le tempo.']
@@ -380,6 +400,7 @@
     const vin = SL.$$('#v-vitesse .tog').find(e => /vinyle/.test(e.textContent)); poser(vin, 'Désactivé : la vitesse et la hauteur sont réglées séparément (étirement temporel). Activé : elles bougent ensemble, comme un disque.', ['time-stretch', 'nightcore']);
     const an = SL.$$('#v-analyse .btn').find(e => /Analyser/.test(e.textContent)); poser(an, 'Le BPM est trouvé en repérant les attaques qui reviennent régulièrement ; la tonalité en comptant quelles notes reviennent le plus.', ['bpm', 'tonalite', 'camelot']);
     const tr = SL.$$('#v-mashup .tog').find(e => /Transposer/.test(e.textContent)); poser(tr, 'B est monté ou descendu de quelques demi-tons pour être dans la même tonalité que A : les notes ne se « frottent » plus.', ['transposer', 'camelot']);
+    poser('#v-transition .tr-styles .panel-h h3', 'Drop : A s\'arrête net avec un écho, un petit silence, puis B explose sur un hit. Fondu long : A et B jouent ensemble et échangent leurs basses. Coupure sèche : on passe d\'un coup.', ['transition', 'break', 'hit', 'reverse-reverb', 'passe-haut'], 'dans');
     poser('.mx-t', 'KILL coupe une bande de fréquences. Le Filtre : à gauche étouffe (passe-bas), à droite amincit (passe-haut). Gain = volume d\'entrée.', ['kill', 'eq', 'filtre'], 'dans');
     poser('#v-dj .vue-h h2', 'CUE pose un repère (ou y revient). SYNC cale le tempo sur l\'autre platine. Le curseur vertical (pitch) accélère ou ralentit. Les pads FX marchent tant que tu appuies.', ['cue', 'sync', 'pitch', 'jog', 'crossfader']);
     poser('#v-decoupe .pick ~ .rangee .seg', 'Transitoires : coupe là où ça tape (batterie). Grille : un temps par pad (morceau entier). Égales : 16 parts identiques.', ['transitoire', 'sequenceur']);
@@ -396,7 +417,7 @@
     const mk = (id, cls) => h('button', { class: 'btn tuto-chip' + (cls ? ' ' + cls : ''), title: 'Tuto interactif de ce mode', onclick: () => T.start(id) }, '🎓 Tuto');
     const sb = $('.st-bar'); if (sb) sb.insertBefore(mk('vue-studio'), sb.querySelector('.sp'));
     const fh = $('.fx-head'); if (fh) fh.insertBefore(mk('vue-effets'), fh.querySelector('.sp').nextSibling);
-    for (const v of ['vitesse', 'analyse', 'mashup', 'dj', 'decoupe', 'karaoke', 'glitch', 'visuel', 'projet']) {
+    for (const v of ['vitesse', 'analyse', 'mashup', 'dj', 'transition', 'decoupe', 'karaoke', 'glitch', 'visuel', 'projet']) {
       const vh = $('#v-' + v + ' .vue-h'); if (!vh) continue;
       const b = mk('vue-' + v); const h2 = vh.querySelector('h2');
       if (h2 && h2.nextSibling) vh.insertBefore(b, h2.nextSibling); else vh.appendChild(b);

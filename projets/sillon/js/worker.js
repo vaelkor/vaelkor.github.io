@@ -1,5 +1,5 @@
 /* Sillon — worker de calcul (étirement, analyse, séparation…) pour garder l'interface fluide */
-importScripts('dsp.js?v=2', 'demo.js?v=2');
+importScripts('dsp.js?v=3', 'demo.js?v=3');
 const D = self.SLDSP;
 
 function run(op, a, prog) {
@@ -23,6 +23,7 @@ function run(op, a, prog) {
     case 'glitch': return { chs: D.glitch(a.chs, a.sr, a.bpm, a.tool, a.o) };
     case 'generate': return { chs: D.generate(a.kind, a.sr, a.bpm, a.bars) };
     case 'domFreq': return { f: D.domFreq(a.x, a.sr) };
+    case 'trAna': return D.transitionAna(D.mono(a.chs), a.sr, a.bpm, a.offset);
   }
   throw new Error('op inconnue ' + op);
 }
