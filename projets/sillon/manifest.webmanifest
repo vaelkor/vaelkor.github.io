@@ -1,7 +1,7 @@
 {
   "name": "Sillon — studio de remix",
   "short_name": "Sillon",
-  "description": "Remixe tes morceaux dans le navigateur : multipiste, effets, vitesse et tonalité, mashup, platines DJ, pads, karaoké, export WAV.",
+  "description": "Remixe tes morceaux dans le navigateur : multipiste, effets, vitesse et tonalité, mashup, platines DJ, live coding, pads, karaoké, export WAV.",
   "lang": "fr",
   "start_url": "./index.html",
   "scope": "./",

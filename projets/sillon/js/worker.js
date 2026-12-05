@@ -1,5 +1,5 @@
 /* Sillon — worker de calcul (étirement, analyse, séparation…) pour garder l'interface fluide */
-importScripts('dsp.js?v=3', 'demo.js?v=3');
+importScripts('dsp.js?v=4', 'demo.js?v=4');
 const D = self.SLDSP;
 
 function run(op, a, prog) {

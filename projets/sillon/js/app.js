@@ -9,7 +9,7 @@
     studio: () => { SL.Studio.redraw(); },
     effets: () => SL.Effets.show(),
     vitesse: c => SL.Outils.show('vitesse', c), analyse: c => SL.Outils.show('analyse', c), karaoke: c => SL.Outils.show('karaoke', c), glitch: c => SL.Outils.show('glitch', c),
-    mashup: () => SL.Mashup.show(), dj: c => SL.DJ.show(c), transition: () => SL.Transition.show(), decoupe: c => SL.Sampler.show(c), visuel: () => { }, projet: () => SL.Projet.show(), tutos: () => SL.Tutos.renderHub()
+    mashup: () => SL.Mashup.show(), dj: c => SL.DJ.show(c), transition: () => SL.Transition.show(), live: () => SL.Live.show(), decoupe: c => SL.Sampler.show(c), visuel: () => { }, projet: () => SL.Projet.show(), tutos: () => SL.Tutos.renderHub()
   };
   SL.go = function (v, ctx) {
     if (!SHOW[v]) v = 'studio';
@@ -199,6 +199,7 @@
     if (!E.ctx) return;
     const ctrl = e.ctrlKey || e.metaKey, k = e.key;
     if (SL.vue === 'decoupe' && SL.Sampler.key(e, true)) { e.preventDefault(); return; }
+    if (SL.vue === 'live') { const r = SL.Live.key(e); if (r) { if (r !== 'natif') e.preventDefault(); return; } }
     if (k === ' ') { e.preventDefault(); E.resume(); E.toggle(); return; }
     if (ctrl && (k === 'z' || k === 'Z')) { e.preventDefault(); e.shiftKey ? SL.redo() : SL.undo(); return; }
     if (ctrl && (k === 'y' || k === 'Y')) { e.preventDefault(); SL.redo(); return; }
@@ -247,14 +248,14 @@
     const v = (location.hash || '').slice(1);
     SL.go(SHOW[v] ? v : 'studio');
     SL.Studio.fit && SL.Studio.fit();
-    if (!/vide/.test(location.search) && !SL.P.tracks.length) { try { await SL.loadDemo('A'); if (SHOW[v] && v !== 'studio') SL.go(v); } catch (e) { console.error(e); } }
-    SL.Tutos.maybeWelcome();
+    if (v !== 'live' && !/vide/.test(location.search) && !SL.P.tracks.length) { try { await SL.loadDemo('A'); if (SHOW[v] && v !== 'studio') SL.go(v); } catch (e) { console.error(e); } }
+    if (v !== 'live') SL.Tutos.maybeWelcome(); // un lien partagé du mode Live ne doit pas partir dans la visite du studio
   }
   SL.entrer = entrer;
 
   document.addEventListener('DOMContentLoaded', () => {
     SL.Studio.init(); SL.Effets.init(); SL.Outils.initVitesse(); SL.Outils.initAnalyse(); SL.Outils.initKaraoke(); SL.Outils.initGlitch();
-    SL.Mashup.init(); SL.DJ.init(); SL.Transition.init(); SL.Sampler.init(); SL.Visu.init(); SL.Projet.init(); SL.Tutos.init();
+    SL.Mashup.init(); SL.DJ.init(); SL.Transition.init(); SL.Live.init(); SL.Sampler.init(); SL.Visu.init(); SL.Projet.init(); SL.Tutos.init();
     initTop();
     SL.$('#fichier').addEventListener('change', e => { if (e.target.files.length) SL.importFiles(e.target.files); e.target.value = ''; });
     SL.$('#entrer').addEventListener('click', entrer);
