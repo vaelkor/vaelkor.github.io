@@ -9,7 +9,7 @@
     studio: () => { SL.Studio.redraw(); },
     effets: () => SL.Effets.show(),
     vitesse: c => SL.Outils.show('vitesse', c), analyse: c => SL.Outils.show('analyse', c), karaoke: c => SL.Outils.show('karaoke', c), glitch: c => SL.Outils.show('glitch', c),
-    mashup: () => SL.Mashup.show(), dj: c => SL.DJ.show(c), decoupe: c => SL.Sampler.show(c), visuel: () => { }, projet: () => SL.Projet.show()
+    mashup: () => SL.Mashup.show(), dj: c => SL.DJ.show(c), decoupe: c => SL.Sampler.show(c), visuel: () => { }, projet: () => SL.Projet.show(), tutos: () => SL.Tutos.renderHub()
   };
   SL.go = function (v, ctx) {
     if (!SHOW[v]) v = 'studio';
@@ -188,7 +188,7 @@
           h('li', null, 'Coins du haut d\'un clip = fondus ; bords = rogner (en boucle, le clip se répète).'),
           h('li', null, 'Bouton A d\'une piste : automation du volume, du filtre ou du mix d\'un effet.'),
           h('li', null, 'Glisse tes fichiers audio n\'importe où sur la page.')))),
-      boutons: [{ t: 'Fermer', cls: 'plein' }] });
+      boutons: [{ t: '📚 Tous les tutos', fn: () => { setTimeout(() => SL.go('tutos'), 50); } }, { t: '▶ Revoir la visite', fn: () => { setTimeout(() => SL.Tutos.start('bienvenue'), 250); } }, { t: 'Fermer', cls: 'plein' }] });
   }
 
   /* ---------- clavier ---------- */
@@ -248,12 +248,13 @@
     SL.go(SHOW[v] ? v : 'studio');
     SL.Studio.fit && SL.Studio.fit();
     if (!/vide/.test(location.search) && !SL.P.tracks.length) { try { await SL.loadDemo('A'); if (SHOW[v] && v !== 'studio') SL.go(v); } catch (e) { console.error(e); } }
+    SL.Tutos.maybeWelcome();
   }
   SL.entrer = entrer;
 
   document.addEventListener('DOMContentLoaded', () => {
     SL.Studio.init(); SL.Effets.init(); SL.Outils.initVitesse(); SL.Outils.initAnalyse(); SL.Outils.initKaraoke(); SL.Outils.initGlitch();
-    SL.Mashup.init(); SL.DJ.init(); SL.Sampler.init(); SL.Visu.init(); SL.Projet.init();
+    SL.Mashup.init(); SL.DJ.init(); SL.Sampler.init(); SL.Visu.init(); SL.Projet.init(); SL.Tutos.init();
     initTop();
     SL.$('#fichier').addEventListener('change', e => { if (e.target.files.length) SL.importFiles(e.target.files); e.target.value = ''; });
     SL.$('#entrer').addEventListener('click', entrer);

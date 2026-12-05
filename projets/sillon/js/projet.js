@@ -52,7 +52,7 @@
   PJ.save = async function (silent) {
     if (!SL.P.tracks.length && !SL.src.size) return SL.toast('Projet vide');
     SL.busy('Sauvegarde…');
-    try { await tx('readwrite', st => st.put(PJ.serialize())); SL.dirty = false; if (!silent) SL.toast('Projet « ' + SL.P.nom + ' » sauvegardé dans le navigateur', 'ok'); PJ.renderList(); return true; }
+    try { await tx('readwrite', st => st.put(PJ.serialize())); SL.dirty = false; PJ.nSave = (PJ.nSave || 0) + 1; if (!silent) SL.toast('Projet « ' + SL.P.nom + ' » sauvegardé dans le navigateur', 'ok'); PJ.renderList(); return true; }
     catch (e) { SL.toast('Sauvegarde impossible : ' + (e && e.message || e), 'warn', 4000); return false; }
     finally { SL.busy(false); }
   };
@@ -108,7 +108,7 @@
       const b = await PJ.renderMix();
       SL.download(SL.wavBlob(b, exp.bits), SL.slug(SL.P.nom) + '.wav');
       SL.toast('WAV exporté : ' + SL.fmtTime(b.duration, 1) + ', ' + b.sampleRate + ' Hz, ' + exp.bits + ' bits', 'ok', 3500);
-      PJ.last = b; return b;
+      PJ.last = b; PJ.nWav = (PJ.nWav || 0) + 1; return b;
     } catch (e) { SL.toast('Export impossible : ' + e.message, 'warn'); }
     finally { SL.busy(false); }
   };

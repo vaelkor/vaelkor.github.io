@@ -170,6 +170,7 @@
   }
   DJ.setRate = (i, r) => { const d = DJ.decks[i]; setRate(d, r); d.el.pitch.value = SL.clamp((1 - r) / d.range, -1, 1); };
   DJ.sync = function (i) {
+    DJ.nSync = (DJ.nSync || 0) + 1;
     const d = DJ.decks[i], o = DJ.decks[1 - i];
     if (!d.bpm || !o.bpm) return SL.toast('Les deux platines doivent avoir un tempo détecté', 'warn');
     const r = o.bpm * o.rate / d.bpm;
@@ -217,7 +218,7 @@
     const ang = e => { const r = cv.getBoundingClientRect(); return { a: Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2), rad: Math.hypot(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) / (r.width / 2) }; };
     cv.addEventListener('pointerdown', e => {
       if (!d.src || !d.node) return;
-      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { }
+      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { } DJ.nJog = (DJ.nJog || 0) + 1;
       const p = ang(e);
       st = { a: p.a, t: performance.now(), edge: p.rad > 0.78 && d.play, still: null };
       if (!st.edge) d.node.port.postMessage({ t: 'jog', v: 0 });

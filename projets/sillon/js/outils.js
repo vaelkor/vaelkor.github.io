@@ -198,6 +198,7 @@
   O.analyse = async function () {
     const s = needSrc(ap); if (!s) return;
     const r = await SL.work('Analyse du tempo et de la tonalité…', 'analyse', { chs: SL.srcChans(s), sr: s.buf.sampleRate });
+    O.nAna = (O.nAna || 0) + 1;
     Object.assign(s.meta, { bpm: r.bpm, offset: r.offset, conf: r.conf, key: r.key, keyConf: r.key.conf, chroma: r.chroma, camelot: r.camelot, analysed: true });
     SL.emit('sources');
     showAnalyse();
@@ -499,7 +500,7 @@
       SL.E.cursor = 0;
       SL.go('studio'); SL.Studio.fit();
       SL.toast('🎲 Remix surprise : ambiance « ' + vibe.nom + ' » — ' + (+bpm.toFixed(1)) + ' BPM', 'ok', 3500);
-      SL.lastVibe = vibe.nom;
+      SL.lastVibe = vibe.nom; SL.nSurprise = (SL.nSurprise || 0) + 1;
       return vibe.nom;
     } finally { SL.busy(false); }
   };

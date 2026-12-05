@@ -140,6 +140,7 @@
     SL.changed(true); SL.emit('bpm'); SL.emit('projet-nom');
     SL.E.cursor = 0;
     SL.go('studio'); SL.Studio.fit();
+    M.nCreate = (M.nCreate || 0) + 1;
     SL.toast('Mashup prêt : ' + T.toFixed(1) + ' BPM' + (semis ? ', B transposé de ' + (semis > 0 ? '+' : '') + semis : '') + ' — appuie sur Espace', 'ok', 4000);
   };
   M.select = (a, b) => { M.touched = true; if (a) selA.value = a; if (b) selB.value = b; upd(true); };

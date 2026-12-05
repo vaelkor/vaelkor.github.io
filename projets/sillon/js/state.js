@@ -95,7 +95,7 @@
   SL.mut = function (label, fn, struct) { SL.checkpoint(); fn(); SL.changed(struct); };
   SL.undo = function () {
     if (!U.past.length) return SL.toast('Rien à annuler');
-    U.fut.push(JSON.stringify(SL.P)); SL.P = JSON.parse(U.past.pop()); U.lastKey = '';
+    U.fut.push(JSON.stringify(SL.P)); SL.P = JSON.parse(U.past.pop()); U.lastKey = ''; SL.nUndo = (SL.nUndo || 0) + 1;
     SL.changed(true); SL.emit('undo'); SL.toast('Annulé');
   };
   SL.redo = function () {

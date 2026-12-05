@@ -7,9 +7,9 @@
 <title>Sillon · studio de remix</title>
 <meta name="description" content="Sillon : un studio de remix dans le navigateur. Multipiste, effets, vitesse et tonalité, détection du BPM, mashups, platines DJ, découpe en pads, karaoké, glitch et export WAV. Par vaelkor.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=1" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body class="vue-studio">
 
@@ -23,7 +23,7 @@
       <button id="entrer" class="btn-go">Entrer dans le studio</button>
     </div>
     <ul class="acc-modes">
-      <li>Multipiste</li><li>15 effets</li><li>Nightcore / Slowed</li><li>BPM &amp; tonalité</li><li>Mashup</li><li>Platines DJ</li><li>Pads</li><li>Karaoké</li><li>Glitch</li><li>Export WAV</li>
+      <li>Multipiste</li><li>15 effets</li><li>Nightcore / Slowed</li><li>BPM &amp; tonalité</li><li>Mashup</li><li>Platines DJ</li><li>Pads</li><li>Karaoké</li><li>Glitch</li><li>Export WAV</li><li>Tutos guidés</li>
     </ul>
     <p class="acc-astuce">Aucune musique protégée incluse : les démos sont synthétisées en direct. Tes fichiers restent sur ton appareil.</p>
   </div>
@@ -71,6 +71,7 @@
     <button data-vue="karaoke" title="Karaoké et séparation"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Karaoké</span></button>
     <button data-vue="glitch" title="Glitch et transitions"><svg viewBox="0 0 24 24"><path d="M4 4h6v5H4zM14 4h6v3h-6zM4 13h4v7H4zM11 11h9v4h-9zM12 18h8v2h-8z"/></svg><span>Glitch</span></button>
     <button data-vue="visuel" title="Visualiseur"><svg viewBox="0 0 24 24"><path d="M4 20V10M8 20V5M12 20v-8M16 20V7M20 20v-5"/></svg><span>Visuel</span></button>
+    <button data-vue="tutos" title="Tutos, recettes et glossaire"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 9v6"/></svg><span>Tutos</span></button>
     <button data-vue="projet" title="Projet, sauvegarde et export"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Projet</span></button>
   </nav>
 
@@ -86,26 +87,28 @@
     <section class="vue" id="v-glitch"></section>
     <section class="vue" id="v-visuel"></section>
     <section class="vue" id="v-projet"></section>
+    <section class="vue" id="v-tutos"></section>
   </main>
 </div>
 
 <input id="fichier" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.webm" multiple hidden>
 <div id="dropZone" class="drop-zone" hidden><div><b>Dépose tes fichiers audio</b><span>mp3, wav, ogg, m4a…</span></div></div>
 
-<script src="js/util.js?v=1"></script>
-<script src="js/dsp.js?v=1"></script>
-<script src="js/demo.js?v=1"></script>
-<script src="js/state.js?v=1"></script>
-<script src="js/fx.js?v=1"></script>
-<script src="js/engine.js?v=1"></script>
-<script src="js/studio.js?v=1"></script>
-<script src="js/effets.js?v=1"></script>
-<script src="js/outils.js?v=1"></script>
-<script src="js/mashup.js?v=1"></script>
-<script src="js/dj.js?v=1"></script>
-<script src="js/sampler.js?v=1"></script>
-<script src="js/visu.js?v=1"></script>
-<script src="js/projet.js?v=1"></script>
-<script src="js/app.js?v=1"></script>
+<script src="js/util.js?v=2"></script>
+<script src="js/dsp.js?v=2"></script>
+<script src="js/demo.js?v=2"></script>
+<script src="js/state.js?v=2"></script>
+<script src="js/fx.js?v=2"></script>
+<script src="js/engine.js?v=2"></script>
+<script src="js/studio.js?v=2"></script>
+<script src="js/effets.js?v=2"></script>
+<script src="js/outils.js?v=2"></script>
+<script src="js/mashup.js?v=2"></script>
+<script src="js/dj.js?v=2"></script>
+<script src="js/sampler.js?v=2"></script>
+<script src="js/visu.js?v=2"></script>
+<script src="js/projet.js?v=2"></script>
+<script src="js/tutos.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

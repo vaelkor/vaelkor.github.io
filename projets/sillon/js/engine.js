@@ -8,7 +8,7 @@
   const W = SL.W = { w: null, id: 0, pend: new Map() };
   W.init = function () {
     try {
-      W.w = new Worker('js/worker.js?v=1');
+      W.w = new Worker('js/worker.js?v=2');
       W.w.onmessage = e => {
         const m = e.data, p = W.pend.get(m.id); if (!p) return;
         if (m.prog != null) { if (p.onProg) p.onProg(m.prog); return; }
@@ -69,7 +69,7 @@
     E.aux = ctx.createGain(); E.prevOut = ctx.createGain(); E.prevOut.connect(E.out);
     E.djOut = ctx.createGain(); E.djOut.connect(E.out);
     E.metroOut = ctx.createGain(); E.metroOut.gain.value = 0.5; E.metroOut.connect(ctx.destination);
-    try { await ctx.audioWorklet.addModule('js/worklets.js?v=1'); E.worklets = true; } catch (e) { console.warn('AudioWorklet indisponible', e); E.worklets = false; }
+    try { await ctx.audioWorklet.addModule('js/worklets.js?v=2'); E.worklets = true; } catch (e) { console.warn('AudioWorklet indisponible', e); E.worklets = false; }
     W.init();
     E.rebuild();
     setInterval(tick, 25);
@@ -328,7 +328,7 @@
     const len = Math.max(1, Math.ceil((to - from + tail) * sr));
     const ctx = new OfflineAudioContext(2, len, sr);
     let wk = false;
-    if (E.worklets) { try { await ctx.audioWorklet.addModule('js/worklets.js?v=1'); wk = true; } catch (e) { wk = false; } }
+    if (E.worklets) { try { await ctx.audioWorklet.addModule('js/worklets.js?v=2'); wk = true; } catch (e) { wk = false; } }
     const G = buildGraph(ctx, P, { dest: ctx.destination, worklets: wk, t0: -from, only: o.only, noMasterFx: o.stem, stem: o.stem });
     syncFx(G, -from, P.bpm);
     scheduleSeg(ctx, G, P, { when0: -from, from, to }, null);

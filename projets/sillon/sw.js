@@ -1,8 +1,8 @@
 /* Sillon — service worker : réseau d'abord (sans cache HTTP), cache en secours hors ligne */
-const CACHE = 'sillon-v1';
-const FICHIERS = ['./', 'index.html', 'style.css?v=1', 'js/util.js?v=1', 'js/dsp.js?v=1', 'js/demo.js?v=1', 'js/state.js?v=1', 'js/fx.js?v=1', 'js/engine.js?v=1',
-  'js/studio.js?v=1', 'js/effets.js?v=1', 'js/outils.js?v=1', 'js/mashup.js?v=1', 'js/dj.js?v=1', 'js/sampler.js?v=1', 'js/visu.js?v=1', 'js/projet.js?v=1', 'js/app.js?v=1',
-  'js/worker.js?v=1', 'js/worklets.js?v=1', 'manifest.webmanifest', 'icon.svg?v=1', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'sillon-v2';
+const FICHIERS = ['./', 'index.html', 'style.css?v=2', 'js/util.js?v=2', 'js/dsp.js?v=2', 'js/demo.js?v=2', 'js/state.js?v=2', 'js/fx.js?v=2', 'js/engine.js?v=2',
+  'js/studio.js?v=2', 'js/effets.js?v=2', 'js/outils.js?v=2', 'js/mashup.js?v=2', 'js/dj.js?v=2', 'js/sampler.js?v=2', 'js/visu.js?v=2', 'js/projet.js?v=2', 'js/tutos.js?v=2', 'js/app.js?v=2',
+  'js/worker.js?v=2', 'js/worklets.js?v=2', 'manifest.webmanifest', 'icon.svg?v=2', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).catch(() => { }).then(() => self.skipWaiting()));
 });

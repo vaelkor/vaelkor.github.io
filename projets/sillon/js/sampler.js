@@ -90,6 +90,7 @@
     const v = voice(ctx, ensureBus(), k, at, s); voices.set(k, v);
     flash(k);
     if (!t) {
+      SP.nHits = (SP.nHits || 0) + 1;
       if (SP.recQ && SP.playing) { const st = Math.round(SP.stepPos()) % SP.steps; SP.seq[k][st] = 1; renderSeq(); }
       if (SP.perf) SP.perf.hits.push({ k, t: ctx.currentTime - SP.perf.t0 });
     }
