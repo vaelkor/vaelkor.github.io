@@ -80,7 +80,7 @@
   function appliquerLocal(op) {
     const a = op.a;
     if (op.f === 'mn_tache_sauver') S.taches[a.p_id] = a.p_donnees;
-    else if (op.f === 'mn_tache_suppr') { delete S.taches[a.p_id]; for (const k of [...S.faits.keys()]) if (k.startsWith(a.p_id + '|')) S.faits.delete(k); }
+    else if (op.f === 'mn_tache_suppr') { delete S.taches[a.p_id]; for (const k of [...S.faits.keys()]) if (k.startsWith(a.p_id + '|') || k.startsWith(a.p_id + MIDI + '|')) S.faits.delete(k); }
     else if (op.f === 'mn_foyer_sauver') S.foyer = a.p_donnees;
     else if (op.f === 'mn_marquer') {
       const k = cleFait(a.p_tache, a.p_jour);
@@ -141,10 +141,22 @@
 
   /* ---------- calculs ---------- */
   const personne = id => S.foyer.personnes.find(p => p.id === id);
+  const acteur = id => { const p = personne(id); return !!p && !p.spectateur; };   // spectateur = regarde seulement, ne fait pas de tâches
+  const acteurs = () => S.foyer.personnes.filter(p => !p.spectateur);
   const piece = id => S.foyer.pieces.find(p => p.id === id);
   const tachesActives = () => Object.entries(S.taches).filter(([, t]) => !t.archive).map(([id, t]) => Object.assign({ id }, t));
-  const faitsDe = id => { const r = []; for (const f of S.faits.values()) if (f.t === id) r.push(Object.assign({ qj: f.q ? dateLocaleISO(f.q) : R.dn(f.j) }, f)); return r; };
+  const faitsDe = (id, avecMidi) => { const r = []; for (const f of S.faits.values()) if (f.t === id || (avecMidi && f.t === id + MIDI)) r.push(Object.assign({ qj: f.q ? dateLocaleISO(f.q) : R.dn(f.j) }, f)); return r; };
   const typeDe = t => R.norm(t).type;
+  /* Repas du midi : certains jours (ex. le week-end), la tâche se fait le midi ET le soir.
+     Le « fait » du midi est enregistré sous l'id de la tâche + « ~m ». Sur un même jour : midi d'abord, puis soir. */
+  const MIDI = '~m';
+  const baseId = x => String(x).endsWith(MIDI) ? String(x).slice(0, -MIDI.length) : String(x);
+  const fidDe = (t, m) => m === 'midi' ? t.id + MIDI : t.id;
+  const avecMidi = t => !!(t.midi && t.midi.jours && t.midi.jours.length) && !['une', 'apres', 'suite'].includes(typeDe(t));
+  const aMidi = (t, n) => avecMidi(t) && t.midi.jours.map(Number).includes(R.jourSem(n)) && (!t.midi.debut || n >= R.dn(t.midi.debut));
+  const momentsDe = (t, n) => aMidi(t, n) ? ['midi', 'soir'] : [null];
+  const momentDe = (fid, n) => { if (String(fid).endsWith(MIDI)) return 'midi'; const t = S.taches[fid]; return t && aMidi(Object.assign({ id: fid }, t), n) ? 'soir' : null; };
+  const heureDe = e => e.m === 'midi' ? (e.t.heureMidi || '12:00') : (e.t.heure || '');
   function occSuite(t, a, b) {
     const r = R.norm(t), set = new Set();
     if (!r.source || !S.taches[r.source]) return [];
@@ -152,29 +164,35 @@
     return [...set].sort((x, y) => x - y);
   }
   const occ = (t, a, b) => typeDe(t) === 'suite' ? occSuite(t, a, b) : R.occurrences(t, a, b);
-  function indexTour(t, n) {
-    const q = t.qui || {}, ty = typeDe(t);
+  function indexTour(t, n, m) {
+    const q = t.qui || {}, ty = typeDe(t), soirApresMidi = m === 'soir' && aMidi(t, n);
     if (q.surFait) {                                  // le tour ne passe que quand c'est fait
       const auj = aujd(); let c = 0;
-      for (const f of faitsDe(t.id)) if (f.e === 'fait' && R.dn(f.j) < n) c++;
-      if (n > auj && ty !== 'apres') for (const m of occ(t, auj, n - 1)) if (!S.faits.get(cleFait(t.id, R.ds(m)))) c++;
+      for (const f of faitsDe(t.id, true)) if (f.e === 'fait' && (R.dn(f.j) < n || (soirApresMidi && f.t === t.id + MIDI && R.dn(f.j) === n))) c++;
+      // prévision pour les jours à venir (sauf si la tâche n'est pas obligée à chaque fois : on garde la même personne)
+      if (!t.facultatif) {
+        if (n > auj && ty !== 'apres') for (const x of occ(t, auj, n - 1)) for (const mm of momentsDe(t, x)) if (!S.faits.get(cleFait(fidDe(t, mm), R.ds(x)))) c++;
+        if (soirApresMidi && n >= auj && !S.faits.get(cleFait(t.id + MIDI, R.ds(n)))) c++;
+      }
       return c;
     }
     if (ty === 'apres' || ty === 'suite') return faitsDe(t.id).length;
-    return R.indexOcc(t, n);
+    let i = R.indexOcc(t, n);
+    if (avecMidi(t)) { for (const x of occ(t, R.dn(t.debut), n - 1)) if (aMidi(t, x)) i++; if (soirApresMidi) i++; }
+    return i;
   }
   function resumeT(t) {
     if (typeDe(t) !== 'suite') return R.resume(t);
     const src = S.taches[R.norm(t).source];
     return R.resume(Object.assign({}, t, { nomSource: src ? src.nom : 'tâche supprimée' }));
   }
-  function qui(t, n) {
+  function qui(t, n, m) {
     const q = t.qui || { mode: 'aucun' };
-    const ps = (q.personnes || []).filter(personne);
+    const ps = (q.personnes || []).filter(acteur);
     if (q.mode === 'tous') return { mode: 'tous' };
     if (!ps.length || q.mode === 'aucun') return { mode: 'aucun' };
     if (q.mode === 'personne') return { mode: 'personne', id: ps[0] };
-    const idx = indexTour(t, n);
+    const idx = indexTour(t, n, m);
     return { mode: 'tour', id: ps[((idx + (q.decalage || 0)) % ps.length + ps.length) % ps.length], suivant: ps[((idx + 1 + (q.decalage || 0)) % ps.length + ps.length) % ps.length] };
   }
   /* éléments (tâche × jour) entre a et b */
@@ -186,13 +204,14 @@
         if (due !== null && due >= a && due <= b) res.push({ t, n: due });
         // les fois déjà faites dans la période restent visibles
         for (const f of faitsDe(t.id)) { const n = R.dn(f.j); if (n >= a && n <= b && n !== due) res.push({ t, n }); }
-      } else for (const n of occ(t, a, b)) res.push({ t, n });
+      } else for (const n of occ(t, a, b)) for (const m of momentsDe(t, n)) res.push({ t, n, m });
     }
-    return res.map(e => Object.assign(e, { f: S.faits.get(cleFait(e.t.id, R.ds(e.n))) || null }));
+    return res.map(e => Object.assign(e, { f: S.faits.get(cleFait(fidDe(e.t, e.m), R.ds(e.n))) || null }));
   }
   function enRetard() {
     const auj = aujd(), res = [];
     for (const t of tachesActives()) {
+      if (t.facultatif) continue;                     // pas obligée à chaque fois : jamais en retard
       if (R.norm(t).type === 'apres') {
         const due = R.prochaineApres(t, faitsDe(t.id));
         if (due !== null && due < auj && !S.faits.get(cleFait(t.id, R.ds(due)))) res.push({ t, n: due, f: null });
@@ -202,21 +221,23 @@
       const passes = occ(t, auj - 60, auj - 1);
       if (!passes.length) continue;
       const der = passes[passes.length - 1];
-      if (!S.faits.get(cleFait(t.id, R.ds(der)))) res.push({ t, n: der, f: null });
+      for (const m of momentsDe(t, der)) if (!S.faits.get(cleFait(fidDe(t, m), R.ds(der)))) res.push({ t, n: der, m, f: null });
     }
     return res;
   }
   function filtrer(lst) {
     if (S.filtre === 'tous') return lst;
-    return lst.filter(e => { const q = qui(e.t, e.n); return S.filtre === 'sans' ? q.mode === 'aucun' || q.mode === 'tous' : q.id === S.filtre || q.mode === 'tous'; });
+    return lst.filter(e => { const q = qui(e.t, e.n, e.m); return S.filtre === 'sans' ? q.mode === 'aucun' || q.mode === 'tous' : q.id === S.filtre || q.mode === 'tous'; });
   }
-  const trier = lst => lst.sort((x, y) => x.n - y.n || (x.t.heure || '99').localeCompare(y.t.heure || '99') || x.t.nom.localeCompare(y.t.nom));
-  function prochaine(t) {
+  const trier = lst => lst.sort((x, y) => x.n - y.n || (heureDe(x) || '99').localeCompare(heureDe(y) || '99') || x.t.nom.localeCompare(y.t.nom));
+  /* prochaine fois pas encore faite : { n: jour, m: moment } */
+  function prochaineOcc(t) {
     const auj = aujd();
-    if (R.norm(t).type === 'apres') return R.prochaineApres(t, faitsDe(t.id));
-    for (const n of occ(t, auj, auj + 3700)) if (!S.faits.get(cleFait(t.id, R.ds(n)))) return n;
+    if (R.norm(t).type === 'apres') { const n = R.prochaineApres(t, faitsDe(t.id)); return n === null ? null : { n, m: null }; }
+    for (const n of occ(t, auj, auj + 3700)) for (const m of momentsDe(t, n)) if (!S.faits.get(cleFait(fidDe(t, m), R.ds(n)))) return { n, m };
     return null;
   }
+  function prochaine(t) { const p = prochaineOcc(t); return p ? p.n : null; }
   function libJour(n, court) {
     const d = n - aujd();
     if (d === 0) return 'aujourd\'hui';
@@ -243,16 +264,17 @@
     return avatar(q.id);
   }
   function ligne(e, opts = {}) {
-    const t = e.t, pc = piece(t.piece), q = qui(t, e.n), etat = e.f ? e.f.e : '';
+    const t = e.t, pc = piece(t.piece), q = qui(t, e.n, e.m), etat = e.f ? e.f.e : '', fid = fidDe(t, e.m), h = heureDe(e);
     const bits = [];
     if (opts.date) bits.push(majuscule(libJour(e.n, true)));
+    if (e.m) bits.push(e.m === 'midi' ? '☀️ midi' : '🌙 soir');
     if (pc) bits.push(esc(pc.emoji + ' ' + pc.nom));
-    if (t.heure) bits.push('🕒 ' + esc(t.heure));
+    if (h) bits.push('🕒 ' + esc(h));
     if (t.duree) bits.push('⏱ ' + (t.duree >= 60 ? (t.duree / 60 + ' h').replace('.5 h', ' h 30') : t.duree + ' min'));
     if (etat === 'fait' && e.f.p && personne(e.f.p)) bits.push('fait par ' + esc(personne(e.f.p).nom));
     if (etat === 'saute') bits.push('sautée');
-    return `<li class="el ${etat}${opts.retard ? ' retard' : ''}" data-act="occ" data-t="${esc(t.id)}" data-n="${e.n}">
-      <button class="coche" type="button" data-act="cocher" data-t="${esc(t.id)}" data-n="${e.n}" aria-label="${etat === 'fait' ? 'Annuler' : 'Marquer comme fait'}">${etat === 'fait' ? '✓' : etat === 'saute' ? '↷' : ''}</button>
+    return `<li class="el ${etat}${opts.retard ? ' retard' : ''}" data-act="occ" data-t="${esc(fid)}" data-n="${e.n}">
+      <button class="coche" type="button" data-act="cocher" data-t="${esc(fid)}" data-n="${e.n}" aria-label="${etat === 'fait' ? 'Annuler' : 'Marquer comme fait'}">${etat === 'fait' ? '✓' : etat === 'saute' ? '↷' : ''}</button>
       <div class="el-txt"><b>${esc(t.nom)}</b><small>${bits.join(' · ')}</small></div>
       ${badgeQui(q)}
     </li>`;
@@ -260,7 +282,7 @@
   function puces() {
     const ps = S.foyer.personnes;
     if (!ps.length) return '';
-    return `<div class="puces">${[['tous', 'Tout le monde']].concat(ps.map(p => [p.id, (p.emoji ? p.emoji + ' ' : '') + p.nom])).concat([['sans', 'Pas attribuées']])
+    return `<div class="puces">${[['tous', 'Tout le monde']].concat(acteurs().map(p => [p.id, (p.emoji ? p.emoji + ' ' : '') + p.nom])).concat([['sans', 'Pas attribuées']])
       .map(([id, lib]) => `<button type="button" class="puce${S.filtre === id ? ' on' : ''}" data-act="filtre" data-id="${esc(id)}">${esc(lib)}</button>`).join('')}</div>`;
   }
   const vide = (emoji, txt) => `<div class="vide"><span>${emoji}</span><p>${txt}</p></div>`;
@@ -270,7 +292,8 @@
     const retard = trier(filtrer(enRetard()));
     const ajd = trier(filtrer(elements(auj, auj)));
     const afaire = ajd.filter(e => !e.f), finies = ajd.filter(e => e.f);
-    const semaine = trier(filtrer(elements(auj + 1, auj + 7)).filter(e => !e.f));
+    // les tâches « pas obligées à chaque fois » (ex. lave-vaisselle) ne sont pas répétées pour chaque jour à venir
+    const semaine = trier(filtrer(elements(auj + 1, auj + 7)).filter(e => !e.f && !e.t.facultatif));
     // tâches sans rien dans les 7 jours (ex. tous les mois) : leur prochaine date
     const dansSemaine = new Set(elements(auj, auj + 7).map(e => e.t.id));
     const plusTard = trier(filtrer(tachesActives().filter(t => !dansSemaine.has(t.id)).map(t => ({ t, n: prochaine(t), f: null })).filter(e => e.n !== null && e.n > auj + 7)));
@@ -329,7 +352,7 @@
     for (let i = 0; i < dec; i++) h += '<span class="cal-vide"></span>';
     for (let n = prem; n <= der; n++) {
       const du = els.filter(e => e.n === n), fin = du.filter(e => e.f).length;
-      const pts = du.slice(0, 4).map(e => { const q = qui(e.t, e.n); const p = q.id ? personne(q.id) : null; return `<i class="${e.f ? 'ok' : ''}" style="${p ? '--c:' + esc(p.couleur) : ''}"></i>`; }).join('');
+      const pts = du.slice(0, 4).map(e => { const q = qui(e.t, e.n, e.m); const p = q.id ? personne(q.id) : null; return `<i class="${e.f ? 'ok' : ''}" style="${p ? '--c:' + esc(p.couleur) : ''}"></i>`; }).join('');
       h += `<button type="button" class="cal-j${n === auj ? ' ajd' : ''}${n === S.jourMois ? ' sel' : ''}${n < auj ? ' passe' : ''}${du.length && fin === du.length ? ' fini' : ''}" data-act="jourmois" data-n="${n}">
         <span>${n - prem + 1}</span><em>${pts}${du.length > 4 ? '<b>+' + (du.length - 4) + '</b>' : ''}</em></button>`;
     }
@@ -355,10 +378,10 @@
       const pc = piece(k);
       h += `<h3 class="titre-sec">${k === '~archive' ? '⏸️ Désactivées' : k === '~sans' ? '🏠 Sans pièce' : esc(pc.emoji + ' ' + pc.nom)}</h3><ul class="liste cartes">`;
       for (const t of g) {
-        const pro = t.archive ? null : prochaine(t), q = pro !== null ? qui(t, pro) : { mode: (t.qui || {}).mode };
+        const po = t.archive ? null : prochaineOcc(t), pro = po ? po.n : null, q = po ? qui(t, po.n, po.m) : { mode: (t.qui || {}).mode };
         const enPause = !t.archive && (t.pauses || []).some(p => p.du && p.au && aujd() >= R.dn(p.du) && aujd() <= R.dn(p.au));
         h += `<li class="carte" data-act="editer" data-t="${esc(t.id)}"><div class="el-txt"><b>${esc(t.nom)}</b>
-          <small>${esc(resumeT(t))}${t.heure ? ' · 🕒 ' + esc(t.heure) : ''}</small>
+          <small>${esc(resumeT(t))}${avecMidi(t) ? ' · midi et soir le ' + esc(t.midi.jours.map(j => R.JOURS_COURTS[j]).join(', ')) : ''}${t.heure ? ' · 🕒 ' + esc(t.heure) : ''}</small>
           <small class="pro">${t.archive ? 'Désactivée' : pro === null ? (typeDe(t) === 'suite' ? 'Arrivera quand l\'autre tâche sera faite' : 'Plus rien de prévu') : 'Prochaine fois : ' + esc(libJour(pro))}${enPause ? ' · <span class="tag">en pause</span>' : ''}${q.mode === 'tour' ? ' · chacun son tour' : ''}</small></div>${badgeQui(q)}</li>`;
       }
       h += '</ul>';
@@ -372,7 +395,7 @@
     let h = `<div class="entete"><h2>Réglages</h2></div>`;
     h += `<div class="bloc"><label class="champ"><span>Nom du foyer</span><input id="rNom" maxlength="40" value="${esc(f.nom)}"></label></div>`;
     h += `<div class="bloc"><div class="bloc-tete"><h3>Personnes</h3><button class="btn petit" type="button" data-act="ajPers">+ Ajouter</button></div>
-      ${f.personnes.length ? '<ul class="liste-reg">' + f.personnes.map(p => `<li>${avatar(p.id)}<b>${esc(p.nom)}</b><button type="button" class="lien" data-act="modPers" data-id="${esc(p.id)}">Modifier</button></li>`).join('') + '</ul>' : '<p class="aide">Ajoute les membres de la famille pour répartir les tâches (facultatif).</p>'}</div>`;
+      ${f.personnes.length ? '<ul class="liste-reg">' + f.personnes.map(p => `<li>${avatar(p.id)}<b>${esc(p.nom)}</b>${p.spectateur ? '<span class="tag">👀 regarde seulement</span>' : ''}<button type="button" class="lien" data-act="modPers" data-id="${esc(p.id)}">Modifier</button></li>`).join('') + '</ul>' : '<p class="aide">Ajoute les membres de la famille pour répartir les tâches (facultatif).</p>'}</div>`;
     h += `<div class="bloc"><div class="bloc-tete"><h3>Pièces</h3><button class="btn petit" type="button" data-act="ajPiece">+ Ajouter</button></div>
       <ul class="liste-reg">${f.pieces.map(p => `<li><span class="emo">${esc(p.emoji)}</span><b>${esc(p.nom)}</b><button type="button" class="lien" data-act="modPiece" data-id="${esc(p.id)}">Modifier</button></li>`).join('')}</ul></div>`;
     h += `<div class="bloc"><h3>Ce téléphone</h3>
@@ -434,26 +457,27 @@
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('vu'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('vu'), 3200); }
 
   /* action sur une occurrence */
-  function feuilleOcc(id, n) {
-    const t = Object.assign({ id }, S.taches[id]); if (!S.taches[id]) return;
-    const f = S.faits.get(cleFait(id, R.ds(n))), q = qui(t, n), ps = S.foyer.personnes;
-    let h = `<h2>${esc(t.nom)}</h2><p class="sous">${esc(majuscule(libJour(n)))} · ${esc(resumeT(t))}</p>`;
+  function feuilleOcc(fid, n) {
+    const id = baseId(fid); if (!S.taches[id]) return;
+    const t = Object.assign({ id }, S.taches[id]), m = momentDe(fid, n);
+    const f = S.faits.get(cleFait(fid, R.ds(n))), q = qui(t, n, m), ps = acteurs();
+    let h = `<h2>${esc(t.nom)}${m ? (m === 'midi' ? ' · ☀️ midi' : ' · 🌙 soir') : ''}</h2><p class="sous">${esc(majuscule(libJour(n)))} · ${esc(resumeT(t))}</p>`;
     if (q.mode === 'tour') h += `<p class="info">C'est le tour ${deNom(personne(q.id).nom)}<b>${esc(personne(q.id).nom)}</b>${q.suivant !== q.id ? ', puis ' + esc(personne(q.suivant).nom) : ''}${(t.qui || {}).surFait ? ' (le tour passe quand c\'est fait)' : ''}.</p>`;
     else if (q.mode === 'personne') h += `<p class="info">Tâche ${deNom(personne(q.id).nom)}<b>${esc(personne(q.id).nom)}</b>.</p>`;
     else if (q.mode === 'tous') h += `<p class="info">N'importe qui peut la faire.</p>`;
     if (t.note) h += `<p class="note">${esc(t.note)}</p>`;
     if (f) {
       h += `<p class="info">${f.e === 'fait' ? '✓ Faite' : '↷ Sautée'}${f.p && personne(f.p) ? ' par ' + esc(personne(f.p).nom) : ''}.</p>
-        <button class="btn sec large" type="button" data-act="annulerOcc" data-t="${esc(id)}" data-n="${n}">Annuler (remettre à faire)</button>`;
+        <button class="btn sec large" type="button" data-act="annulerOcc" data-t="${esc(fid)}" data-n="${n}">Annuler (remettre à faire)</button>`;
     } else {
-      h += `<button class="btn large" type="button" data-act="faitPar" data-t="${esc(id)}" data-n="${n}" data-p="">✓ C'est fait${(() => { const p = parDefaut(q); return p ? ' (' + esc(personne(p).nom) + ')' : ''; })()}</button>`;
-      if (ps.length > 1) h += `<p class="sous">Fait par quelqu'un d'autre :</p><div class="rangee">${ps.map(p => `<button class="btn sec" type="button" data-act="faitPar" data-t="${esc(id)}" data-n="${n}" data-p="${esc(p.id)}">${avatar(p.id, true)} ${esc(p.nom)}</button>`).join('')}</div>`;
-      h += `<button class="btn sec large" type="button" data-act="sauter" data-t="${esc(id)}" data-n="${n}">↷ Sauter cette fois</button>`;
+      h += `<button class="btn large" type="button" data-act="faitPar" data-t="${esc(fid)}" data-n="${n}" data-p="">✓ C'est fait${(() => { const p = parDefaut(q); return p ? ' (' + esc(personne(p).nom) + ')' : ''; })()}</button>`;
+      if (ps.length > 1) h += `<p class="sous">Fait par quelqu'un d'autre :</p><div class="rangee">${ps.map(p => `<button class="btn sec" type="button" data-act="faitPar" data-t="${esc(fid)}" data-n="${n}" data-p="${esc(p.id)}">${avatar(p.id, true)} ${esc(p.nom)}</button>`).join('')}</div>`;
+      h += `<button class="btn sec large" type="button" data-act="sauter" data-t="${esc(fid)}" data-n="${n}">↷ Sauter cette fois</button>`;
     }
     h += `<button class="btn lien-btn large" type="button" data-act="editer" data-t="${esc(id)}">Modifier la tâche</button>`;
     ouvrir(h);
   }
-  const parDefaut = q => (q.mode === 'tour' || q.mode === 'personne') ? q.id : (S.moi && personne(S.moi) ? S.moi : null);
+  const parDefaut = q => (q.mode === 'tour' || q.mode === 'personne') ? q.id : (S.moi && acteur(S.moi) ? S.moi : null);
   function marquer(id, n, etat, par) {
     envoyer('mn_marquer', { p_tache: id, p_jour: R.ds(n), p_etat: etat, p_par: par || null });
   }
@@ -475,13 +499,14 @@
     base.qui = Object.assign({ mode: 'aucun', personnes: [], decalage: 0 }, base.qui || {});
     base.pauses = base.pauses || [];
     E = { id: id || null, d: base, prochainPour: null };
-    const pro = id ? prochaine(Object.assign({ id }, base)) : null;
-    if (id && base.qui.mode === 'tour' && pro !== null) E.prochainPour = qui(Object.assign({ id }, base), pro).id;
+    base.qui.personnes = base.qui.personnes.filter(acteur);
+    const po = id ? prochaineOcc(Object.assign({ id }, base)) : null;
+    if (id && base.qui.mode === 'tour' && po) E.prochainPour = qui(Object.assign({ id }, base), po.n, po.m).id;
     rendreEditeur();
   }
   const tog = (act, val, on, lib, extra = '') => `<button type="button" class="tg${on ? ' on' : ''}" data-act="${act}" data-v="${esc(val)}" ${extra}>${lib}</button>`;
   function rendreEditeur() {
-    const d = E.d, r = d.rep, ps = S.foyer.personnes;
+    const d = E.d, r = d.rep, ps = acteurs();
     const nb = (lib1, libN) => `<label class="inline">${lib1} <input type="number" min="1" max="999" id="eN" value="${r.n}" inputmode="numeric"> ${libN}</label>`;
     let rep = '';
     switch (r.type) {
@@ -512,8 +537,14 @@
     else if (q.mode === 'tour') {
       quiH += `<p class="sous">Qui participe ? (l'ordre = l'ordre où tu les touches)</p><div class="rangee">${ps.map(p => { const i = q.personnes.indexOf(p.id); return tog('quiTour', p.id, i >= 0, (i >= 0 ? '<em>' + (i + 1) + '</em>' : '') + avatar(p.id, true) + ' ' + esc(p.nom)); }).join('')}</div>`;
       quiH += `<label class="case"><input type="checkbox" id="eSurFait"${q.surFait ? ' checked' : ''}><span><b>Le tour passe seulement quand c'est fait</b><small>Si la personne ne l'a pas faite, c'est toujours son tour. Sinon, le tour change à chaque date.</small></span></label>`;
-      if (q.personnes.length > 1) quiH += `<label class="champ"><span>La prochaine fois, c'est le tour de</span><select id="eProchain">${q.personnes.filter(personne).map(id => `<option value="${esc(id)}"${E.prochainPour === id ? ' selected' : ''}>${esc(personne(id).nom)}</option>`).join('')}</select></label>`;
+      if (q.personnes.length > 1) quiH += `<label class="champ"><span>La prochaine fois, c'est le tour de</span><select id="eProchain">${q.personnes.filter(acteur).map(id => `<option value="${esc(id)}"${E.prochainPour === id ? ' selected' : ''}>${esc(personne(id).nom)}</option>`).join('')}</select></label>`;
     }
+    const mj = (d.midi && d.midi.jours) || [];
+    const midiH = ['une', 'apres', 'suite'].includes(r.type) ? '' : `<div class="champ"><span>Repas du midi aussi</span>
+      <div class="jours">${ORDRE_JS.map(j => tog('midiJour', j, mj.includes(j), R.JOURS_COURTS[j])).join('')}</div>
+      <p class="aide">Les jours cochés (ex. sam et dim), la tâche est à faire <b>le midi et le soir</b>, et le tour change entre les deux.</p>
+      ${mj.length ? `<label class="inline">Heure du midi <input type="time" id="eHeureMidi" value="${esc(d.heureMidi || '12:00')}"></label>` : ''}</div>`;
+    const facH = `<label class="case"><input type="checkbox" id="eFacultatif"${d.facultatif ? ' checked' : ''}><span><b>Pas obligée à chaque fois</b><small>Jamais « en retard » : elle reste à faire tant que personne ne l'a cochée (ex. vider le lave-vaisselle quand il est plein).</small></span></label>`;
     const piecesH = `<div class="rangee">${tog('piece', '', !d.piece, '🏠 Aucune')}${S.foyer.pieces.map(p => tog('piece', p.id, d.piece === p.id, esc(p.emoji + ' ' + p.nom))).join('')}</div>`;
     const pausesH = d.pauses.map((p, i) => `<div class="pause"><label>Du <input type="date" data-pause="${i}" data-k="du" value="${esc(p.du)}"></label><label>au <input type="date" data-pause="${i}" data-k="au" value="${esc(p.au)}"></label><button type="button" class="rond petit" data-act="suppPause" data-v="${i}" aria-label="Retirer cette pause">×</button></div>`).join('');
     const h = `<h2>${E.id ? 'Modifier la tâche' : 'Nouvelle tâche'}</h2>
@@ -525,7 +556,9 @@
       <div class="deux"><label class="champ"><span>${r.type === 'une' ? 'Date' : 'À partir du'}</span><input type="date" id="eDebut" value="${esc(d.debut)}"></label>
         ${r.type === 'une' ? '' : `<label class="champ"><span>Jusqu'au (facultatif)</span><input type="date" id="eFin" value="${esc(d.fin || '')}"></label>`}</div>
       ${r.type === 'une' ? '' : `<div class="champ"><span>Pauses (vacances…)</span>${pausesH}<button class="btn sec petit" type="button" data-act="ajPause">+ Ajouter une pause</button></div>`}
+      ${midiH}
       <div class="champ"><span>Qui s'en occupe ?</span>${quiH}</div>
+      ${r.type === 'une' ? '' : facH}
       <div class="deux"><label class="champ"><span>Heure (facultatif)</span><input type="time" id="eHeure" value="${esc(d.heure || '')}"></label>
         <label class="champ"><span>Durée</span><select id="eDuree">${DUREES.map(v => `<option value="${v}"${+d.duree === v ? ' selected' : ''}>${v === 0 ? '—' : v < 60 ? v + ' min' : (v / 60 + ' h').replace('.5 h', ' h 30')}</option>`).join('')}</select></label></div>
       <label class="champ"><span>Note (facultatif)</span><textarea id="eNote" maxlength="300" rows="2" placeholder="ex. produit sous l'évier">${esc(d.note || '')}</textarea></label>
@@ -543,6 +576,8 @@
     if (v('eN') !== null) { let nv = parseInt(v('eN'), 10); if (isNaN(nv)) nv = d.rep.type === 'suite' ? 0 : 1; d.rep.n = Math.max(d.rep.type === 'suite' ? 0 : 1, Math.min(999, nv)); }
     if (v('eSource') !== null) d.rep.source = v('eSource');
     const sf = $('#eSurFait'); if (sf) d.qui.surFait = sf.checked;
+    const fa = $('#eFacultatif'); if (fa) d.facultatif = fa.checked;
+    if (v('eHeureMidi') !== null) d.heureMidi = v('eHeureMidi');
     if (v('eDebut')) d.debut = v('eDebut');
     d.fin = v('eFin') || '';
     if (v('eHeure') !== null) d.heure = v('eHeure');
@@ -566,18 +601,22 @@
     if (!d.heure) delete d.heure;
     if (!d.note) delete d.note;
     if (!d.duree) delete d.duree;
+    if (!d.facultatif || r.type === 'une') delete d.facultatif;
+    if (!d.midi || !d.midi.jours || !d.midi.jours.length || ['une', 'apres', 'suite'].includes(r.type)) { delete d.midi; delete d.heureMidi; }
+    else { d.midi.jours = d.midi.jours.map(Number).sort(); if (!d.heureMidi) d.heureMidi = '12:00'; }
     // décalage de rotation pour que « la prochaine fois » tombe sur la bonne personne
     const q = d.qui;
-    q.personnes = q.personnes.filter(personne);
+    q.personnes = q.personnes.filter(acteur);
     if (q.mode === 'personne') q.personnes = q.personnes.slice(0, 1);
     if (q.mode !== 'tour') q.decalage = 0;
     if (q.mode !== 'tour' || !q.surFait) delete q.surFait;
     if (q.mode === 'tour' && q.personnes.length) {
       const id = E.id || '__brouillon';
       const t = Object.assign({ id }, d);
-      const pro = prochaine(t);
+      q.decalage = 0;
+      const po = prochaineOcc(t);
       const voulu = Math.max(0, q.personnes.indexOf(E.prochainPour));
-      if (pro !== null) { const idx = indexTour(t, pro); q.decalage = ((voulu - idx) % q.personnes.length + q.personnes.length) % q.personnes.length; }
+      if (po) { const idx = indexTour(t, po.n, po.m); q.decalage = ((voulu - idx) % q.personnes.length + q.personnes.length) % q.personnes.length; }
     }
     return d;
   }
@@ -590,9 +629,17 @@
       const due = R.prochaineApres(t, faitsDe(t.id));
       if (due !== null) prochaines = [due];
     } else if (d.rep.type === 'suite') prochaines = occSuite(t, auj, auj + 3700).filter(n => !S.faits.get(cleFait(t.id, R.ds(n)))).slice(0, 6);
-    else prochaines = R.occurrences(t, Math.max(auj, R.dn(d.debut)), auj + 3700).slice(0, 6);
+    else {
+      prochaines = [];
+      for (const n of R.occurrences(t, Math.max(auj, R.dn(d.debut)), auj + 3700)) {
+        for (const m of momentsDe(t, n)) if (!S.faits.get(cleFait(fidDe(t, m), R.ds(n)))) prochaines.push({ n, m });
+        if (prochaines.length >= 6) break;
+      }
+      prochaines = prochaines.slice(0, 6);
+    }
+    prochaines = prochaines.map(x => typeof x === 'number' ? { n: x, m: null } : x);
     el.innerHTML = `<b>${esc(resumeT(t))}</b>${d.fin ? ' · jusqu\'au ' + esc(libJour(R.dn(d.fin))) : ''}
-      ${prochaines.length ? '<ul>' + prochaines.map(n => { const q = qui(t, n); return `<li><span class="d">${esc(majuscule(libJour(n, true)))}</span>${q.id ? ' ' + avatar(q.id, true) + ' ' + esc(personne(q.id).nom) : ''}</li>`; }).join('') + '</ul>' : d.rep.type === 'suite' ? (d.rep.source ? '<p class="aide">Elle apparaîtra dès que l\'autre tâche sera cochée.</p>' + (() => { if (d.qui.mode !== 'tour' || !d.qui.personnes.length) return ''; const q = qui(t, auj + 1); return q.id ? '<p class="aide">La prochaine fois : ' + avatar(q.id, true) + ' ' + esc(personne(q.id).nom) + '</p>' : ''; })() : '<p class="aide">Choisis la tâche d\'avant.</p>') : '<p class="aide">Aucune date à venir avec ces réglages.</p>'}
+      ${prochaines.length ? '<ul>' + prochaines.map(({ n, m }) => { const q = qui(t, n, m); return `<li><span class="d">${esc(majuscule(libJour(n, true)))}${m ? (m === 'midi' ? ' midi' : ' soir') : ''}</span>${q.id ? ' ' + avatar(q.id, true) + ' ' + esc(personne(q.id).nom) : ''}</li>`; }).join('') + '</ul>' : d.rep.type === 'suite' ? (d.rep.source ? '<p class="aide">Elle apparaîtra dès que l\'autre tâche sera cochée.</p>' + (() => { if (d.qui.mode !== 'tour' || !d.qui.personnes.length) return ''; const q = qui(t, auj + 1); return q.id ? '<p class="aide">La prochaine fois : ' + avatar(q.id, true) + ' ' + esc(personne(q.id).nom) + '</p>' : ''; })() : '<p class="aide">Choisis la tâche d\'avant.</p>') : '<p class="aide">Aucune date à venir avec ces réglages.</p>'}
       ${d.rep.type === 'apres' && prochaines.length ? '<p class="aide">Puis ' + d.rep.n + ' jour(s) après chaque fois.</p>' : ''}`;
   }
   function enregistrer() {
@@ -640,6 +687,7 @@
       <label class="champ"><span>Prénom ou surnom</span><input id="pNom" maxlength="24" value="${esc(p.nom)}" autofocus></label>
       <div class="champ"><span>Emoji</span><div class="rangee emojis">${EMOJIS_P.map(e => tog('pEmoji', e, p.emoji === e, e)).join('')}</div></div>
       <div class="champ"><span>Couleur</span><div class="rangee">${COULEURS.map(c => `<button type="button" class="pastille-c${p.couleur === c ? ' on' : ''}" style="--c:${c}" data-act="pCouleur" data-v="${c}" aria-label="Couleur ${c}"></button>`).join('')}</div></div>
+      <label class="case"><input type="checkbox" id="pSpect"${p.spectateur ? ' checked' : ''}><span><b>Regarde seulement</b><small>Voit tout, mais ne reçoit aucune tâche (ex. les parents).</small></span></label>
       <div class="actions">${id ? '<button class="btn danger" type="button" data-act="suppPers">Retirer</button>' : ''}<span class="espace"></span><button class="btn sec" type="button" data-act="fermer">Annuler</button><button class="btn" type="button" data-act="okPers">OK</button></div>`;
     ouvrir(h);
     feuillePersonne.p = Object.assign({}, p); feuillePersonne.nouveau = !id;
@@ -718,8 +766,8 @@
       const f = S.faits.get(cleFait(t, R.ds(n)));
       if (f) marquer(t, n, null);
       else {
-        const tt = Object.assign({ id: t }, S.taches[t]);
-        marquer(t, n, 'fait', parDefaut(qui(tt, n)));
+        const tt = Object.assign({ id: baseId(t) }, S.taches[baseId(t)]);
+        marquer(t, n, 'fait', parDefaut(qui(tt, n, momentDe(t, n))));
         if (navigator.vibrate) navigator.vibrate(15);
       }
       return;
@@ -734,6 +782,7 @@
         case 'jourMois': bascule(r.joursMois, +v); break;
         case 'nieme': bascule(r.niemes, +v); break;
         case 'jourSemN': bascule(r.joursSem, +v); break;
+        case 'midiJour': if (!E.d.midi) E.d.midi = { jours: [], debut: R.ds(aujd()) }; bascule(E.d.midi.jours, +v); break;
         case 'piece': E.d.piece = v; break;
         case 'quiMode': q.mode = v; if (v === 'personne' && q.personnes.length > 1) q.personnes = q.personnes.slice(0, 1); break;
         case 'quiUn': q.personnes = [v]; break;
@@ -750,10 +799,10 @@
     }
     switch (a) {
       case 'occ': feuilleOcc(t, n); break;
-      case 'faitPar': marquer(t, n, 'fait', b.dataset.p || parDefaut(qui(Object.assign({ id: t }, S.taches[t]), n))); fermer(); break;
+      case 'faitPar': marquer(t, n, 'fait', b.dataset.p || parDefaut(qui(Object.assign({ id: baseId(t) }, S.taches[baseId(t)]), n, momentDe(t, n)))); fermer(); break;
       case 'sauter': marquer(t, n, 'saute', S.moi || null); toast('Sautée pour cette fois'); fermer(); break;
       case 'annulerOcc': marquer(t, n, null); fermer(); break;
-      case 'editer': if (!$('#feuille').hidden) { $('#feuille').hidden = true; $('#voile').hidden = true; feuilleFermer = null; } editer(t); break;
+      case 'editer': if (!$('#feuille').hidden) { $('#feuille').hidden = true; $('#voile').hidden = true; feuilleFermer = null; } editer(baseId(t)); break;
       case 'nouvelle': editer(null); break;
       case 'modeles': feuilleModeles(); break;
       case 'ajModeles': ajouterModeles(); break;
@@ -768,7 +817,8 @@
       case 'pCouleur': feuillePersonne.p.couleur = v; b.parentNode.querySelectorAll('.pastille-c').forEach(x => x.classList.toggle('on', x === b)); break;
       case 'okPers': {
         const p = feuillePersonne.p; p.nom = $('#pNom').value.trim(); if (!p.nom) { toast('Écris un prénom.'); return; }
-        if (feuillePersonne.nouveau) S.foyer.personnes.push(p); else Object.assign(personne(p.id), p);
+        if ($('#pSpect').checked) p.spectateur = true; else delete p.spectateur;
+        if (feuillePersonne.nouveau) S.foyer.personnes.push(p); else S.foyer.personnes = S.foyer.personnes.map(x => x.id === p.id ? p : x);
         if (feuillePersonne.pourMoi) { S.moi = p.id; lsSet('mn_moi_' + S.cle, p.id); feuillePersonne.pourMoi = false; }
         sauverFoyer(); fermer(); break;
       }
