@@ -12,7 +12,7 @@
   const ymd = n => { const d = new Date(n * JOUR_MS); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()]; };
   const deYmd = (y, m, d) => Math.round(Date.UTC(y, m, d) / JOUR_MS);
   const jourSem = n => ((n % 7) + 11) % 7;             // 0 = dimanche (le 1/1/1970 était un jeudi)
-  const semaine = n => Math.floor((n + 3) / 7);         // semaines commençant le lundi
+  const semaine = n => Math.floor((n + 4) / 7);         // semaines commençant le dimanche
   const nbJoursMois = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   const mod = (a, b) => ((a % b) + b) % b;
   const aujourdhui = () => { const d = new Date(); return deYmd(d.getFullYear(), d.getMonth(), d.getDate()); };
@@ -112,7 +112,7 @@
   }
 
   const lesJours = js => {
-    const ordre = [1, 2, 3, 4, 5, 6, 0].filter(j => js.map(Number).includes(j));
+    const ordre = [0, 1, 2, 3, 4, 5, 6].filter(j => js.map(Number).includes(j));
     if (ordre.length === 7) return 'tous les jours';
     if (ordre.length === 5 && !ordre.includes(0) && !ordre.includes(6)) return 'en semaine (lundi → vendredi)';
     if (ordre.length === 2 && ordre.includes(0) && ordre.includes(6)) return 'le week-end';
@@ -141,7 +141,7 @@
       }
       case 'mois_nieme': {
         const ns = r.niemes.map(Number).sort((a, b) => (a === -1 ? 9 : a) - (b === -1 ? 9 : b)).map(ord);
-        const js = [1, 2, 3, 4, 5, 6, 0].filter(j => r.joursSem.map(Number).includes(j)).map(j => JOURS[j]);
+        const js = [0, 1, 2, 3, 4, 5, 6].filter(j => r.joursSem.map(Number).includes(j)).map(j => JOURS[j]);
         s = 'Le ' + liste(ns) + ' ' + liste(js) + (r.n === 1 ? ' du mois' : r.n === 2 ? ' du mois, un mois sur deux' : ' du mois, tous les ' + r.n + ' mois');
         break;
       }

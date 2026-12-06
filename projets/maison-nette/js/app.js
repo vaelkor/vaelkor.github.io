@@ -31,7 +31,7 @@
   ];
   const DUREES = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120];
   const TYPES = [['une', 'Une fois'], ['jours', 'Tous les X jours'], ['semaines', 'Semaines'], ['mois_jour', 'Mois (date)'], ['mois_nieme', 'Mois (ex. 3e jeudi)'], ['ans', 'Chaque année'], ['apres', 'Après la dernière fois'], ['suite', 'Après une autre tâche']];
-  const ORDRE_JS = [1, 2, 3, 4, 5, 6, 0];
+  const ORDRE_JS = [0, 1, 2, 3, 4, 5, 6];         // semaines du dimanche au samedi
   const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const LETTRE_JS = { 1: 'L', 2: 'M', 3: 'M', 4: 'J', 5: 'V', 6: 'S', 0: 'D' };
 
@@ -298,14 +298,14 @@
 
   function vueSemaine() {
     const auj = aujd();
-    const lundi = auj - ((R.jourSem(auj) + 6) % 7) + 7 * S.semaineDecal;
-    const els = filtrer(elements(lundi, lundi + 6));
-    const [, m1, j1] = R.ymd(lundi), [, m2, j2] = R.ymd(lundi + 6);
+    const debutSem = auj - R.jourSem(auj) + 7 * S.semaineDecal;
+    const els = filtrer(elements(debutSem, debutSem + 6));
+    const [, m1, j1] = R.ymd(debutSem), [, m2, j2] = R.ymd(debutSem + 6);
     let h = `<div class="nav-per"><button type="button" class="rond" data-act="sem" data-d="-1" aria-label="Semaine précédente">‹</button>
       <div><h2>Semaine du ${j1}${m1 !== m2 ? ' ' + R.MOIS[m1] : ''} au ${j2} ${R.MOIS[m2]}</h2>${S.semaineDecal ? '<button type="button" class="lien" data-act="sem" data-d="0">Revenir à cette semaine</button>' : '<p class="sur">Cette semaine</p>'}</div>
       <button type="button" class="rond" data-act="sem" data-d="1" aria-label="Semaine suivante">›</button></div>`;
     h += puces();
-    for (let n = lundi; n < lundi + 7; n++) {
+    for (let n = debutSem; n < debutSem + 7; n++) {
       const du = trier(els.filter(e => e.n === n));
       const tot = du.reduce((s, e) => s + (+e.t.duree || 0), 0);
       h += `<div class="jour-bloc${n === auj ? ' ajd' : ''}${n < auj ? ' passe' : ''}"><div class="jour-tete"><b>${esc(majuscule(R.JOURS[R.jourSem(n)]))} ${R.ymd(n)[2]}</b>${n === auj ? '<span class="tag">aujourd\'hui</span>' : ''}<small>${du.length ? du.length + ' tâche' + (du.length > 1 ? 's' : '') + (tot ? ' · ~' + (tot >= 60 ? Math.floor(tot / 60) + ' h ' + (tot % 60 ? String(tot % 60).padStart(2, '0') : '') : tot + ' min') : '') : 'libre'}</small></div>
@@ -325,7 +325,7 @@
       <button type="button" class="rond" data-act="mois" data-d="1" aria-label="Mois suivant">›</button></div>`;
     h += puces();
     h += '<div class="cal"><div class="cal-tete">' + ORDRE_JS.map(j => `<span>${LETTRE_JS[j]}</span>`).join('') + '</div><div class="cal-grille">';
-    const dec = (R.jourSem(prem) + 6) % 7;
+    const dec = R.jourSem(prem);
     for (let i = 0; i < dec; i++) h += '<span class="cal-vide"></span>';
     for (let n = prem; n <= der; n++) {
       const du = els.filter(e => e.n === n), fin = du.filter(e => e.f).length;

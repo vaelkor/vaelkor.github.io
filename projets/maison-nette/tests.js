@@ -26,4 +26,6 @@ eq('résumé semaine', R.resume({ debut: '2026-12-01', rep: { type: 'semaines', 
 eq('résumé suite 0', R.resume({ debut: '2026-12-01', nomSource: 'Faire une lessive', rep: { type: 'suite', n: 0 } }), 'Juste après « Faire une lessive »');
 eq('suite n=0 gardé', R.norm({ debut: '2026-12-01', rep: { type: 'suite', n: 0 } }).n, 0);
 eq('jours n=0 → 1', R.norm({ debut: '2026-12-01', rep: { type: 'jours', n: 0 } }).n, 1);
+eq('1 sem sur 2 dim+lun (semaine dimanche)', occ({ debut: '2026-12-06', rep: { type: 'semaines', n: 2, jours: [0, 1] } }, '2026-12-01', '2026-12-31'), ['2026-12-06', '2026-12-07', '2026-12-20', '2026-12-21']);
+eq('dimanche début de semaine', R.semaine(R.dn('2026-12-06')), R.semaine(R.dn('2026-12-12')));
 console.log(ok + ' ok, ' + ko + ' ko'); if (typeof process !== 'undefined') process.exit(ko ? 1 : 0);
