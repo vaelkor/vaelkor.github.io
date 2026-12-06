@@ -122,6 +122,7 @@
       const d = await rpc('mn_charger', { p_cle: S.cle });
       appliquerServeur(d, false);
       S.chargeOk = true;
+      setTimeout(verifierMoi, 50);
       sauverCache(); etatSync(true);
       if (!document.querySelector('.feuille:not([hidden]) input:focus, .feuille:not([hidden]) textarea:focus')) rendre();
       else rendreFond();
@@ -227,6 +228,7 @@
   }
   const dateLongue = n => { const [, m, j] = R.ymd(n); return (j === 1 ? '1er' : j) + ' ' + R.MOIS[m]; };
   const deNom = nom => /^[aeiouyhàâéèêëîïôöûü]/i.test(nom) ? 'd’' : 'de ';
+  const appareil = () => matchMedia('(pointer: coarse)').matches ? 'ce téléphone' : 'cet ordi';
   const majuscule = s => s.charAt(0).toUpperCase() + s.slice(1);
 
   /* ---------- rendu ---------- */
@@ -364,7 +366,7 @@
     h += `<div class="bloc"><div class="bloc-tete"><h3>Pièces</h3><button class="btn petit" type="button" data-act="ajPiece">+ Ajouter</button></div>
       <ul class="liste-reg">${f.pieces.map(p => `<li><span class="emo">${esc(p.emoji)}</span><b>${esc(p.nom)}</b><button type="button" class="lien" data-act="modPiece" data-id="${esc(p.id)}">Modifier</button></li>`).join('')}</ul></div>`;
     h += `<div class="bloc"><h3>Ce téléphone</h3>
-      <label class="champ"><span>Qui utilise ce téléphone ?</span><select id="rMoi"><option value="">Personne en particulier</option>${f.personnes.map(p => `<option value="${esc(p.id)}"${S.moi === p.id ? ' selected' : ''}>${esc(p.nom)}</option>`).join('')}</select></label>
+      <label class="champ"><span>Qui utilise ${appareil()} ?</span><select id="rMoi"><option value="">Personne en particulier</option>${f.personnes.map(p => `<option value="${esc(p.id)}"${S.moi === p.id ? ' selected' : ''}>${esc(p.nom)}</option>`).join('')}</select></label>
       <p class="aide">Quand tu coches une tâche « n'importe qui », elle est notée à ton nom.</p>
       <label class="champ"><span>Thème</span><select id="rTheme"><option value="auto"${th === 'auto' ? ' selected' : ''}>Automatique</option><option value="clair"${th === 'clair' ? ' selected' : ''}>Clair</option><option value="sombre"${th === 'sombre' ? ' selected' : ''}>Sombre</option></select></label></div>`;
     h += `<div class="bloc"><h3>Partager avec la famille</h3>
@@ -417,6 +419,7 @@
     document.body.classList.remove('fige');
     const cb = feuilleFermer; feuilleFermer = null; if (cb) cb();
     rendre();
+    setTimeout(verifierMoi, 250);
   }
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('vu'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('vu'), 3200); }
 
@@ -621,6 +624,7 @@
   /* ---------- personnes / pièces ---------- */
   function sauverFoyer() { envoyer('mn_foyer_sauver', { p_donnees: JSON.parse(JSON.stringify(S.foyer)) }); }
   function feuillePersonne(id) {
+    feuillePersonne.pourMoi = false;
     const p = id ? personne(id) : { id: uid(), nom: '', emoji: EMOJIS_P[S.foyer.personnes.length % EMOJIS_P.length], couleur: COULEURS[S.foyer.personnes.length % COULEURS.length] };
     const h = `<h2>${id ? 'Modifier' : 'Ajouter une personne'}</h2>
       <label class="champ"><span>Prénom ou surnom</span><input id="pNom" maxlength="24" value="${esc(p.nom)}" autofocus></label>
@@ -676,7 +680,7 @@
   function cleDepuis(txt) { const m = String(txt || '').match(/foyer=([a-f0-9]{32,80})/i) || String(txt || '').trim().match(/^([a-f0-9]{64})$/i); return m ? m[1].toLowerCase() : null; }
   function entrer(cle) {
     S.cle = cle; lsSet('mn_cle', cle);
-    S.moi = lsGet('mn_moi_' + cle, '');
+    S.moi = lsGet('mn_moi_' + cle, '') || ''; S.moiDemande = false;
     history.replaceState(null, '', location.pathname + location.search + '#foyer=' + cle);
     ['#haut', '#onglets'].forEach(s => { $(s).hidden = false; });
     S.foyer = { nom: 'Maison', personnes: [], pieces: [] }; S.taches = {}; S.faits = new Map();
@@ -755,6 +759,7 @@
       case 'okPers': {
         const p = feuillePersonne.p; p.nom = $('#pNom').value.trim(); if (!p.nom) { toast('Écris un prénom.'); return; }
         if (feuillePersonne.nouveau) S.foyer.personnes.push(p); else Object.assign(personne(p.id), p);
+        if (feuillePersonne.pourMoi) { S.moi = p.id; lsSet('mn_moi_' + S.cle, p.id); feuillePersonne.pourMoi = false; }
         sauverFoyer(); fermer(); break;
       }
       case 'suppPers': {
@@ -820,15 +825,25 @@
   });
   $('#voile').addEventListener('click', fermer);
   $('#fab').addEventListener('click', () => editer(null));
-  $('#btnMoi').addEventListener('click', () => {
+  function demanderMoi() {
     const ps = S.foyer.personnes;
-    if (!ps.length) { S.onglet = 'reglages'; rendre(); toast('Ajoute d\'abord des personnes.'); return; }
-    ouvrir(`<h2>Qui utilise ce téléphone ?</h2><p class="sous">Pour savoir à qui noter les tâches cochées, et filtrer « mes tâches ».</p>
-      <div class="rangee">${ps.map(p => `<button type="button" class="btn sec" data-act="choisirMoi" data-id="${esc(p.id)}">${avatar(p.id, true)} ${esc(p.nom)}</button>`).join('')}<button type="button" class="btn sec" data-act="choisirMoi" data-id="">Personne en particulier</button></div>`);
-  });
+    S.moiDemande = true;
+    ouvrir(`<h2>Qui utilise ${appareil()} ?</h2><p class="sous">Les tâches que tu coches seront notées à ce nom. Tu pourras changer en touchant la bulle en haut à droite.</p>
+      <div class="choix-moi">${ps.map(p => `<button type="button" class="btn sec" data-act="choisirMoi" data-id="${esc(p.id)}">${avatar(p.id)} ${esc(p.nom)}</button>`).join('')}</div>
+      <button type="button" class="btn sec large" data-act="ajPersMoi">+ Je ne suis pas dans la liste</button>
+      <button type="button" class="btn lien-btn large" data-act="choisirMoi" data-id="">Personne en particulier (appareil partagé)</button>`);
+  }
+  function verifierMoi() {
+    if (!S.cle || S.moiDemande || !S.foyer.personnes.length || !$('#feuille').hidden) return;
+    const m = lsGet('mn_moi_' + S.cle, null);
+    if (m === '' || (m && personne(m))) return;      // déjà choisi (et la personne existe encore)
+    demanderMoi();
+  }
+  $('#btnMoi').addEventListener('click', demanderMoi);
   document.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-act="choisirMoi"]'); if (!b) return;
-    S.moi = b.dataset.id; lsSet('mn_moi_' + S.cle, S.moi); if (S.moi) S.filtre = S.moi; fermer();
+    const b = ev.target.closest('[data-act="choisirMoi"], [data-act="ajPersMoi"]'); if (!b) return;
+    if (b.dataset.act === 'ajPersMoi') { $('#feuille').hidden = true; feuilleFermer = null; feuillePersonne(null); feuillePersonne.pourMoi = true; return; }
+    S.moi = b.dataset.id; lsSet('mn_moi_' + S.cle, S.moi); fermer();
   });
   window.addEventListener('hashchange', () => { const c = cleDepuis(location.hash); if (c && c !== S.cle) entrer(c); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && S.cle) { charger(true); vider(); } });
