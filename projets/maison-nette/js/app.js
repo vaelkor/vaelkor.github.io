@@ -270,7 +270,10 @@
     const retard = trier(filtrer(enRetard()));
     const ajd = trier(filtrer(elements(auj, auj)));
     const afaire = ajd.filter(e => !e.f), finies = ajd.filter(e => e.f);
-    const demain = trier(filtrer(elements(auj + 1, auj + 1)));
+    const semaine = trier(filtrer(elements(auj + 1, auj + 7)).filter(e => !e.f));
+    // tâches sans rien dans les 7 jours (ex. tous les mois) : leur prochaine date
+    const dansSemaine = new Set(elements(auj, auj + 7).map(e => e.t.id));
+    const plusTard = trier(filtrer(tachesActives().filter(t => !dansSemaine.has(t.id)).map(t => ({ t, n: prochaine(t), f: null })).filter(e => e.n !== null && e.n > auj + 7)));
     const total = ajd.length, nbF = finies.filter(e => e.f.e === 'fait').length;
     let h = `<div class="entete"><p class="sur">${esc(majuscule(R.JOURS[R.jourSem(auj)]))}</p><h2>${esc(dateLongue(auj))}</h2></div>`;
     h += puces();
@@ -282,7 +285,14 @@
     h += `<h3 class="titre-sec">À faire aujourd'hui</h3>`;
     h += afaire.length ? `<ul class="liste">${afaire.map(e => ligne(e)).join('')}</ul>` : vide('🌿', total ? 'Tout est réglé pour aujourd\'hui.' : 'Rien de prévu aujourd\'hui.');
     if (finies.length) h += `<h3 class="titre-sec">Déjà fait</h3><ul class="liste">${finies.map(e => ligne(e)).join('')}</ul>`;
-    if (demain.length) h += `<h3 class="titre-sec gris">Demain</h3><ul class="liste attenue">${demain.map(e => ligne(e)).join('')}</ul>`;
+    if (semaine.length) {
+      h += `<h3 class="titre-sec">Cette semaine</h3>`;
+      for (let n = auj + 1; n <= auj + 7; n++) {
+        const du = semaine.filter(e => e.n === n);
+        if (du.length) h += `<p class="sous-jour">${esc(majuscule(libJour(n)))}</p><ul class="liste attenue">${du.map(e => ligne(e)).join('')}</ul>`;
+      }
+    }
+    if (plusTard.length) h += `<h3 class="titre-sec">Plus tard</h3><ul class="liste attenue">${plusTard.map(e => ligne(e, { date: true })).join('')}</ul>`;
     return h;
   }
 
