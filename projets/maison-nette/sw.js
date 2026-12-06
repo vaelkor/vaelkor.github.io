@@ -1,6 +1,6 @@
 /* Maison nette — service worker : réseau d'abord, cache en secours hors ligne (les appels Supabase ne sont pas mis en cache) */
-const CACHE = 'maison-nette-v1';
-const FICHIERS = ['./', 'index.html', 'style.css?v=1', 'js/recur.js?v=1', 'js/app.js?v=1', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'maison-nette-v2';
+const FICHIERS = ['./', 'index.html', 'style.css?v=2', 'js/recur.js?v=2', 'js/app.js?v=2', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).catch(() => { }).then(() => self.skipWaiting()));
 });

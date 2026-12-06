@@ -258,3 +258,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 }
 .toast.vu { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.case { display: flex; gap: 10px; align-items: flex-start; background: var(--carte2); border-radius: 12px; padding: 10px 12px; margin: 4px 0 12px; cursor: pointer; }
+.case input { width: 22px; height: 22px; min-height: 0; accent-color: var(--accent); flex: none; margin-top: 1px; }
+.case span { display: flex; flex-direction: column; }
+.case small { color: var(--doux); font-size: .8rem; }

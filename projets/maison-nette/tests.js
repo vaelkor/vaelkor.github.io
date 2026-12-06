@@ -23,4 +23,7 @@ eq('résumé 1/2 sem', R.resume({ debut: '2026-12-01', rep: { type: 'semaines', 
 eq('résumé 1 jour/2', R.resume({ debut: '2026-12-01', rep: { type: 'jours', n: 2 } }), 'Un jour sur deux');
 eq('résumé 1er et 3e', R.resume({ debut: '2026-12-01', rep: { type: 'mois_nieme', niemes: [3, 1], joursSem: [1, 4] } }), 'Le 1er et 3e lundi et jeudi du mois');
 eq('résumé semaine', R.resume({ debut: '2026-12-01', rep: { type: 'semaines', n: 1, jours: [1, 2, 3, 4, 5] } }), 'Chaque semaine, en semaine (lundi → vendredi)');
+eq('résumé suite 0', R.resume({ debut: '2026-12-01', nomSource: 'Faire une lessive', rep: { type: 'suite', n: 0 } }), 'Juste après « Faire une lessive »');
+eq('suite n=0 gardé', R.norm({ debut: '2026-12-01', rep: { type: 'suite', n: 0 } }).n, 0);
+eq('jours n=0 → 1', R.norm({ debut: '2026-12-01', rep: { type: 'jours', n: 0 } }).n, 1);
 console.log(ok + ' ok, ' + ko + ' ko'); if (typeof process !== 'undefined') process.exit(ko ? 1 : 0);

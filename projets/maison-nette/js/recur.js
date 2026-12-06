@@ -28,7 +28,8 @@
   /* Normalise une répétition (valeurs par défaut) */
   function norm(t) {
     const r = Object.assign({ type: 'semaines', n: 1 }, t.rep || {});
-    r.n = Math.max(1, Math.min(999, parseInt(r.n, 10) || 1));
+    let nv = parseInt(r.n, 10); if (isNaN(nv)) nv = 1;
+    r.n = Math.max(r.type === 'suite' ? 0 : 1, Math.min(999, nv));
     const deb = dn(t.debut);
     if (r.type === 'semaines' && !(r.jours && r.jours.length)) r.jours = [jourSem(deb)];
     if (r.type === 'mois_jour' && !(r.joursMois && r.joursMois.length)) r.joursMois = [ymd(deb)[2]];
@@ -146,6 +147,7 @@
       }
       case 'ans': { const [, m, d] = ymd(dn(t.debut)); s = (r.n === 1 ? 'Tous les ans' : r.n === 2 ? 'Un an sur deux' : 'Tous les ' + r.n + ' ans') + ', le ' + (d === 1 ? '1er' : d) + ' ' + MOIS[m]; break; }
       case 'apres': s = (r.n === 1 ? 'Le lendemain' : r.n + ' jours') + ' après la dernière fois'; break;
+      case 'suite': s = (r.n === 0 ? 'Juste après' : r.n === 1 ? 'Le lendemain de' : r.n + ' jours après') + ' « ' + (t.nomSource || 'une autre tâche') + ' »'; break;
       default: s = '';
     }
     return s;
