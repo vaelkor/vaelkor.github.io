@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1720">
+<title>Maison nette · les tâches de la maison en famille</title>
+<meta name="description" content="Maison nette : organise les tâches ménagères de toute la famille. Répétitions ultra réglables (un jour sur deux, une semaine sur deux, le 3e jeudi du mois…), chacun son tour, synchronisé sur tous les téléphones.">
+<meta property="og:title" content="Maison nette">
+<meta property="og:description" content="Les tâches de la maison, partagées en famille, avec des répétitions réglables à fond.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=1">
+<script>
+if (/[?&](dbg|test)=1/.test(location.search)) {
+  window.addEventListener('error', function (e) {
+    var d = document.createElement('pre');
+    d.className = 'errjs';
+    d.textContent = 'ERRJS ' + e.message + ' @' + (e.filename || '') + ':' + e.lineno + ':' + e.colno;
+    d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:1000;background:#b00;color:#fff;font:12px monospace;padding:6px;white-space:pre-wrap';
+    (document.body || document.documentElement).appendChild(d);
+  });
+}
+(function () { try { var t = localStorage.getItem('mn_theme'); if (t === 'clair' || t === 'sombre') document.documentElement.dataset.theme = t; } catch (e) { } })();
+</script>
+</head>
+<body>
+<header class="haut" id="haut" hidden>
+  <div class="haut-titre">
+    <span class="logo" aria-hidden="true">✨</span>
+    <div>
+      <h1 id="nomFoyer">Maison nette</h1>
+      <p class="sync" id="sync"><span class="pastille"></span><span id="syncTxt">Synchronisé</span></p>
+    </div>
+  </div>
+  <button class="moi" id="btnMoi" type="button" title="Qui utilise ce téléphone ?"></button>
+</header>
+
+<main id="vue" class="vue"></main>
+
+<button class="fab" id="fab" type="button" aria-label="Nouvelle tâche" hidden>+</button>
+
+<nav class="onglets" id="onglets" hidden>
+  <button type="button" data-onglet="jour"><span>☀️</span>Aujourd'hui</button>
+  <button type="button" data-onglet="semaine"><span>🗓️</span>Semaine</button>
+  <button type="button" data-onglet="mois"><span>📅</span>Mois</button>
+  <button type="button" data-onglet="taches"><span>📋</span>Tâches</button>
+  <button type="button" data-onglet="reglages"><span>⚙️</span>Réglages</button>
+</nav>
+
+<div class="voile" id="voile" hidden></div>
+<section class="feuille" id="feuille" role="dialog" aria-modal="true" hidden></section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/recur.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () { });
+</script>
+</body>
+</html>

@@ -157,6 +157,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Maison nette",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Les tâches de la maison partagées en famille, avec des répétitions réglables à fond.",
+    description: "L'appli pour répartir le ménage à la maison, synchronisée sur tous les téléphones de la famille grâce à un simple lien (pas de compte à créer). Chaque tâche se répète exactement comme on veut : un jour sur deux, une semaine sur deux le lundi et le jeudi, le 3e jeudi du mois, le dernier jour du mois, tous les ans, ou 14 jours après la dernière fois où c'est fait. On peut mettre des pauses pour les vacances, une date de fin, sauter une fois, et choisir qui s'en occupe : une personne, n'importe qui, ou chacun son tour avec rotation automatique. Vue du jour, de la semaine et calendrier du mois, avec un aperçu des prochaines dates pendant qu'on règle la tâche. Marche aussi hors ligne.",
+    images: ["images/maison-nette.jpg"],
+    emoji: "🧽",
+    outils: ["HTML / CSS / JS", "Supabase", "PWA"],
+    liens: [
+      { texte: "Ouvrir l'appli", url: "projets/maison-nette/" },
+    ],
+  },
+
+  {
     titre: "On mange quoi ce soir ?",
     type: "Appli",
     statut: "Terminé",

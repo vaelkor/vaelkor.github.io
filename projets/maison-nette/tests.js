@@ -1,0 +1,26 @@
+// node tests.js (ou dans le navigateur après recur.js)
+const R = typeof require !== 'undefined' ? require('./js/recur.js') : Recur; let ok = 0, ko = 0;
+const eq = (nom, a, b) => { const A = JSON.stringify(a), B = JSON.stringify(b); if (A === B) ok++; else { ko++; console.log('KO', nom, '\n  obtenu ', A, '\n  attendu', B); } };
+const occ = (t, a, b) => R.occurrences(t, R.dn(a), R.dn(b)).map(R.ds);
+eq('jourSem 2026-12-06 dimanche', R.jourSem(R.dn('2026-12-06')), 0);
+eq('jourSem 2026-12-10 jeudi', R.jourSem(R.dn('2026-12-10')), 4);
+eq('1 jour sur 2', occ({ debut: '2026-12-01', rep: { type: 'jours', n: 2 } }, '2026-12-04', '2026-12-10'), ['2026-12-05', '2026-12-07', '2026-12-09']);
+eq('3e jeudi', occ({ debut: '2026-12-01', rep: { type: 'mois_nieme', n: 1, niemes: [3], joursSem: [4] } }, '2026-12-01', '2027-03-31'), ['2026-12-17', '2027-01-21', '2027-02-18', '2027-03-18']);
+eq('dernier vendredi', occ({ debut: '2026-12-01', rep: { type: 'mois_nieme', n: 1, niemes: [-1], joursSem: [5] } }, '2026-12-01', '2027-01-31'), ['2026-12-25', '2027-01-29']);
+eq('5e lundi absent', occ({ debut: '2026-12-01', rep: { type: 'mois_nieme', n: 1, niemes: [5], joursSem: [1] } }, '2026-12-01', '2027-03-31'), ['2027-03-29']);
+eq('1 semaine sur 2 lun+jeu', occ({ debut: '2026-12-07', rep: { type: 'semaines', n: 2, jours: [1, 4] } }, '2026-12-01', '2026-12-31'), ['2026-12-07', '2026-12-10', '2026-12-21', '2026-12-24']);
+eq('semaine défaut = jour du début', occ({ debut: '2026-12-06', rep: { type: 'semaines', n: 1 } }, '2026-12-01', '2026-12-20'), ['2026-12-06', '2026-12-13', '2026-12-20']);
+eq('le 31 et dernier', occ({ debut: '2027-01-01', rep: { type: 'mois_jour', n: 1, joursMois: [31, -1] } }, '2027-01-01', '2027-04-30'), ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']);
+eq('1 mois sur 2 le 15', occ({ debut: '2026-11-03', rep: { type: 'mois_jour', n: 2, joursMois: [15] } }, '2026-11-01', '2027-04-30'), ['2026-11-15', '2027-01-15', '2027-03-15']);
+eq('tous les ans', occ({ debut: '2024-03-12', rep: { type: 'ans', n: 1 } }, '2026-01-01', '2027-12-31'), ['2026-03-12', '2027-03-12']);
+eq('fin + pause', occ({ debut: '2026-12-01', fin: '2026-12-12', pauses: [{ du: '2026-12-04', au: '2026-12-08' }], rep: { type: 'jours', n: 1 } }, '2026-12-01', '2026-12-31'), ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12']);
+eq('une fois', occ({ debut: '2026-12-09', rep: { type: 'une' } }, '2026-12-01', '2026-12-31'), ['2026-12-09']);
+eq('apres sans fait', R.ds(R.prochaineApres({ debut: '2026-12-01', rep: { type: 'apres', n: 14 } }, [])), '2026-12-01');
+eq('apres fait le 3', R.ds(R.prochaineApres({ debut: '2026-12-01', rep: { type: 'apres', n: 14 } }, [{ j: '2026-12-01', qj: R.dn('2026-12-03') }])), '2026-12-17');
+eq('index rotation', R.indexOcc({ debut: '2026-12-01', rep: { type: 'jours', n: 2 } }, R.dn('2026-12-07')), 3);
+eq('résumé 3e jeudi', R.resume({ debut: '2026-12-01', rep: { type: 'mois_nieme', niemes: [3], joursSem: [4] } }), 'Le 3e jeudi du mois');
+eq('résumé 1/2 sem', R.resume({ debut: '2026-12-01', rep: { type: 'semaines', n: 2, jours: [6] } }), 'Une semaine sur deux, le samedi');
+eq('résumé 1 jour/2', R.resume({ debut: '2026-12-01', rep: { type: 'jours', n: 2 } }), 'Un jour sur deux');
+eq('résumé 1er et 3e', R.resume({ debut: '2026-12-01', rep: { type: 'mois_nieme', niemes: [3, 1], joursSem: [1, 4] } }), 'Le 1er et 3e lundi et jeudi du mois');
+eq('résumé semaine', R.resume({ debut: '2026-12-01', rep: { type: 'semaines', n: 1, jours: [1, 2, 3, 4, 5] } }), 'Chaque semaine, en semaine (lundi → vendredi)');
+console.log(ok + ' ok, ' + ko + ' ko'); if (typeof process !== 'undefined') process.exit(ko ? 1 : 0);
