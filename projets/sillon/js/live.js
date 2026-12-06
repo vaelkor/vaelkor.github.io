@@ -146,7 +146,7 @@
         if (ch === '*') { i++; const f = num(); if (!(f > 0 && f <= 64)) err('« * » demande un nombre entre 1 et 64', i - 1); node = { t: 'fast', f, p: node }; }
         else if (ch === '/') { i++; const f = num(); if (!(f > 0 && f <= 64)) err('« / » demande un nombre entre 1 et 64', i - 1); node = { t: 'fast', f: 1 / f, p: node }; }
         else if (ch === '@') { i++; w = num(); if (!(w > 0 && w <= 64)) err('« @ » demande un nombre plus grand que 0'); }
-        else if (ch === '!') { i++; const m = /^\d+/.exec(src.slice(i)); if (m) { i += m[0].length; rep = SL.clamp(+m[0], 1, 64); } else rep++; }
+        else if (ch === '!') { i++; const m = /^\d+/.exec(src.slice(i)); if (m) { i += m[0].length; rep = SL.clamp(+m[0], 1, 999); } else rep++; }
         else if (ch === '?') { i++; let pr = 0.5; const m = /^(0?\.\d+|1(\.0*)?|0)/.exec(src.slice(i)); if (m) { i += m[0].length; pr = +m[0]; } node = { t: 'deg', pr, p: node, seed: base + i }; }
         else if (ch === '(') {
           const at = i; i++; ws(); const k = num(); ws();
