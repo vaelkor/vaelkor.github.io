@@ -102,7 +102,7 @@ code{font:14px "IBM Plex Mono",monospace;overflow-wrap:anywhere;color:var(--blue
         <div><code>instrument("piano")</code> : piano, orgue, guitare, basse, violon, flute, synthe</div>
         <div><code>print(...)</code> (Python) ou <code>console.log(...)</code> (JS) écrit dessous</div>
       </div>
-      <p class="note">Les boucles, les variables, le hasard : tout ce que le langage sait faire peut écrire de la musique. Python se charge au premier lancement (une dizaine de Mo, ensuite c'est en cache).</p>
+      <p class="note">Tempo, mesure, tonalité, clé et instrument peuvent changer en plein morceau : appelle-les entre deux notes. Les boucles, les variables, le hasard : tout ce que le langage sait faire peut écrire de la musique. Python se charge au premier lancement (une dizaine de Mo, ensuite c'est en cache).</p>
     </details>
   </section>
 </main>
@@ -189,7 +189,17 @@ function dur(d) {
   if (q <= 0) throw new Error(`durée ${d} trop courte (minimum 0.25)`);
   return q;
 }
-function push(ev) { if (song.events.length >= 4000) throw new Error("trop de notes (4000 maximum) : une boucle infinie ?"); song.events.push(ev); }
+function push(ev) { if (song.events.length >= 6000) throw new Error("trop de notes (6000 maximum) : une boucle infinie ?"); song.events.push(ev); }
+/* Réglage : avant la 1re note il règle le début du morceau, après il crée un changement en cours de route. */
+function setCtl(field, value) {
+  if (!song.events.some(e => !e.ctl)) song[field] = value;
+  else push({ ctl: field, value });
+}
+const LABELS = { piano:"Piano", orgue:"Orgue", guitare:"Guitare", basse:"Basse", violon:"Violon", flute:"Flûte", synthe:"Synthé" };
+function walk(sg, fn) {          // parcourt les évènements avec l'état courant (tempo, mesure…)
+  const cur = { bpm: sg.bpm, meter: sg.meter, key: sg.key, clef: sg.clef, instr: sg.instr };
+  for (const ev of sg.events) { if (ev.ctl) cur[ev.ctl] = ev.value; fn(ev, cur); }
+}
 const API = {
   note(p, d = 1) { push({ pitches: [parsePitch(p)], dur: dur(d) }); },
   accord(ps, d = 1) {
@@ -199,20 +209,20 @@ const API = {
   },
   silence(d = 1) { push({ pitches: [], dur: dur(d) }); },
   titre(t) { song.title = String(t).slice(0, 80); },
-  tempo(b) { const v = Number(b); if (!(v >= 20 && v <= 300)) throw new Error("tempo entre 20 et 300"); song.bpm = Math.round(v); },
+  tempo(b) { const v = Number(b); if (!(v >= 20 && v <= 300)) throw new Error("tempo entre 20 et 300"); setCtl("bpm", Math.round(v)); },
   mesure(m) {
     const r = /^\s*(\d{1,2})\s*\/\s*(2|4|8|16)\s*$/.exec(String(m));
     if (!r || +r[1] < 1) throw new Error(`mesure inconnue « ${m} » (exemples : "4/4", "3/4", "6/8")`);
-    song.meter = [+r[1], +r[2]];
+    setCtl("meter", [+r[1], +r[2]]);
   },
-  tonalite(k) { song.key = parseKey(k); },
+  tonalite(k) { setCtl("key", parseKey(k)); },
   cle(c) {
     const s = plain(c);
-    if (["sol","g","treble","aigu"].includes(s)) song.clef = "treble";
-    else if (["fa","f","bass","basse"].includes(s)) song.clef = "bass";
+    if (["sol","g","treble","aigu"].includes(s)) setCtl("clef", "treble");
+    else if (["fa","f","bass","basse"].includes(s)) setCtl("clef", "bass");
     else throw new Error(`clé inconnue « ${c} » ("sol" ou "fa")`);
   },
-  instrument(n) { const s = plain(n); if (!(s in INSTR)) throw new Error(`instrument inconnu « ${n} »`); song.instr = s.replace("û","u").replace("é","e"); }
+  instrument(n) { const s = plain(n); if (!(s in INSTR)) throw new Error(`instrument inconnu « ${n} »`); setCtl("instr", s); }
 };
 Object.assign(API, { rest: API.silence, chord: API.accord, title: API.titre, key: API.tonalite, clef: API.cle, time: API.mesure, tonalité: API.tonalite, clé: API.cle });
 
@@ -231,20 +241,43 @@ function abcPitch(pt, state, kacc) {
 }
 function toAbc(sg, perLine) {
   const [num, den] = sg.meter;
-  const unitsBar = num * 16 / den;
-  const beat = den === 8 && num % 3 === 0 ? 6 : 16 / Math.min(den, 4);
-  const kacc = keyAccs(sg.key.sig);
+  let unitsBar = num * 16 / den;
+  const beatOf = (n, d) => d === 8 && n % 3 === 0 ? 6 : 16 / Math.min(d, 4);
+  let beat = beatOf(num, den);
+  let kacc = keyAccs(sg.key.sig), key = sg.key, clef = sg.clef;
   let body = "", pos = 0, bars = 0, state = {};
+  let label = sg.events.some(e => e.ctl === "instr") ? LABELS[sg.instr] : "";
+  const clefTxt = c => c === "bass" ? " clef=bass" : " clef=treble";
   for (const ev of sg.events) {
+    if (ev.ctl) {
+      if (ev.ctl === "bpm") body += `[Q:1/4=${ev.value}] `;
+      else if (ev.ctl === "instr") label = LABELS[ev.value];
+      else if (ev.ctl === "meter") {
+        if (pos) {               // changement en plein milieu d'une mesure : on la complète
+          body += split(unitsBar - pos).map(u => "x" + (u > 1 ? u : "")).join("") + "| ";
+          bars++; pos = 0; state = {};
+        }
+        const [n, d] = ev.value;
+        unitsBar = n * 16 / d; beat = beatOf(n, d);
+        body += `[M:${n}/${d}] `;
+      } else {
+        if (ev.ctl === "key") { key = ev.value; kacc = keyAccs(key.sig); state = {}; }
+        else clef = ev.value;
+        body = body.replace(/\[K:[^\]]*\] $/, "");   // tonalité + clé d'affilée : un seul changement
+        body += `[K:${key.abc}${clefTxt(clef)}] `;
+      }
+      continue;
+    }
     let left = Math.round(ev.dur * 4);
     while (left > 0) {
-      const room = unitsBar - (pos % unitsBar);
+      const room = unitsBar - pos;
       const take = Math.min(left, room);
       const parts = split(take);
       parts.forEach((u, i) => {
         const last = i === parts.length - 1 && take === left;
-        let tok;
-        if (!ev.pitches.length) tok = "z";
+        let tok = "";
+        if (label) { body += `"^${label}"`; label = ""; }
+        if (!ev.pitches.length) tok += "z";
         else if (ev.pitches.length === 1) tok = abcPitch(ev.pitches[0], state, kacc);
         else tok = "[" + ev.pitches.map(p => abcPitch(p, state, kacc)).join("") + "]";
         body += tok + (u > 1 ? u : "") + (ev.pitches.length && !last ? "-" : "");
@@ -252,13 +285,13 @@ function toAbc(sg, perLine) {
         if (pos % beat === 0) body += " ";
       });
       left -= take;
-      if (pos % unitsBar === 0) {
-        bars++; state = {};
+      if (pos === unitsBar) {
+        bars++; state = {}; pos = 0;
         body += (bars % perLine === 0) ? "|\n" : "| ";
       }
     }
   }
-  if (pos % unitsBar) { const rest = unitsBar - pos % unitsBar; body += split(rest).map(u => "x" + (u > 1 ? u : "")).join("") + "|"; }
+  if (pos) body += split(unitsBar - pos).map(u => "x" + (u > 1 ? u : "")).join("") + "|";
   body = body.replace(/\|\s*$/, "|]");
   const t = sg.title.replace(/[\r\n%]/g, " ");
   return `X:1\nT:${t}\nM:${num}/${den}\nL:1/16\nQ:1/4=${sg.bpm}\nK:${sg.key.abc}${sg.clef === "bass" ? " clef=bass" : ""}\n${body}\n`;
@@ -346,11 +379,13 @@ async function run() {
         new Function(...names, "console", "print", code)(...names.map(n => API[n]), { log, info: log, warn: log, error: log }, log);
       } catch (e) { out(e.message, "err"); return; }
     }
-    if (!song.events.length) { out("Aucune note : ajoute note(\"do4\", 1) par exemple.", "err"); return; }
+    const nb = song.events.filter(e => !e.ctl).length;
+    if (!nb) { out("Aucune note : ajoute note(\"do4\", 1) par exemple.", "err"); return; }
     lastSong = song;
     draw();
-    const beats = song.events.reduce((a, e) => a + e.dur, 0);
-    out(`${song.events.length} évènements, ${beats} temps, ${Math.round(beats * 60 / song.bpm)} s.`, "ok");
+    let beats = 0, secs = 0;
+    walk(song, (ev, cur) => { if (!ev.ctl) { beats += ev.dur; secs += ev.dur * 60 / cur.bpm; } });
+    out(`${nb} évènements, ${beats} temps, ${Math.round(secs)} s.`, "ok");
     ["play", "pdf", "midi"].forEach(id => $(id).disabled = false);
   } catch (e) {
     out("Erreur : " + (e && e.message || e), "err");
@@ -395,18 +430,19 @@ function play() {
     actx.resume();
   } catch { out("Le son n'est pas disponible ici.", "err"); return; }
   master = actx.createGain(); master.gain.value = 0.6; master.connect(actx.destination);
-  const spb = 60 / lastSong.bpm, t0 = actx.currentTime + 0.12;
-  let beat = 0;
-  for (const ev of lastSong.events) {
-    const nd = ev.dur * spb * (lastSong.instr === "orgue" ? 1 : 0.95);
-    ev.pitches.forEach(p => voice(p.midi, t0 + beat * spb, nd, lastSong.instr));
-    beat += ev.dur;
-  }
+  const t0 = actx.currentTime + 0.12;
+  let at = 0;
+  walk(lastSong, (ev, cur) => {
+    if (ev.ctl) return;
+    const spb = 60 / cur.bpm;
+    const nd = ev.dur * spb * (cur.instr === "orgue" ? 1 : 0.95);
+    ev.pitches.forEach(p => voice(p.midi, t0 + at, nd, cur.instr));
+    at += ev.dur * spb;
+  });
   playing = true;
   $("stop").disabled = false;
   try {
     timer = new ABCJS.TimingCallbacks(rendered, {
-      qpm: lastSong.bpm,
       eventCallback(ev) {
         document.querySelectorAll("#score .joue").forEach(e => e.classList.remove("joue"));
         if (!ev) return;
@@ -415,7 +451,7 @@ function play() {
     });
     setTimeout(() => timer && timer.start(), 120);
   } catch { timer = null; }
-  endTimer = setTimeout(stop, (beat * spb + 1) * 1000);
+  endTimer = setTimeout(stop, (at + 1) * 1000);
 }
 function stop() {
   clearTimeout(endTimer);
@@ -450,20 +486,25 @@ function vlq(n) { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) |
 function midiBytes(sg) {
   const TPQ = 480, evs = [];
   let tick = 0;
-  for (const ev of sg.events) {
+  // [tick, priorité, octets…] : les réglages passent avant les notes qui commencent au même moment
+  const tempoEv = b => { const us = Math.round(60000000 / b); return [0xff, 0x51, 3, us >> 16 & 255, us >> 8 & 255, us & 255]; };
+  const meterEv = ([n, d]) => [0xff, 0x58, 4, n, Math.log2(d), 24, 8];
+  const keyEv = k => [0xff, 0x59, 2, k.sig & 255, /m$/.test(k.abc) ? 1 : 0];
+  evs.push([0, 0, ...tempoEv(sg.bpm)], [0, 0, ...meterEv(sg.meter)], [0, 0, ...keyEv(sg.key)], [0, 0, 0xc0, INSTR[sg.instr]]);
+  walk(sg, ev => {
+    if (ev.ctl === "bpm") evs.push([tick, 0, ...tempoEv(ev.value)]);
+    else if (ev.ctl === "meter") evs.push([tick, 0, ...meterEv(ev.value)]);
+    else if (ev.ctl === "key") evs.push([tick, 0, ...keyEv(ev.value)]);
+    else if (ev.ctl === "instr") evs.push([tick, 1, 0xc0, INSTR[ev.value]]);
+    if (ev.ctl) return;
     const len = Math.round(ev.dur * TPQ);
-    ev.pitches.forEach(p => { evs.push([tick, 1, 0x90, p.midi, 90]); evs.push([tick + len, 0, 0x80, p.midi, 0]); });
+    ev.pitches.forEach(p => { evs.push([tick, 2, 0x90, p.midi, 90]); evs.push([tick + len, 0, 0x80, p.midi, 0]); });
     tick += len;
-  }
+  });
   evs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const us = Math.round(60000000 / sg.bpm);
-  const [num, den] = sg.meter;
-  let tr = [0, 0xff, 0x51, 3, us >> 16 & 255, us >> 8 & 255, us & 255,
-            0, 0xff, 0x58, 4, num, Math.log2(den), 24, 8,
-            0, 0xff, 0x59, 2, sg.key.sig & 255, /m$/.test(sg.key.abc) ? 1 : 0,
-            0, 0xc0, INSTR[sg.instr]];
+  const tr = [];
   let last = 0;
-  for (const [t, , st, n, v] of evs) { tr.push(...vlq(t - last), st, n, v); last = t; }
+  for (const [t, , ...bytes] of evs) { tr.push(...vlq(t - last), ...bytes); last = t; }
   tr.push(0, 0xff, 0x2f, 0);
   const head = [0x4d,0x54,0x68,0x64, 0,0,0,6, 0,0, 0,1, TPQ >> 8, TPQ & 255];
   const L = tr.length;
