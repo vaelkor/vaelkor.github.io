@@ -83,6 +83,7 @@ code{font:14px "IBM Plex Mono",monospace;overflow-wrap:anywhere;color:var(--blue
       <button class="b" id="play" disabled title="Lecture / pause (espace)">▶ Écouter</button>
       <button class="b" id="next" disabled aria-label="Mesure suivante" title="Mesure suivante (→)">⏭</button>
       <button class="b" id="stop" disabled aria-label="Stop, retour au début" title="Stop">■</button>
+      <select id="son" aria-label="Son" title="Choisir le son pour écouter"><option value="">Son du code</option></select>
       <span class="grow"></span>
       <button class="b" id="pdf" disabled>PDF</button>
       <button class="b" id="midi" disabled>MIDI</button>
@@ -101,7 +102,8 @@ code{font:14px "IBM Plex Mono",monospace;overflow-wrap:anywhere;color:var(--blue
         <div><code>titre("Ma chanson")</code> · <code>tempo(120)</code></div>
         <div><code>mesure("3/4")</code> · <code>tonalite("sol")</code>, <code>tonalite("la mineur")</code></div>
         <div><code>cle("fa")</code> clé de fa (basse) · <code>cle("sol")</code></div>
-        <div><code>instrument("piano")</code> : piano, orgue, guitare, basse, violon, flute, synthe</div>
+        <div><code>instrument("guitare saturee")</code> : piano, piano electrique, clavecin, orgue, orgue eglise, guitare, guitare electrique, guitare saturee, basse, basse slap, contrebasse, basse synthe, violon, violoncelle, cordes, flute, clarinette, trompette, synthe, synthe pad, chiptune, marimba, cloche, choeur</div>
+        <div>La liste <b>Son</b> du lecteur remplace le son du code pour écouter (choisir un son le fait entendre)</div>
         <div>Lecture : touche une note pour démarrer là · <code>⏮</code> <code>⏭</code> mesure avant / après · espace = pause</div>
         <div><code>print(...)</code> (Python) ou <code>console.log(...)</code> (JS) écrit dessous</div>
       </div>
@@ -182,7 +184,38 @@ function keyAccs(sig) {
 }
 
 /* ---------- Le « morceau » que le code remplit ---------- */
-const INSTR = { piano:0, orgue:19, guitare:24, basse:33, violon:40, flute:73, flûte:73, synthe:80, synthé:80 };
+/* Les sons : nom → [étiquette, famille, programme MIDI, réglages du synthé]
+   w : oscillateurs [forme, rapport de fréquence, volume, désaccord en cents]
+   att : attaque · dec : durée de la résonance (sons qui s'éteignent) · sus : son tenu
+   rel : relâchement · cut : filtre · fenv : éclat au début (× cut) · dist : saturation · vib : [vitesse, cents] */
+const SOUNDS = {
+  piano:              ["Piano", "Pianos", 0,   { w: [["triangle",1,1],["sine",2,.35],["sine",3,.1]], att:.004, dec:1.6, rel:.25, cut:3600, fenv:1.8, vol:.32 }],
+  piano_electrique:   ["Piano électrique", "Pianos", 4, { w: [["sine",1,1],["sine",4,.22],["triangle",1,.25]], att:.003, dec:2.2, rel:.3, cut:3000, vol:.32 }],
+  clavecin:           ["Clavecin", "Pianos", 6, { w: [["sawtooth",1,.7],["square",2,.25]], att:.002, dec:1.1, rel:.12, cut:5200, fenv:1.6, vol:.17 }],
+  orgue:              ["Orgue", "Orgues", 16, { w: [["square",1,.5],["sine",2,.6],["sine",3,.3]], att:.015, sus:1, rel:.06, cut:2600, vol:.14 }],
+  orgue_eglise:       ["Orgue d'église", "Orgues", 19, { w: [["sine",.5,.5],["sine",1,1],["sine",2,.7],["sine",4,.35],["triangle",8,.08]], att:.06, sus:1, rel:.35, cut:4000, vol:.15 }],
+  guitare:            ["Guitare acoustique", "Guitares", 25, { w: [["sawtooth",1,.6],["triangle",1,.6],["sine",2,.2]], att:.003, dec:1.4, rel:.2, cut:2300, fenv:2.2, vol:.24 }],
+  guitare_electrique: ["Guitare électrique", "Guitares", 27, { w: [["sawtooth",1,.7],["square",1,.25,5]], att:.004, dec:2.2, rel:.15, cut:1900, fenv:1.5, vol:.2 }],
+  guitare_saturee:    ["Guitare saturée", "Guitares", 30, { w: [["sawtooth",1,.6],["square",1,.4,9],["sawtooth",.5,.3]], att:.004, dec:3, rel:.1, cut:2800, dist:28, vol:.09 }],
+  basse:              ["Basse", "Basses", 33, { w: [["triangle",1,1],["square",.5,.35]], att:.008, dec:1.5, rel:.12, cut:900, fenv:1.6, vol:.42 }],
+  basse_slap:         ["Basse slap", "Basses", 36, { w: [["square",1,.6],["sawtooth",2,.3]], att:.002, dec:.7, rel:.08, cut:1300, fenv:4, q:4, vol:.3 }],
+  contrebasse:        ["Contrebasse", "Basses", 32, { w: [["sine",1,1],["triangle",2,.3]], att:.03, dec:1.3, rel:.2, cut:700, vol:.5 }],
+  basse_synthe:       ["Basse synthé", "Basses", 38, { w: [["sawtooth",1,.8],["square",.5,.5]], att:.005, sus:1, rel:.08, cut:500, fenv:5, ft:.25, q:6, vol:.26 }],
+  violon:             ["Violon", "Cordes", 40, { w: [["sawtooth",1,.7],["sawtooth",1,.4,6]], att:.12, sus:1, rel:.2, cut:3200, vib:[5.5,14], vol:.13 }],
+  violoncelle:        ["Violoncelle", "Cordes", 42, { w: [["sawtooth",1,.8],["triangle",1,.4]], att:.15, sus:1, rel:.25, cut:1500, vib:[5,12], vol:.2 }],
+  cordes:             ["Ensemble de cordes", "Cordes", 48, { w: [["sawtooth",1,.4,-9],["sawtooth",1,.4,0],["sawtooth",1,.4,9]], att:.35, sus:1, rel:.6, cut:2400, vib:[4.5,6], vol:.11 }],
+  flute:              ["Flûte", "Vents", 73, { w: [["sine",1,1],["triangle",2,.12]], att:.07, sus:1, rel:.12, cut:3200, vib:[5,10], vol:.3 }],
+  clarinette:         ["Clarinette", "Vents", 71, { w: [["square",1,.7],["sine",3,.15]], att:.04, sus:1, rel:.1, cut:1700, vib:[5,5], vol:.17 }],
+  trompette:          ["Trompette", "Vents", 56, { w: [["sawtooth",1,.8],["square",1,.2]], att:.04, sus:1, rel:.1, cut:1400, fenv:2.4, ft:.12, vib:[5.5,7], vol:.15 }],
+  synthe:             ["Synthé lead", "Synthés", 80, { w: [["square",1,.6],["sawtooth",1,.4,8]], att:.01, sus:1, rel:.08, cut:2200, vib:[6,8], vol:.13 }],
+  synthe_pad:         ["Nappe synthé", "Synthés", 88, { w: [["sawtooth",1,.35,-12],["sawtooth",1,.35,12],["triangle",2,.3]], att:.45, sus:1, rel:1, cut:1500, vol:.12 }],
+  chiptune:           ["Chiptune 8-bit", "Synthés", 80, { w: [["square",1,1]], att:.001, sus:1, rel:.02, cut:16000, vol:.09 }],
+  marimba:            ["Marimba", "Percussions", 12, { w: [["sine",1,1],["sine",4,.25]], att:.002, dec:.6, rel:.1, cut:5000, vol:.42 }],
+  cloche:             ["Cloches", "Percussions", 14, { w: [["sine",1,1],["sine",2.76,.45],["sine",5.4,.25],["sine",8.93,.1]], att:.002, dec:3.5, rel:1.2, cut:9000, vol:.25 }],
+  choeur:             ["Chœur", "Voix", 52, { w: [["sawtooth",1,.4,-6],["sawtooth",1,.4,6],["sine",2,.3]], att:.3, sus:1, rel:.5, cut:1100, q:3, vib:[5,9], vol:.15 }],
+};
+const INSTR = Object.fromEntries(Object.entries(SOUNDS).map(([k, v]) => [k, v[2]]));
+const ALIAS = { synthe_lead:"synthe", guitare_acoustique:"guitare", guitare_electrique_saturee:"guitare_saturee", saturee:"guitare_saturee", disto:"guitare_saturee", rhodes:"piano_electrique", pad:"synthe_pad", nappe:"synthe_pad", nappe_synthe:"synthe_pad", cordes_ensemble:"cordes", ensemble_de_cordes:"cordes", cloches:"cloche", choeur:"choeur", chiptune_8_bit:"chiptune", "8_bit":"chiptune", violoncelle:"violoncelle", celo:"violoncelle", cello:"violoncelle" };
 let song;
 function newSong() { song = { title: "Sans titre", bpm: 100, meter: [4, 4], key: { sig: 0, abc: "C" }, clef: "treble", instr: "piano", events: [] }; }
 function dur(d) {
@@ -198,7 +231,7 @@ function setCtl(field, value) {
   if (!song.events.some(e => !e.ctl)) song[field] = value;
   else push({ ctl: field, value });
 }
-const LABELS = { piano:"Piano", orgue:"Orgue", guitare:"Guitare", basse:"Basse", violon:"Violon", flute:"Flûte", synthe:"Synthé" };
+const LABELS = Object.fromEntries(Object.entries(SOUNDS).map(([k, v]) => [k, v[0]]));
 function walk(sg, fn) {          // parcourt les évènements avec l'état courant (tempo, mesure…)
   const cur = { bpm: sg.bpm, meter: sg.meter, key: sg.key, clef: sg.clef, instr: sg.instr };
   for (const ev of sg.events) { if (ev.ctl) cur[ev.ctl] = ev.value; fn(ev, cur); }
@@ -225,7 +258,12 @@ const API = {
     else if (["fa","f","bass","basse"].includes(s)) setCtl("clef", "bass");
     else throw new Error(`clé inconnue « ${c} » ("sol" ou "fa")`);
   },
-  instrument(n) { const s = plain(n); if (!(s in INSTR)) throw new Error(`instrument inconnu « ${n} »`); setCtl("instr", s); }
+  instrument(n) {
+    let s = plain(n).replace(/œ/g, "oe").replace(/[\s'’-]+/g, "_");
+    s = ALIAS[s] || s;
+    if (!(s in SOUNDS)) throw new Error(`instrument inconnu « ${n} ». Choix : ${Object.keys(SOUNDS).join(", ")}`);
+    setCtl("instr", s);
+  }
 };
 Object.assign(API, { rest: API.silence, chord: API.accord, title: API.titre, key: API.tonalite, clef: API.cle, time: API.mesure, tonalité: API.tonalite, clé: API.cle });
 
@@ -425,31 +463,58 @@ async function run() {
 /* ---------- Son (synthé maison) ---------- */
 let actx = null, voices = [], playing = false, timer = null, endTimer = null;
 const freq = m => 440 * Math.pow(2, (m - 69) / 12);
-function voice(m, t, d, inst) {
-  const g = actx.createGain(), f = actx.createBiquadFilter(), o = actx.createOscillator();
-  const o2 = actx.createOscillator();
-  f.type = "lowpass"; f.Q.value = 0.7;
-  const P = {
-    piano:   ["triangle", "sine", 2, 0.30, 0.005, d + 0.4, 3200, true],
-    orgue:   ["square", "sine", 1, 0.12, 0.02, d, 2400, false],
-    guitare: ["sawtooth", "triangle", 1, 0.20, 0.004, d + 0.3, 2000, true],
-    basse:   ["triangle", "square", 0.5, 0.40, 0.01, d + 0.15, 900, true],
-    violon:  ["sawtooth", "sawtooth", 1.003, 0.13, 0.12, d, 2800, false],
-    flute:   ["sine", "triangle", 2, 0.30, 0.06, d, 3000, false],
-    synthe:  ["square", "sawtooth", 1.006, 0.12, 0.01, d, 1800, false]
-  }[inst];
-  const [w1, w2, ratio, vol, att, len, cut, decay] = P;
-  o.type = w1; o2.type = w2;
-  o.frequency.value = freq(m); o2.frequency.value = freq(m) * ratio;
-  f.frequency.value = cut;
-  const g2 = actx.createGain(); g2.gain.value = 0.35;
-  o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(master);
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t + att);
-  if (decay) g.gain.exponentialRampToValueAtTime(0.001, t + len);
-  else { g.gain.setValueAtTime(vol, t + Math.max(att, len - 0.05)); g.gain.linearRampToValueAtTime(0, t + len + 0.05); }
-  if (inst === "violon") { const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 5.5; lg.gain.value = freq(m) * 0.006; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + len + 0.1); voices.push(lfo); }
-  [o, o2].forEach(x => { x.start(t); x.stop(t + len + 0.1); voices.push(x); });
+const curves = {};
+function distCurve(k) {
+  if (!curves[k]) { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } curves[k] = c; }
+  return curves[k];
+}
+function voice(m, t, d, inst, dest = master) {
+  const P = (SOUNDS[inst] || SOUNDS.piano)[3], f0 = freq(m);
+  const pre = actx.createGain(), filt = actx.createBiquadFilter(), env = actx.createGain();
+  filt.type = "lowpass"; filt.Q.value = P.q || 0.7;
+  const cut = Math.min(P.cut, 18000);
+  if (P.fenv) { filt.frequency.setValueAtTime(Math.min(cut * P.fenv, 18000), t); filt.frequency.exponentialRampToValueAtTime(cut, t + (P.ft || 0.15)); }
+  else filt.frequency.value = cut;
+  if (P.dist) { const ws = actx.createWaveShaper(); ws.curve = distCurve(P.dist); ws.oversample = "2x"; pre.connect(ws); ws.connect(filt); }
+  else pre.connect(filt);
+  filt.connect(env); env.connect(dest);
+  // enveloppe de volume
+  let end;
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(P.vol, t + P.att);
+  if (P.sus) {
+    const hold = t + Math.max(P.att, d);
+    env.gain.setValueAtTime(P.vol, hold);
+    env.gain.linearRampToValueAtTime(0, hold + P.rel);
+    end = hold + P.rel;
+  } else {
+    end = t + P.att + Math.min(P.dec, d + P.rel);
+    env.gain.exponentialRampToValueAtTime(0.0008, end);
+  }
+  let lfo = null;
+  if (P.vib) {
+    lfo = actx.createOscillator(); const lg = actx.createGain();
+    lfo.frequency.value = P.vib[0]; lg.gain.value = P.vib[1]; lfo.connect(lg);
+    lfo.start(t); lfo.stop(end + 0.05); voices.push(lfo);
+    lfo.out = lg;
+  }
+  for (const [type, ratio, gain, det] of P.w) {
+    const o = actx.createOscillator(), og = actx.createGain();
+    o.type = type; o.frequency.value = f0 * ratio; if (det) o.detune.value = det;
+    og.gain.value = gain; o.connect(og); og.connect(pre);
+    if (lfo) lfo.out.connect(o.detune);
+    o.start(t); o.stop(end + 0.05); voices.push(o);
+  }
+}
+/* Aperçu d'un son : petit arpège quand on le choisit dans la liste */
+function preview(inst) {
+  if (playing) return;
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch { return; }
+  const g = actx.createGain(); g.gain.value = 0.6; g.connect(actx.destination);
+  const low = /basse/.test(inst) || inst === "contrebasse" || inst === "violoncelle";
+  const base = low ? 36 : 60, t = actx.currentTime + 0.05;
+  [0, 4, 7, 12].forEach((s, i) => voice(base + s, t + i * 0.22, 0.2, inst, g));
+  voice(base, t + 0.9, 0.9, inst, g); voice(base + 4, t + 0.9, 0.9, inst, g); voice(base + 7, t + 0.9, 0.9, inst, g);
 }
 let master = null;
 /* ---------- Lecteur : lecture, pause, mesure avant / après, clic sur une note ---------- */
@@ -491,8 +556,9 @@ function play(from = pos) {
     if (ev.ctl) return;
     const spb = 60 / cur.bpm;
     if (at >= from - 1e-6) {
-      const nd = ev.dur * spb * (cur.instr === "orgue" ? 1 : 0.95);
-      ev.pitches.forEach(p => voice(p.midi, t0 + at - from, nd, cur.instr));
+      const ins = $("son").value || cur.instr;
+      const nd = ev.dur * spb * (SOUNDS[ins][3].sus ? 0.97 : 0.92);
+      ev.pitches.forEach(p => voice(p.midi, t0 + at - from, nd, ins));
     }
     at += ev.dur * spb;
   });
@@ -623,6 +689,18 @@ $("lg-py").onclick = () => lang !== "py" && setLang("py");
 $("lg-js").onclick = () => lang !== "js" && setLang("js");
 $("ex").onchange = e => { if (e.target.value) { $("code").value = EX[lang][e.target.value]; store.set("pc-code-" + lang, $("code").value); e.target.value = ""; run(); } };
 $("run").onclick = run;
+{
+  const groups = {};
+  for (const [k, [label, fam]] of Object.entries(SOUNDS)) (groups[fam] = groups[fam] || []).push(`<option value="${k}">${label}</option>`);
+  $("son").innerHTML += Object.entries(groups).map(([fam, opts]) => `<optgroup label="${fam}">${opts.join("")}</optgroup>`).join("");
+  const saved = store.get("pc-son");
+  if (saved && SOUNDS[saved]) $("son").value = saved;
+  $("son").onchange = () => {
+    store.set("pc-son", $("son").value);
+    if (playing) play(now());              // on change de son sans perdre l'endroit
+    else if ($("son").value) preview($("son").value);
+  };
+}
 $("play").onclick = () => playing ? pause() : play();
 $("stop").onclick = stop;
 $("prev").onclick = () => jump(-1);
