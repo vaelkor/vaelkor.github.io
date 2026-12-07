@@ -202,6 +202,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Partition Code",
+    type: "Appli",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Écris de la musique en code (Python ou JavaScript) et elle devient une vraie partition.",
+    description: "Une appli pour composer en programmant : on écrit note(\"do4\", 1), accord([\"do4\",\"mi4\",\"sol4\"], 2) ou silence(1), et on peut utiliser tout ce que le langage sait faire (boucles, fonctions, hasard). Le code devient une vraie partition gravée, avec tempo, mesure, tonalité, clé de sol ou de fa. On l'écoute avec un petit synthé (piano, orgue, guitare, basse, violon, flûte, synthé) pendant que les notes s'allument, puis on l'exporte en PDF ou en MIDI. Python tourne directement dans le navigateur, même sur téléphone.",
+    images: ["images/partition-code.jpg"],
+    emoji: "🎼",
+    outils: ["HTML / CSS / JS", "Python (Pyodide)", "Web Audio", "PWA"],
+    liens: [
+      { texte: "Ouvrir l'appli", url: "projets/partition-code/" },
+    ],
+  },
+
+  {
     titre: "Le Décideur",
     type: "Appli",
     statut: "Terminé",
