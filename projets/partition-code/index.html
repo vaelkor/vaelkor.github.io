@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partition Code</title>
+<meta name="claude:search" content="Appli où l'on écrit de la musique en code, en Python ou en JavaScript, avec des fonctions comme note, accord et silence. Le code devient une vraie partition sur une portée, qu'on peut écouter avec un petit synthétiseur et exporter en PDF ou en MIDI. Un éditeur de code à gauche, la partition gravée à droite, façon carnet de musique. Ressemble à un mélange d'éditeur de partition et d'outil de live coding musical.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Partition Code">
+<meta name="theme-color" content="#1640d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter+Tight:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  : atelier d'un compositeur-programmeur, net et joyeux
+   IDEA   : un carnet de musique dont la page de gauche est du code et celle de droite la gravure
+   PICTURE: la partition elle-même, grande, qui s'allume note par note pendant la lecture
+   COLOUR and TYPE: bandeau cobalt, papier blanc, encre noire, accent orange ; Inter Tight + IBM Plex Mono
+   LAYOUT : bandeau de titre, deux pages côte à côte (empilées sur téléphone), console dessous */
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f8,#0b0e1a);--paper:light-dark(#fff,#151a2c);--ink:light-dark(#10131c,#e8eaf3);--mut:light-dark(#5a6072,#9aa1b8);--line:light-dark(#dfe2ea,#273050);--blue:#1640d6;--acc:#ff6a1a;--code:light-dark(#fbfbfd,#0f1322)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:18px max(4vw,16px) 16px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+header p{margin:4px 0 0;opacity:.85;font-size:15px}
+.seg{display:flex;background:rgba(255,255,255,.15);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;color:#fff;font:600 15px "Inter Tight",sans-serif;padding:0 16px;min-height:40px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--blue)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;padding:16px max(4vw,16px) 32px;max-width:1500px;margin:auto}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.bar .grow{flex:1}
+select,button.b{font:600 15px "Inter Tight",sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:0 14px;cursor:pointer}
+button.b:hover{border-color:var(--blue)}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button.b:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+textarea{flex:1;min-height:420px;border:0;resize:vertical;padding:14px;background:var(--code);color:var(--ink);font:15px/1.6 "IBM Plex Mono",ui-monospace,monospace;tab-size:4;white-space:pre;overflow:auto}
+textarea:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--blue)}
+#score{padding:10px 6px;min-height:300px;background:#fff;color:#000}
+#score svg{display:block;max-width:100%}
+#score .abcjs-note.joue,#score .abcjs-note.joue path{fill:var(--acc)}
+.vide{color:#6a7080;padding:60px 20px;text-align:center}
+#out{margin:0;padding:10px 14px;font:14px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;color:var(--mut);border-top:1px solid var(--line);min-height:44px;max-height:180px;overflow:auto}
+#out .err{color:light-dark(#c01a1a,#ff8080)}
+#out .ok{color:light-dark(#127a3a,#6fdc98)}
+.wide{grid-column:1/-1}
+details{padding:4px 16px 14px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.api{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px 24px}
+.api div{padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+code{font:14px "IBM Plex Mono",monospace;overflow-wrap:anywhere;color:var(--blue)}
+:root[data-theme=dark] code{color:#8aa4ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) code{color:#8aa4ff}}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+#pdfzone{position:absolute;left:-10000px;top:0;width:760px;background:#fff}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}textarea{min-height:300px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Partition Code</h1><p>Écris du code, il devient une partition.</p></div>
+  <div class="seg" role="group" aria-label="Langage">
+    <button id="lg-py" aria-pressed="true">Python</button>
+    <button id="lg-js" aria-pressed="false">JavaScript</button>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <div class="bar">
+      <select id="ex" aria-label="Exemples"><option value="">Exemples…</option></select>
+      <span class="grow"></span>
+      <button class="b main" id="run">▶ Lancer</button>
+    </div>
+    <textarea id="code" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code"></textarea>
+    <pre id="out" aria-live="polite">Ctrl + Entrée pour lancer.</pre>
+  </section>
+  <section class="card">
+    <div class="bar">
+      <button class="b" id="play" disabled>▶ Écouter</button>
+      <button class="b" id="stop" disabled>■ Stop</button>
+      <span class="grow"></span>
+      <button class="b" id="pdf" disabled>PDF</button>
+      <button class="b" id="midi" disabled>MIDI</button>
+    </div>
+    <div id="score"><div class="vide">Lance ton code pour voir la partition ici.</div></div>
+  </section>
+  <section class="card wide">
+    <details open>
+      <summary>Aide-mémoire</summary>
+      <div class="api">
+        <div><code>note("do4", 1)</code> une note. <code>do4</code> = <code>C4</code> = do du milieu du piano</div>
+        <div><code>accord(["do4","mi4","sol4"], 2)</code> plusieurs notes ensemble</div>
+        <div><code>silence(1)</code> un temps de silence</div>
+        <div>Durées : <code>4</code> ronde, <code>2</code> blanche, <code>1</code> noire, <code>0.5</code> croche, <code>0.25</code> double</div>
+        <div>Altérations : <code>"fa#4"</code>, <code>"sib3"</code>, <code>"F#4"</code>, <code>"Bb3"</code>, ou un nombre MIDI (<code>60</code>)</div>
+        <div><code>titre("Ma chanson")</code> · <code>tempo(120)</code></div>
+        <div><code>mesure("3/4")</code> · <code>tonalite("sol")</code>, <code>tonalite("la mineur")</code></div>
+        <div><code>cle("fa")</code> clé de fa (basse) · <code>cle("sol")</code></div>
+        <div><code>instrument("piano")</code> : piano, orgue, guitare, basse, violon, flute, synthe</div>
+        <div><code>print(...)</code> (Python) ou <code>console.log(...)</code> (JS) écrit dessous</div>
+      </div>
+      <p class="note">Les boucles, les variables, le hasard : tout ce que le langage sait faire peut écrire de la musique. Python se charge au premier lancement (une dizaine de Mo, ensuite c'est en cache).</p>
+    </details>
+  </section>
+</main>
+<div id="pdfzone" aria-hidden="true"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/abcjs@6.7.3/dist/abcjs-basic-min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.9.0/dist/svg2pdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
+
+/* ---------- Exemples ---------- */
+const EX = {
+  py: {
+    "Gamme de do": `titre("Gamme de do")\ntempo(100)\n\nfor n in ["do4", "re4", "mi4", "fa4", "sol4", "la4", "si4", "do5"]:\n    note(n, 0.5)\nnote("do5", 2)\nsilence(2)\n`,
+    "Frère Jacques": `titre("Frère Jacques")\ntempo(110)\n\nphrases = [\n    (["do4","re4","mi4","do4"], [1,1,1,1]),\n    (["mi4","fa4","sol4"], [1,1,2]),\n    (["sol4","la4","sol4","fa4","mi4","do4"], [0.5,0.5,0.5,0.5,1,1]),\n    (["do4","sol3","do4"], [1,1,2]),\n]\nfor notes, durees in phrases:\n    for fois in range(2):\n        for n, d in zip(notes, durees):\n            note(n, d)\n`,
+    "Mélodie au hasard": `import random\n\ntitre("Hasard pentatonique")\ntempo(130)\ninstrument("flute")\n\ngamme = ["do5", "re5", "mi5", "sol5", "la5", "do6"]\nfor i in range(28):\n    note(random.choice(gamme), random.choice([0.5, 0.5, 1]))\nnote("do5", 2)\nprint("Relance pour une autre mélodie !")\n`,
+    "Ligne de basse": `titre("Groove")\ntempo(96)\ncle("fa")\ninstrument("basse")\n\ndef mesure_basse(fond):\n    for n in [fond, fond, fond + 7, fond + 10]:\n        note(n, 1)\n\nfor fond in [40, 45, 43, 38] * 2:   # mi, la, sol, ré (nombres MIDI)\n    mesure_basse(fond)\n`,
+    "Accords": `titre("Accords")\ntempo(72)\ninstrument("orgue")\n\nfor acc in [["do4","mi4","sol4"], ["la3","do4","mi4"], ["fa3","la3","do4"], ["sol3","si3","re4"]]:\n    accord(acc, 4)\n`
+  },
+  js: {
+    "Gamme de do": `titre("Gamme de do");\ntempo(100);\n\nfor (const n of ["do4", "re4", "mi4", "fa4", "sol4", "la4", "si4", "do5"]) {\n  note(n, 0.5);\n}\nnote("do5", 2);\nsilence(2);\n`,
+    "Frère Jacques": `titre("Frère Jacques");\ntempo(110);\n\nconst phrases = [\n  [["do4","re4","mi4","do4"], [1,1,1,1]],\n  [["mi4","fa4","sol4"], [1,1,2]],\n  [["sol4","la4","sol4","fa4","mi4","do4"], [0.5,0.5,0.5,0.5,1,1]],\n  [["do4","sol3","do4"], [1,1,2]],\n];\nfor (const [notes, durees] of phrases) {\n  for (let fois = 0; fois < 2; fois++) {\n    notes.forEach((n, i) => note(n, durees[i]));\n  }\n}\n`,
+    "Mélodie au hasard": `titre("Hasard pentatonique");\ntempo(130);\ninstrument("flute");\n\nconst gamme = ["do5", "re5", "mi5", "sol5", "la5", "do6"];\nconst pick = a => a[Math.floor(Math.random() * a.length)];\nfor (let i = 0; i < 28; i++) note(pick(gamme), pick([0.5, 0.5, 1]));\nnote("do5", 2);\nconsole.log("Relance pour une autre mélodie !");\n`,
+    "Ligne de basse": `titre("Groove");\ntempo(96);\ncle("fa");\ninstrument("basse");\n\nfunction mesureBasse(fond) {\n  for (const n of [fond, fond, fond + 7, fond + 10]) note(n, 1);\n}\nfor (const fond of [40, 45, 43, 38, 40, 45, 43, 38]) mesureBasse(fond); // nombres MIDI\n`,
+    "Accords": `titre("Accords");\ntempo(72);\ninstrument("orgue");\n\nfor (const acc of [["do4","mi4","sol4"], ["la3","do4","mi4"], ["fa3","la3","do4"], ["sol3","si3","re4"]]) {\n  accord(acc, 4);\n}\n`
+  }
+};
+
+/* ---------- Hauteurs & tonalités ---------- */
+const LET = "CDEFGAB", BASE = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+const FR = { do:"C", re:"D", mi:"E", fa:"F", sol:"G", la:"A", si:"B" };
+const plain = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const SHARP_SPELL = [["C",0],["C",1],["D",0],["D",1],["E",0],["F",0],["F",1],["G",0],["G",1],["A",0],["A",1],["B",0]];
+
+function parsePitch(p) {
+  if (typeof p === "number" && Number.isFinite(p)) {
+    const m = Math.round(p);
+    if (m < 21 || m > 108) throw new Error(`hauteur ${p} hors du piano (21 à 108)`);
+    const [letter, acc] = SHARP_SPELL[m % 12];
+    return { letter, acc, oct: Math.floor(m / 12) - 1, midi: m };
+  }
+  const s = plain(p).replace(/♯/g, "#").replace(/♭/g, "b");
+  const r = /^(do|re|mi|fa|sol|la|si|[a-g])(##|#|bb|b)?(-?\d)$/.exec(s);
+  if (!r) throw new Error(`note inconnue « ${p} » (exemples : "do4", "fa#3", "Bb4")`);
+  const letter = FR[r[1]] || r[1].toUpperCase();
+  const acc = { "#":1, "##":2, "b":-1, "bb":-2 }[r[2]] || 0;
+  const oct = +r[3];
+  const midi = 12 * (oct + 1) + BASE[letter] + acc;
+  if (midi < 12 || midi > 120) throw new Error(`note « ${p} » trop grave ou trop aiguë`);
+  return { letter, acc, oct, midi };
+}
+
+const MAJ = ["Cb","Gb","Db","Ab","Eb","Bb","F","C","G","D","A","E","B","F#","C#"];
+const MIN = ["Ab","Eb","Bb","F","C","G","D","A","E","B","F#","C#","G#","D#","A#"];
+function parseKey(k) {
+  const s = plain(k).replace(/♯/g, "#").replace(/♭/g, "b");
+  const r = /^(do|re|mi|fa|sol|la|si|[a-g])\s*(#|b|diese|bemol)?\s*(m|min|mineur|minor|maj|majeur|major)?$/.exec(s);
+  if (!r) throw new Error(`tonalité inconnue « ${k} » (exemples : "sol", "re mineur", "Bb", "Em")`);
+  const root = (FR[r[1]] || r[1].toUpperCase()) + ({ "#":"#", diese:"#", b:"b", bemol:"b" }[r[2]] || "");
+  const minor = /^m(in|ineur|inor)?$/.test(r[3] || "");
+  const i = (minor ? MIN : MAJ).indexOf(root);
+  if (i < 0) throw new Error(`tonalité « ${k} » pas prise en charge, essaie l'enharmonique`);
+  return { sig: i - 7, abc: root + (minor ? "m" : "") };
+}
+function keyAccs(sig) {
+  const a = { C:0, D:0, E:0, F:0, G:0, A:0, B:0 };
+  if (sig > 0) "FCGDAEB".slice(0, sig).split("").forEach(l => a[l] = 1);
+  if (sig < 0) "BEADGCF".slice(0, -sig).split("").forEach(l => a[l] = -1);
+  return a;
+}
+
+/* ---------- Le « morceau » que le code remplit ---------- */
+const INSTR = { piano:0, orgue:19, guitare:24, basse:33, violon:40, flute:73, flûte:73, synthe:80, synthé:80 };
+let song;
+function newSong() { song = { title: "Sans titre", bpm: 100, meter: [4, 4], key: { sig: 0, abc: "C" }, clef: "treble", instr: "piano", events: [] }; }
+function dur(d) {
+  const v = Number(d);
+  if (!Number.isFinite(v) || v <= 0) throw new Error(`durée invalide : ${d}`);
+  const q = Math.round(v * 4) / 4;
+  if (q <= 0) throw new Error(`durée ${d} trop courte (minimum 0.25)`);
+  return q;
+}
+function push(ev) { if (song.events.length >= 4000) throw new Error("trop de notes (4000 maximum) : une boucle infinie ?"); song.events.push(ev); }
+const API = {
+  note(p, d = 1) { push({ pitches: [parsePitch(p)], dur: dur(d) }); },
+  accord(ps, d = 1) {
+    const list = Array.from(ps || []);
+    if (!list.length) throw new Error("accord vide");
+    push({ pitches: list.map(parsePitch), dur: dur(d) });
+  },
+  silence(d = 1) { push({ pitches: [], dur: dur(d) }); },
+  titre(t) { song.title = String(t).slice(0, 80); },
+  tempo(b) { const v = Number(b); if (!(v >= 20 && v <= 300)) throw new Error("tempo entre 20 et 300"); song.bpm = Math.round(v); },
+  mesure(m) {
+    const r = /^\s*(\d{1,2})\s*\/\s*(2|4|8|16)\s*$/.exec(String(m));
+    if (!r || +r[1] < 1) throw new Error(`mesure inconnue « ${m} » (exemples : "4/4", "3/4", "6/8")`);
+    song.meter = [+r[1], +r[2]];
+  },
+  tonalite(k) { song.key = parseKey(k); },
+  cle(c) {
+    const s = plain(c);
+    if (["sol","g","treble","aigu"].includes(s)) song.clef = "treble";
+    else if (["fa","f","bass","basse"].includes(s)) song.clef = "bass";
+    else throw new Error(`clé inconnue « ${c} » ("sol" ou "fa")`);
+  },
+  instrument(n) { const s = plain(n); if (!(s in INSTR)) throw new Error(`instrument inconnu « ${n} »`); song.instr = s.replace("û","u").replace("é","e"); }
+};
+Object.assign(API, { rest: API.silence, chord: API.accord, title: API.titre, key: API.tonalite, clef: API.cle, time: API.mesure, tonalité: API.tonalite, clé: API.cle });
+
+/* ---------- Conversion en ABC ---------- */
+const PIECES = [16, 12, 8, 6, 4, 3, 2, 1];
+function split(n) { const out = []; for (const p of PIECES) while (n >= p) { out.push(p); n -= p; } return out; }
+function abcPitch(pt, state, kacc) {
+  const id = pt.letter + pt.oct;
+  const cur = id in state ? state[id] : kacc[pt.letter];
+  let s = "";
+  if (pt.acc !== cur) { s = { "-2":"__", "-1":"_", "0":"=", "1":"^", "2":"^^" }[pt.acc]; state[id] = pt.acc; }
+  let o = pt.oct;
+  if (o >= 5) { s += pt.letter.toLowerCase() + "'".repeat(o - 5); }
+  else { s += pt.letter + ",".repeat(4 - o); }
+  return s;
+}
+function toAbc(sg, perLine) {
+  const [num, den] = sg.meter;
+  const unitsBar = num * 16 / den;
+  const beat = den === 8 && num % 3 === 0 ? 6 : 16 / Math.min(den, 4);
+  const kacc = keyAccs(sg.key.sig);
+  let body = "", pos = 0, bars = 0, state = {};
+  for (const ev of sg.events) {
+    let left = Math.round(ev.dur * 4);
+    while (left > 0) {
+      const room = unitsBar - (pos % unitsBar);
+      const take = Math.min(left, room);
+      const parts = split(take);
+      parts.forEach((u, i) => {
+        const last = i === parts.length - 1 && take === left;
+        let tok;
+        if (!ev.pitches.length) tok = "z";
+        else if (ev.pitches.length === 1) tok = abcPitch(ev.pitches[0], state, kacc);
+        else tok = "[" + ev.pitches.map(p => abcPitch(p, state, kacc)).join("") + "]";
+        body += tok + (u > 1 ? u : "") + (ev.pitches.length && !last ? "-" : "");
+        pos += u;
+        if (pos % beat === 0) body += " ";
+      });
+      left -= take;
+      if (pos % unitsBar === 0) {
+        bars++; state = {};
+        body += (bars % perLine === 0) ? "|\n" : "| ";
+      }
+    }
+  }
+  if (pos % unitsBar) { const rest = unitsBar - pos % unitsBar; body += split(rest).map(u => "x" + (u > 1 ? u : "")).join("") + "|"; }
+  body = body.replace(/\|\s*$/, "|]");
+  const t = sg.title.replace(/[\r\n%]/g, " ");
+  return `X:1\nT:${t}\nM:${num}/${den}\nL:1/16\nQ:1/4=${sg.bpm}\nK:${sg.key.abc}${sg.clef === "bass" ? " clef=bass" : ""}\n${body}\n`;
+}
+
+/* ---------- Affichage ---------- */
+let rendered = null, lastAbc = "", lastSong = null;
+function draw() {
+  if (!lastSong) return;
+  const w = $("score").clientWidth;
+  lastAbc = toAbc(lastSong, w < 520 ? 2 : w < 900 ? 3 : 4);
+  rendered = ABCJS.renderAbc("score", lastAbc, { add_classes: true, responsive: "resize", paddingleft: 4, paddingright: 4 })[0];
+}
+let rz;
+const ro = new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { if (!playing) draw(); }, 200); });
+ro.observe($("score"));
+
+/* ---------- Console ---------- */
+function out(text, cls) {
+  const line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = text;
+  $("out").appendChild(line);
+  $("out").scrollTop = 1e9;
+}
+
+/* ---------- Exécution ---------- */
+let lang = store.get("pc-lang") === "js" ? "js" : "py";
+let py = null, pyLoading = null;
+const PRELUDE = `
+import traceback as _tb
+from pyodide.ffi import to_js as _to_js
+def _mk(name):
+    f = getattr(_api, name)
+    def g(*a):
+        a = [_to_js(list(x)) if isinstance(x, (list, tuple, range)) else x for x in a]
+        try:
+            return f(*a)
+        except Exception as e:
+            msg = str(e)
+            if msg.startswith("Error: "): msg = msg[7:]
+            raise ValueError(msg) from None
+    g.__name__ = name
+    return g
+_NAMES = ["note","accord","silence","titre","tempo","mesure","tonalite","cle","instrument","rest","chord","title","key","clef","time"]
+def _run(code):
+    ns = {n: _mk(n) for n in _NAMES}
+    ns["tonalité"] = ns["tonalite"]; ns["clé"] = ns["cle"]; ns["__name__"] = "__main__"
+    try:
+        exec(compile(code, "<ton code>", "exec"), ns)
+        return ""
+    except BaseException as e:
+        lines = [l for l in _tb.format_exception(e) if "<ton code>" in l or not l.startswith("  ")]
+        return "".join(l for l in lines if not l.startswith("  File \\"/") and "Traceback" not in l).strip()
+`;
+function loadPy() {
+  if (!pyLoading) pyLoading = (async () => {
+    const p = await loadPyodide();
+    p.setStdout({ batched: s => out(s) });
+    p.setStderr({ batched: s => out(s, "err") });
+    p.globals.set("_api", API);
+    p.runPython(PRELUDE);
+    py = p;
+    return p;
+  })();
+  return pyLoading;
+}
+
+async function run() {
+  $("out").textContent = "";
+  newSong();
+  const code = $("code").value;
+  stop();
+  $("run").disabled = true;
+  try {
+    if (lang === "py") {
+      if (!py) { out("Chargement de Python… (la première fois peut prendre 10 à 30 s)"); }
+      const p = await loadPy();
+      const err = p.globals.get("_run")(code);
+      if (err) { out(err, "err"); return; }
+    } else {
+      const names = Object.keys(API).filter(n => /^[a-z]+$/.test(n));
+      const log = (...a) => out(a.map(x => typeof x === "object" ? JSON.stringify(x) : String(x)).join(" "));
+      try {
+        new Function(...names, "console", "print", code)(...names.map(n => API[n]), { log, info: log, warn: log, error: log }, log);
+      } catch (e) { out(e.message, "err"); return; }
+    }
+    if (!song.events.length) { out("Aucune note : ajoute note(\"do4\", 1) par exemple.", "err"); return; }
+    lastSong = song;
+    draw();
+    const beats = song.events.reduce((a, e) => a + e.dur, 0);
+    out(`${song.events.length} évènements, ${beats} temps, ${Math.round(beats * 60 / song.bpm)} s.`, "ok");
+    ["play", "pdf", "midi"].forEach(id => $(id).disabled = false);
+  } catch (e) {
+    out("Erreur : " + (e && e.message || e), "err");
+  } finally { $("run").disabled = false; }
+}
+
+/* ---------- Son (synthé maison) ---------- */
+let actx = null, voices = [], playing = false, timer = null, endTimer = null;
+const freq = m => 440 * Math.pow(2, (m - 69) / 12);
+function voice(m, t, d, inst) {
+  const g = actx.createGain(), f = actx.createBiquadFilter(), o = actx.createOscillator();
+  const o2 = actx.createOscillator();
+  f.type = "lowpass"; f.Q.value = 0.7;
+  const P = {
+    piano:   ["triangle", "sine", 2, 0.30, 0.005, d + 0.4, 3200, true],
+    orgue:   ["square", "sine", 1, 0.12, 0.02, d, 2400, false],
+    guitare: ["sawtooth", "triangle", 1, 0.20, 0.004, d + 0.3, 2000, true],
+    basse:   ["triangle", "square", 0.5, 0.40, 0.01, d + 0.15, 900, true],
+    violon:  ["sawtooth", "sawtooth", 1.003, 0.13, 0.12, d, 2800, false],
+    flute:   ["sine", "triangle", 2, 0.30, 0.06, d, 3000, false],
+    synthe:  ["square", "sawtooth", 1.006, 0.12, 0.01, d, 1800, false]
+  }[inst];
+  const [w1, w2, ratio, vol, att, len, cut, decay] = P;
+  o.type = w1; o2.type = w2;
+  o.frequency.value = freq(m); o2.frequency.value = freq(m) * ratio;
+  f.frequency.value = cut;
+  const g2 = actx.createGain(); g2.gain.value = 0.35;
+  o.connect(f); o2.connect(g2); g2.connect(f); f.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + att);
+  if (decay) g.gain.exponentialRampToValueAtTime(0.001, t + len);
+  else { g.gain.setValueAtTime(vol, t + Math.max(att, len - 0.05)); g.gain.linearRampToValueAtTime(0, t + len + 0.05); }
+  if (inst === "violon") { const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 5.5; lg.gain.value = freq(m) * 0.006; lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + len + 0.1); voices.push(lfo); }
+  [o, o2].forEach(x => { x.start(t); x.stop(t + len + 0.1); voices.push(x); });
+}
+let master = null;
+function play() {
+  if (!lastSong) return;
+  stop();
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    actx.resume();
+  } catch { out("Le son n'est pas disponible ici.", "err"); return; }
+  master = actx.createGain(); master.gain.value = 0.6; master.connect(actx.destination);
+  const spb = 60 / lastSong.bpm, t0 = actx.currentTime + 0.12;
+  let beat = 0;
+  for (const ev of lastSong.events) {
+    const nd = ev.dur * spb * (lastSong.instr === "orgue" ? 1 : 0.95);
+    ev.pitches.forEach(p => voice(p.midi, t0 + beat * spb, nd, lastSong.instr));
+    beat += ev.dur;
+  }
+  playing = true;
+  $("stop").disabled = false;
+  try {
+    timer = new ABCJS.TimingCallbacks(rendered, {
+      qpm: lastSong.bpm,
+      eventCallback(ev) {
+        document.querySelectorAll("#score .joue").forEach(e => e.classList.remove("joue"));
+        if (!ev) return;
+        ev.elements.forEach(set => set.forEach(e => e.classList.add("joue")));
+      }
+    });
+    setTimeout(() => timer && timer.start(), 120);
+  } catch { timer = null; }
+  endTimer = setTimeout(stop, (beat * spb + 1) * 1000);
+}
+function stop() {
+  clearTimeout(endTimer);
+  voices.forEach(v => { try { v.stop(); } catch {} });
+  voices = [];
+  if (master) { try { master.disconnect(); } catch {} master = null; }
+  if (timer) { try { timer.stop(); } catch {} timer = null; }
+  document.querySelectorAll("#score .joue").forEach(e => e.classList.remove("joue"));
+  playing = false;
+  $("stop").disabled = true;
+}
+
+/* ---------- Export ---------- */
+const inClaude = () => !!(window.claude && window.claude.use);
+const fname = ext => (lastSong.title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w-]+/g, "_").replace(/^_|_$/g, "") || "partition") + "." + ext;
+async function save(name, bytes) {
+  if (!inClaude()) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes]));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return out(`${name} téléchargé.`, "ok");
+  }
+  let d = null;
+  try { d = await window.claude.use("downloads"); } catch {}
+  if (!d) return out("Le téléchargement n'est pas possible dans cette vue.", "err");
+  try { await d.save({ filename: name, data: bytes }); out(`${name} enregistré.`, "ok"); }
+  catch (e) { out(e && e.code === "declined" ? "Téléchargement annulé." : "Téléchargement impossible : " + (e && (e.message || e.code)), "err"); }
+}
+
+function vlq(n) { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; }
+function midiBytes(sg) {
+  const TPQ = 480, evs = [];
+  let tick = 0;
+  for (const ev of sg.events) {
+    const len = Math.round(ev.dur * TPQ);
+    ev.pitches.forEach(p => { evs.push([tick, 1, 0x90, p.midi, 90]); evs.push([tick + len, 0, 0x80, p.midi, 0]); });
+    tick += len;
+  }
+  evs.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const us = Math.round(60000000 / sg.bpm);
+  const [num, den] = sg.meter;
+  let tr = [0, 0xff, 0x51, 3, us >> 16 & 255, us >> 8 & 255, us & 255,
+            0, 0xff, 0x58, 4, num, Math.log2(den), 24, 8,
+            0, 0xff, 0x59, 2, sg.key.sig & 255, /m$/.test(sg.key.abc) ? 1 : 0,
+            0, 0xc0, INSTR[sg.instr]];
+  let last = 0;
+  for (const [t, , st, n, v] of evs) { tr.push(...vlq(t - last), st, n, v); last = t; }
+  tr.push(0, 0xff, 0x2f, 0);
+  const head = [0x4d,0x54,0x68,0x64, 0,0,0,6, 0,0, 0,1, TPQ >> 8, TPQ & 255];
+  const L = tr.length;
+  return new Uint8Array([...head, 0x4d,0x54,0x72,0x6b, L >>> 24 & 255, L >> 16 & 255, L >> 8 & 255, L & 255, ...tr]);
+}
+const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function zip1(name, data) {
+  let c = ~0; for (const b of data) c = CRC[(c ^ b) & 255] ^ (c >>> 8); c = ~c >>> 0;
+  const nm = new TextEncoder().encode(name), sz = data.length;
+  const u32 = v => [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24 & 255], u16 = v => [v & 255, v >> 8 & 255];
+  const common = [...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0)];
+  const local = [0x50,0x4b,3,4, ...common, ...nm];
+  const cen = [0x50,0x4b,1,2, ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(0), ...nm];
+  const endr = [0x50,0x4b,5,6, 0,0,0,0, ...u16(1), ...u16(1), ...u32(cen.length), ...u32(local.length + sz), 0,0];
+  return new Uint8Array([...local, ...data, ...cen, ...endr]);
+}
+async function exportMidi() {
+  if (!lastSong) return;
+  const bytes = midiBytes(lastSong);
+  if (inClaude()) { await save(fname("zip"), zip1(fname("mid"), bytes)); out("(Le fichier .mid est dans le .zip.)"); }
+  else await save(fname("mid"), bytes);
+}
+async function exportPdf() {
+  if (!lastSong) return;
+  $("pdf").disabled = true;
+  try {
+    const zone = $("pdfzone");
+    ABCJS.renderAbc(zone, toAbc(lastSong, 4), { staffwidth: 700, oneSvgPerLine: true, paddingleft: 0, paddingright: 0 });
+    const doc = new jspdf.jsPDF({ unit: "mm", format: "a4" });
+    const W = 180, X = 15, PAGE = 280;
+    let y = 14;
+    for (const svg of zone.querySelectorAll("svg")) {
+      const vb = svg.viewBox && svg.viewBox.baseVal;
+      const sw = vb && vb.width || svg.getBoundingClientRect().width, sh = vb && vb.height || svg.getBoundingClientRect().height;
+      const h = W * sh / sw;
+      if (y + h > PAGE) { doc.addPage(); y = 14; }
+      await doc.svg(svg, { x: X, y, width: W, height: h });
+      y += h + 2;
+    }
+    zone.innerHTML = "";
+    await save(fname("pdf"), doc.output("arraybuffer"));
+  } catch (e) { out("PDF impossible : " + (e && e.message || e), "err"); }
+  finally { $("pdf").disabled = false; }
+}
+
+/* ---------- Interface ---------- */
+function setLang(l, keepCode) {
+  if (!keepCode) store.set("pc-code-" + lang, $("code").value);
+  lang = l; store.set("pc-lang", l);
+  $("lg-py").setAttribute("aria-pressed", l === "py");
+  $("lg-js").setAttribute("aria-pressed", l === "js");
+  const ex = $("ex");
+  ex.innerHTML = '<option value="">Exemples…</option>' + Object.keys(EX[l]).map(k => `<option>${k}</option>`).join("");
+  $("code").value = store.get("pc-code-" + l) || EX[l]["Frère Jacques"];
+  if (l === "py") loadPy().catch(() => out("Python n'a pas pu se charger (connexion ?).", "err"));
+}
+$("lg-py").onclick = () => lang !== "py" && setLang("py");
+$("lg-js").onclick = () => lang !== "js" && setLang("js");
+$("ex").onchange = e => { if (e.target.value) { $("code").value = EX[lang][e.target.value]; store.set("pc-code-" + lang, $("code").value); e.target.value = ""; run(); } };
+$("run").onclick = run;
+$("play").onclick = play;
+$("stop").onclick = stop;
+$("pdf").onclick = exportPdf;
+$("midi").onclick = exportMidi;
+let saveT;
+$("code").addEventListener("input", () => { clearTimeout(saveT); saveT = setTimeout(() => store.set("pc-code-" + lang, $("code").value), 400); });
+$("code").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); return; }
+  if (e.key === "Tab" && !e.shiftKey) {
+    e.preventDefault();
+    const t = e.target, s = t.selectionStart, ind = lang === "py" ? "    " : "  ";
+    t.setRangeText(ind, s, t.selectionEnd, "end");
+  }
+});
+setLang(lang, true);
+}
+</script>
+</body>
+</html>
