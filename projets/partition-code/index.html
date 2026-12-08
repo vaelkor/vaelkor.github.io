@@ -508,7 +508,7 @@ function toAbc(sg, perLine, opt = {}) {
       if (!ps.length) return null;               // les silences n'ont pas de syllabe
       if (!first) return "*";                    // note liée : pas de nouvelle syllabe
       if (opt.names) return nomNote(ps[ps.length - 1]);
-      return v === 0 && e.lyric != null ? sylEsc(e.lyric) : "*";
+      return owner(e) === v && e.lyric != null ? sylEsc(e.lyric) : "*";   // la parole va sur la portée de la note chantée
     };
     for (let idx = 0; idx < evs.length; idx++) {
       const ev = evs[idx];
@@ -1030,6 +1030,7 @@ function musicXml(sg) {
   const typeX = u => TYPES[u] ? `<type>${TYPES[u][0]}</type>` + (TYPES[u][1] ? "<dot/>" : "") : "";
   const grand = grandStaff(sg), NS = grand ? 2 : 1, evs = sg.events;
   const stf = n => grand ? `<staff>${n}</staff>` : "";
+  const lyrStaff = e => !grand || staffOf(grand, e.pitches, 0).length ? 0 : 1;   // portée qui porte la parole
   const vc = n => `<voice>${n === 2 ? 5 : 1}</voice>`;
   const clefN = (c, n) => (c === "bass" ? "<clef%><sign>F</sign><line>4</line></clef>" : "<clef%><sign>G</sign><line>2</line></clef>").replace("%", grand ? ` number="${n}"` : "");
   // durées en divisions : 12 par noire, donc 3 par double-croche (et les triolets tombent juste)
@@ -1104,7 +1105,7 @@ function musicXml(sg) {
           continue;
         }
         vis[n - 1] = true;
-        cur[n - 1] += noteX(ps, n, d, W, { tm: TM, tup: tupT, art: ev.art, lyr: n === 1 ? lyricX(ev) : "" });
+        cur[n - 1] += noteX(ps, n, d, W, { tm: TM, tup: tupT, art: ev.art, lyr: n - 1 === lyrStaff(ev) ? lyricX(ev) : "" });
       }
       pos += d;
       if (pos === barD) close();
@@ -1126,7 +1127,7 @@ function musicXml(sg) {
             continue;
           }
           vis[n - 1] = true;
-          cur[n - 1] += noteX(ps, n, u * 3, u, { tStop: !first, tStart: !last, art: first ? ev.art : null, lyr: first && n === 1 ? lyricX(ev) : "" });
+          cur[n - 1] += noteX(ps, n, u * 3, u, { tStop: !first, tStart: !last, art: first ? ev.art : null, lyr: first && n - 1 === lyrStaff(ev) ? lyricX(ev) : "" });
         }
         first = false; pos += u * 3;
       });
