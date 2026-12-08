@@ -70,19 +70,25 @@
     if (def.bass) st.bass = def.bass;
     Object.assign(st.fx, def.fx || {});
     st.chain = chainFrom(def.chain); st.song = true; st.cur = def.chain[0];
+    // motifs de 32 pas (2 mesures) : chaînes de 32 caractères, les deux moitiés sont différentes
+    const N = def.steps === 32 ? 32 : 16; st.steps = N;
+    for (const id in (def.mix || {})) {
+      const ti = id === 'synth' ? 10 : id === 'bass' ? 11 : BF.TRACKS.findIndex(t => t.id === id);
+      if (ti >= 0) Object.assign(st.mix[ti], def.mix[id]);
+    }
     def.pats.forEach((pd, pi) => {
       const P = st.pats[pi];
       for (const id in (pd.d || {})) {
         const ti = BF.TRACKS.findIndex(t => t.id === id), str = pd.d[id]; if (ti < 0) continue;
-        for (let s = 0; s < 16; s++) P.d[ti][s] = Math.max(0, '.oxX'.indexOf(str[s] || '.'));
+        for (let s = 0; s < N; s++) P.d[ti][s] = Math.max(0, '.oxX'.indexOf(str[s] || '.'));
       }
       for (const id in (pd.r || {})) {
         const ti = BF.TRACKS.findIndex(t => t.id === id), str = pd.r[id]; if (ti < 0) continue;
-        for (let s = 0; s < 16; s++) { const n = parseInt(str[s], 10); P.r[ti][s] = n >= 2 && n <= 4 ? n - 1 : 0; }
+        for (let s = 0; s < N; s++) { const n = parseInt(str[s], 10); P.r[ti][s] = n >= 2 && n <= 4 ? n - 1 : 0; }
       }
       (pd.n8 || []).forEach(([s, n, g]) => { P.n8[s] = n; P.g8[s] = g ? 1 : 0; });
       writeNotes(st, P, 'm', pd.m); writeNotes(st, P, 'b', pd.b);
-      copyHalf(P);
+      if (N === 16) copyHalf(P); else P.h2 = 1;
     });
     return st;
   }
@@ -1109,9 +1115,9 @@
       const b = document.createElement('div'); b.className = 'blk' + (k === ui.tlSel ? ' sel' : '') + (pl.on && st.song && pl.ci_ui === k ? ' joue' : '');
       b.dataset.k = k; b.style.setProperty('--c', PAT_COL[c.p]); b.style.setProperty('--n', c.n);
       b.innerHTML = `<b>${LETTRES[c.p]}</b><small>×${c.n}</small><i style="--r:${pl.on && st.song && pl.ci_ui === k ? (pl.rep_ui + 1) / c.n : 0}"></i>`;
-      tl.appendChild(b); bars += c.n;
+      tl.appendChild(b); bars += c.n * st.steps / 16;
     });
-    const sec = bars * st.steps * 60 / st.bpm / 4;
+    const sec = bars * 16 * 60 / st.bpm / 4;
     $('#tlInfo').textContent = `${bars} mesure${bars > 1 ? 's' : ''} · ${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
     const sel = st.chain[ui.tlSel];
     $('#tlCtrl').hidden = !sel;
@@ -1198,7 +1204,11 @@
       li.onclick = e => {
         const a = e.target.dataset.a;
         if (a === 'charger') { pushUndo(); setState(sanitize(p.etat)); toast('« ' + p.nom + ' » chargé'); }
-        if (a === 'suppr') { if (!confirm('Supprimer « ' + p.nom + ' » ?')) return; list.splice(k, 1); lsSet(LS_PROJ, list); renderListe(); }
+        if (a === 'suppr') {
+          if (A.studio) { if (!e.target.classList.contains('sur')) { e.target.classList.add('sur'); e.target.textContent = 'Sûr ?'; return; } }
+          else if (!confirm('Supprimer « ' + p.nom + ' » ?')) return;
+          list.splice(k, 1); lsSet(LS_PROJ, list); renderListe();
+        }
       };
       ul.appendChild(li);
     });
@@ -1875,6 +1885,13 @@
   document.addEventListener('pointerdown', () => { if (ctx && ctx.state === 'suspended') ctx.resume(); }, true);
 
   /* =================== DÉMARRAGE =================== */
+  // démo par numéro (?demo=2) ou par nom (?demo=brise-tempete, utilisé par le Pont)
+  function demoIndex(v) {
+    const k = BF.DEMOS.findIndex(d => d.id && d.id === v);
+    return k >= 0 ? k : clamp(+v || 0, 0, BF.DEMOS.length - 1);
+  }
+  A.demoIndex = demoIndex;
+  A.studio = !!(window.Pont && window.Pont.dansStudio());
   A.init = async function () {
     let loaded = false;
     const h = location.hash;
@@ -1887,7 +1904,7 @@
         history.replaceState(null, '', location.pathname + location.search);
       } catch (e) { console.warn('lien invalide', e); }
     }
-    if (!loaded && params.has('demo')) { st = fromDef(BF.DEMOS[clamp(+params.get('demo') || 0, 0, BF.DEMOS.length - 1)]); loaded = true; }
+    if (!loaded && params.has('demo')) { st = fromDef(BF.DEMOS[demoIndex(params.get('demo'))]); loaded = true; }
     if (!loaded) { const saved = lsGet(LS_ETAT, null); if (saved) { st = sanitize(saved); loaded = true; A.restored = true; } }
     if (!loaded) st = fromDef(BF.DEMOS[0]);
     if (params.has('inspire')) { if (params.get('kit') && BF.KITS[params.get('kit')]) st.kit = params.get('kit'); st = inspire(); }
@@ -1896,7 +1913,8 @@
     if (params.has('inst')) ui.inst = params.get('inst') === 'b' ? 'b' : 'm';
     if (params.has('banque')) ui.banque = params.get('banque') === 'notes' ? 'notes' : 'bat';
     if (params.has('mode')) ui.dmode = params.get('mode');
-    if (params.has('demo') || params.has('vue') || params.has('test') || params.has('selftest') || params.has('direct')) $('#accueil').hidden = true;
+    if (params.has('demo') || params.has('vue') || params.has('test') || params.has('selftest') || params.has('direct') || A.studio) $('#accueil').hidden = true;
+    if (A.studio) document.body.classList.add('studio'); // dans Studio : écran principal direct, interface compacte
     renderAll();
     setVue(params.get('vue') || 'batterie');
     if (params.has('fx')) { st.fx.fx = +params.get('fx'); placePuck(); }

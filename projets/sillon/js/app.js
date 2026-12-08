@@ -3,6 +3,10 @@
   'use strict';
   const SL = window.SL, h = SL.h, E = SL.E;
   SL.vue = 'studio';
+  // ouvert dans Studio (iframe ?studio=1) : pas d'accueil, pas de tuto, pas de dialogue bloquant
+  const DANS_STUDIO = SL.dansStudio = !!(window.Pont && window.Pont.dansStudio());
+  // ouvert avec ?pont=<id> (un son envoyé par une autre appli) : on entre directement, sans démo
+  const PONT_COLIS = !!(window.Pont && window.Pont.parametres().colis);
 
   /* ---------- navigation ---------- */
   const SHOW = {
@@ -217,7 +221,7 @@
   window.addEventListener('dragleave', () => { dragN = Math.max(0, dragN - 1); if (!dragN) SL.$('#dropZone').hidden = true; });
   window.addEventListener('dragover', e => { if (e.dataTransfer && e.dataTransfer.types.includes('Files')) e.preventDefault(); });
   window.addEventListener('drop', e => { dragN = 0; SL.$('#dropZone').hidden = true; if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); SL.importFiles(e.dataTransfer.files); } });
-  window.addEventListener('beforeunload', e => { if (SL.dirty && SL.P.tracks.length) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (!DANS_STUDIO && SL.dirty && SL.P.tracks.length) { e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------- accueil ---------- */
   function accAnim() {
@@ -252,6 +256,7 @@
     const v = (location.hash || '').slice(1);
     SL.go(SHOW[v] ? v : 'studio');
     SL.Studio.fit && SL.Studio.fit();
+    if (DANS_STUDIO || PONT_COLIS) return; // projet vide : Studio envoie les pistes (commande « assembler ») ou on reçoit des sons par le Pont
     if (v !== 'live' && !/vide/.test(location.search) && !SL.P.tracks.length) { try { await SL.loadDemo('A'); if (SHOW[v] && v !== 'studio') SL.go(v); } catch (e) { console.error(e); } }
     if (v !== 'live') SL.Tutos.maybeWelcome(); // un lien partagé du mode Live ne doit pas partir dans la visite du studio
   }
@@ -264,13 +269,15 @@
     SL.Pro.init();
     // session sauvegardée automatiquement : proposer de la reprendre dès l'accueil
     SL.Projet.autoInfo().then(info => {
-      if (!info) return;
+      if (!info || DANS_STUDIO) return;
       const il = Date.now() - info.date, quand = il < 3600e3 ? 'il y a ' + Math.max(1, Math.round(il / 60e3)) + ' min' : new Date(info.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
       const b = SL.h('button', { class: 'btn-reprise', id: 'reprendre', onclick: () => entrer(true) }, SL.h('b', null, '↺ Reprendre « ' + info.nom + ' »'), SL.h('small', null, info.n + ' piste' + (info.n > 1 ? 's' : '') + ' · ' + quand));
       SL.$('.acc-btns').appendChild(b);
     });
     SL.$('#fichier').addEventListener('change', e => { if (e.target.files.length) SL.importFiles(e.target.files); e.target.value = ''; });
     SL.$('#entrer').addEventListener('click', () => entrer());
+    if (DANS_STUDIO) document.body.classList.add('dans-studio');
+    if (DANS_STUDIO || PONT_COLIS) { SL.$('#accueil').hidden = true; entrer(); }
     accAnim();
     window.addEventListener('resize', () => { SL.Sampler.resize && SL.Sampler.resize(); });
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/test/.test(location.search)) navigator.serviceWorker.register('sw.js').catch(() => { });

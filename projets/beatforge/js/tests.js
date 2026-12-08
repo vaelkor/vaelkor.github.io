@@ -48,7 +48,7 @@
       const hats = () => { const s = A.newState('trap'); s.fx.rev = 0; s.fx.del = 0; for (let k = 0; k < 16; k += 4) s.pats[0].d[3][k] = 2; return s; };
       const sA = hats(), sB = hats(); for (let k = 0; k < 16; k += 4) sB.pats[0].r[3][k] = 3;
       const rA = await one(sA), rB = await one(sB);
-      log(`[roll] rms sans ${f3(rA.rms)} / avec ×4 ${f3(rB.rms)}`); check(rB.rms > rA.rms * 1.4, 'roll');
+      log(`[roll] rms sans ${f3(rA.rms)} / avec ×4 ${f3(rB.rms)}`); check(rB.rms > rA.rms * 1.3, 'roll'); // le rapport varie de 1,39 à 1,48 (bruit aléatoire) : seuil 1,3
       const sP = hats(); for (let k = 0; k < 16; k += 4) sP.pats[0].q[3][k] = 3;
       let tot = 0; for (let k = 0; k < 4; k++) tot += (await one(sP)).rms;
       log(`[proba 25%] rms moyen ${f3(tot / 4)} (plein ${f3(rA.rms)})`); check(tot / 4 < rA.rms, 'proba');
@@ -100,10 +100,95 @@
       log(`[lien v1] motifs ${old.pats.length}, chaîne ${JSON.stringify(old.chain)}, ok : ${okV1}`); check(okV1, 'lien v1');
       }
       await proTests(log, check);
+      if (window.Pont) await pontTests(log, check); else log('[pont] pont.js absent : tests du Pont sautés');
       log(bad.length ? 'PROBLÈMES : ' + bad.join(' ; ') : 'TOUT EST OK');
       log('TEST TERMINÉ');
       document.title = bad.length ? 'TEST PROBLÈMES' : 'TEST OK';
     } catch (e) { log('ÉCHEC : ' + e.message + '\n' + e.stack); document.title = 'TEST ÉCHEC'; }
+  }
+
+  /* ---------- tests du Pont et de Brise-Tempête ---------- */
+  async function pontTests(log, check) {
+    const saved = A.st;
+    const k = BF.DEMOS.findIndex(d => d.id === 'brise-tempete');
+    check(k >= 0 && A.demoIndex('brise-tempete') === k, 'démo brise-tempete trouvable par son nom');
+    const bt = A.fromDef(BF.DEMOS[k]), order = A.expandChain(bt);
+    const mes = order.length * bt.steps / 16;
+    log(`[brise-tempête] kit ${bt.kit}, ${bt.bpm} BPM, ${bt.steps} pas, chaîne ${order.length} motifs = ${mes} mesures`);
+    check(bt.kit === 'metal' && bt.bpm === 160 && bt.steps === 32 && mes === 44, 'brise-tempête : 160 BPM, 44 mesures');
+    BF.DEMOS[k].pats.forEach((p, i) => Object.keys(p.d).forEach(id => check(p.d[id].length === 32, `motif ${i} ${id} : 32 pas`)));
+    // rendu du Pont : temps 0 = 1er échantillon, 44 mesures + queue
+    const t0 = performance.now();
+    A.st = bt;
+    const r = await A.pontAudio();
+    const sr = r.donnees.sampleRate, L = r.donnees.canaux[0], Rr = r.donnees.canaux[1];
+    let peak = 0, clip = 0, sq = 0;
+    for (const c of r.donnees.canaux) for (let i = 0; i < c.length; i++) { const a = Math.abs(c[i]); if (a > peak) peak = a; if (a >= 0.999) clip++; sq += c[i] * c[i]; }
+    const rms = Math.sqrt(sq / (L.length * 2)), fin = Math.max(Math.abs(L[L.length - 1]), Math.abs(Rr[Rr.length - 1]));
+    log(`[pont son] ${r.duree.toFixed(3)} s (${r.mesures} mesures + ${(r.duree - 66).toFixed(2)} s de queue), crête ${f3(peak)}, rms ${f3(rms)}, écrêtés ${clip}, dernier échantillon ${fin.toExponential(1)} (${Math.round(performance.now() - t0)} ms)`);
+    check(Math.abs(r.mesures - 44) < 1e-9 && r.duree >= 66 && r.duree <= 68, 'pont son : 44 mesures + queue ≤ 2 s');
+    let prem = 0; while (prem < L.length && Math.abs(L[prem]) < 0.02) prem++;
+    log(`[pont son] 1er son à ${(prem / sr * 1000).toFixed(2)} ms`); check(prem / sr < 0.003, 'pont son : démarre au temps 0');
+    check(peak < 0.99 && clip === 0 && rms > 0.08 && fin < 1e-4, 'pont son : niveau sans écrêtage');
+    // grosse caisse seule : chaque coup démarre à l'heure et retombe avant le suivant (double pédale lisible)
+    const sK = JSON.parse(JSON.stringify(bt)); sK.mix.forEach((m, i) => { m.m = i ? 1 : 0; }); sK.fx.rev = 0;
+    const lat = await BF.latence(44100, true), bK = (await BF.renderSong(sK, { order, t0: 0, tail: 0.5 })).buf, K = bK.getChannelData(0).slice(lat);
+    log(`[latence master] ${lat} échantillons (${(lat / 44.1).toFixed(2)} ms), retirés du son envoyé par le Pont`);
+    const kicks = BF.songNotes(bt, order).notes.filter(n => n.k === 'd' && n.i === 0);
+    let enRetard = 0, maxEcart = 0, pasLisible = 0;
+    const rmsW = (a, b) => { let e = 0; a = Math.max(0, a); for (let i = a; i < b; i++) e += K[i] * K[i]; return Math.sqrt(e / Math.max(1, b - a)); };
+    kicks.forEach((n, j) => {
+      const i0 = Math.round(n.t * sr);
+      let pk = 0; for (let i = i0; i < i0 + sr * 0.03; i++) pk = Math.max(pk, Math.abs(K[i]));
+      let on = Math.max(0, i0 - Math.round(sr * 0.005)); while (on < i0 + sr * 0.03 && Math.abs(K[on]) < pk * 0.1) on++;
+      const ecart = (on - i0) / sr * 1000; maxEcart = Math.max(maxEcart, Math.abs(ecart));
+      if (ecart < -1 || ecart > 3) enRetard++;
+      const nx = kicks[j + 1];
+      if (nx && nx.t - n.t < 0.1) { // doubles croches : creux avant le coup suivant
+        const i1 = Math.round(nx.t * sr), creux = rmsW(i1 - sr * 0.008, i1 - sr * 0.001), haut = rmsW(i0, i0 + sr * 0.02);
+        if (creux > haut * 0.2) pasLisible++;
+      }
+    });
+    log(`[double pédale] ${kicks.length} coups de grosse caisse, attaque à ±${maxEcart.toFixed(2)} ms du pas, ${enRetard} décalé(s), ${pasLisible} doubles croches pas assez séparées`);
+    check(kicks.length > 300 && enRetard === 0 && pasLisible === 0, 'grosse caisse à l\'heure et lisible');
+    // notes GM
+    const nt = A.pontNotes(), bat = nt.donnees.pistes.find(p => p.batterie), GM = new Set([36, 38, 42, 46, 45, 48, 49, 51, 52]);
+    const mauvaises = nt.donnees.notes.filter(n => !(GM.has(n.midi) && n.t >= 0 && n.t < 176 && n.d > 0 && n.vel >= 1 && n.vel <= 127 && n.piste === bat.id));
+    const k16 = nt.donnees.notes.filter(n => n.midi === 36 && n.t >= 16 && n.t < 20).map(n => n.t).join(',');
+    log(`[pont notes] ${nt.donnees.notes.length} notes, pistes ${nt.donnees.pistes.map(p => p.id).join('/')}, ${mauvaises.length} invalide(s), grosse caisse mesure 5 : ${k16}`);
+    check(bat && mauvaises.length === 0 && k16 === '16,16.25,16.5,16.75,17,17.25,17.5,17.75,18,18.25,18.5,18.75,19,19.25,19.5,19.75', 'pont notes GM');
+    check(nt.donnees.notes.some(n => n.midi === 49 && n.t === 0) && nt.donnees.notes.some(n => n.midi === 52) && nt.donnees.notes.some(n => n.midi === 51), 'crash au temps 0, china et ride présents');
+    // aller-retour : les notes renvoyées à BeatForge redonnent la même batterie
+    const flat = s => { const o = []; A.expandChain(s).forEach(p => { for (let st_ = 0; st_ < s.steps; st_++) o.push(s.pats[p].d.map(r => r[st_]).join('')); }); return o.join('|'); };
+    A.st = A.newState('metal');
+    const imp = await A.recevoirNotes(Object.assign({ titre: 'Retour', type: 'notes' }, nt));
+    const same = flat(A.st) === flat(bt);
+    log(`[pont aller-retour] ${imp.mesures} mesures, ${imp.motifs} motifs de ${imp.pas} pas, chaîne ${A.st.chain.map(c => 'ABCDEFGH'[c.p] + c.n).join(' ')}, batterie identique : ${same}`);
+    check(same && imp.mesures === 44 && imp.motifs <= 8, 'aller-retour notes');
+    // tonalités
+    const tons = ['Mi mineur', 'E minor', 'Em', 'La majeur', 'Fa# mineur', 'Si bémol majeur'].map(t => { const x = A.lireTonalite(t); return x ? x.key + x.scale[1] : '?'; }).join(' ');
+    log(`[tonalités] ${tons}`); check(tons === '4i 4i 4i 9a 6i 10a', 'lecture des tonalités');
+    // notes mélodiques : basse + mélodie sur un beat existant (la batterie est gardée)
+    A.st = A.fromDef(BF.DEMOS[0]); const drums0 = flat(A.st).slice(0, 200);
+    const mel = { titre: 'Mélodie', bpm: 140, tonalite: 'Mi mineur', donnees: { pistes: [{ id: 'lead', nom: 'Lead' }, { id: 'bas', nom: 'Basse' }], notes: [
+      { t: 0, d: 1, midi: 64, vel: 100, piste: 'lead' }, { t: 1, d: 0.5, midi: 67, vel: 90, piste: 'lead' }, { t: 1.5, d: 0.5, midi: 66, piste: 'lead' }, { t: 2, d: 2, midi: 71, piste: 'lead' }, { t: 4, d: 1, midi: 65, piste: 'lead' },
+      { t: 0, d: 2, midi: 40, piste: 'bas' }, { t: 2, d: 2, midi: 43, piste: 'bas' }] } };
+    const im2 = await A.recevoirNotes(mel);
+    const P0 = A.st.pats[A.st.chain[0].p], notesM = P0.m.filter(Boolean).length, notesB = P0.b.filter(Boolean).length;
+    log(`[pont mélodie] ${A.st.key === 4 && A.st.scale === 'mineur' ? 'Mi mineur' : 'tonalité ?'}, ${A.st.bpm} BPM, pas avec mélodie ${notesM}, avec basse ${notesB}, batterie gardée : ${flat(A.st).slice(0, 200) === drums0} · ${im2.info.join(' · ')}`);
+    check(A.st.key === 4 && notesM >= 8 && notesB >= 8 && P0.mt[1] && flat(A.st).slice(0, 200) === drums0 && im2.info.some(x => /hors gamme/.test(x)), 'pont mélodie + basse');
+    // son reçu -> ligne de batterie
+    const oc = new OfflineAudioContext(2, 22050, 44100), b = oc.createBuffer(2, 22050, 44100);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = Math.sin(i / 7) * Math.exp(-i / 4000) * 0.5; }
+    A.st = A.newState('trap'); A.renderAll();
+    const ra = await A.recevoirAudio({ titre: 'Son de Sillon', type: 'audio', donnees: Pont.depuisBuffer(b) });
+    const m = A.st.mix[ra.ligne];
+    log(`[pont son reçu] ligne ${BF.TRACKS[ra.ligne].nom}, son « ${m.smp && m.smp.nom} », chargé ${!!(m.smp && BF.SAMPLES[m.smp.id])}, coup posé ${A.st.pats[A.st.cur].d[ra.ligne][0]}`);
+    check(m.smp && m.smp.nom === 'Son de Sillon' && BF.SAMPLES[m.smp.id] && A.st.pats[A.st.cur].d[ra.ligne][0] === 2, 'son reçu sur une ligne');
+    // MIDI du kit Metal : china / ride / crash en GM
+    const midi = BF.makeMidi(bt, order);
+    log(`[midi metal] ${midi.length} octets`); check(midi[0] === 0x4d && midi.length > 5000, 'midi metal');
+    A.setState(saved);
   }
 
   /* ---------- tests des fonctions pro (v3) ---------- */

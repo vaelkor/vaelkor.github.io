@@ -163,6 +163,11 @@
         <h2>🕘 Sauvegardes automatiques <small>une copie par minute de travail, les 12 dernières</small></h2>
         <ul class="liste" id="listeAuto"></ul>
       </div>
+      <div class="carte" id="pontCarte">
+        <h2>⇄ Pont <small>avec Partition Code, Sillon et Studio</small></h2>
+        <p class="petit">Le bouton « ⇄ Pont » en haut envoie ton beat (en son ou en notes) aux autres applis du site, et ouvre ce qu'elles t'ont envoyé : un son devient le son d'une ligne de batterie, des notes remplissent la grille et la mélodie.</p>
+        <label class="check"><input type="checkbox" id="suivreTempo"> Suivre le tempo partagé (BeatForge démarre et s'arrête avec les autres applis)</label>
+      </div>
       <div class="carte">
         <h2>🎹 MIDI <small>clavier, pads, horloge</small></h2>
         <div id="midiBox"></div>
@@ -234,6 +239,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="annonce" class="sr-only" aria-live="polite"></div>
 
+<script src="../commun/pont.js"></script>
 <script src="js/data.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/app.js"></script>

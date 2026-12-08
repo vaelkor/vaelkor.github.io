@@ -178,7 +178,27 @@
       }
     }
   });
-  BF.KIT_ORDER = ['trap', 'drill', 'phonk', 'house', 'jersey', 'afro', 'reggaeton', 'lofi', 'bit8', 'viking'];
+  // Metal : vraie batterie acoustique synthétisée. Les pistes Clap / Rim / Perc deviennent China / Ride / Crash.
+  BF.KITS.metal = {
+    nom: 'Metal', bpm: 160, swing: 0, synth: 'lead', bass: 'drone', gammes: ['mineur', 'phrygien', 'harmonique'],
+    fx: { rev: 0.16, del: 0, pump: 0 }, revSize: 1.5,
+    sends: [[0.03, 0], [0.22, 0], [0.12, 0], [0.04, 0], [0.06, 0], [0.22, 0], [0.22, 0], [0.08, 0], [0.12, 0], [0.02, 0], [0.3, 0.2], [0.03, 0]],
+    noms: { kick: 'Grosse caisse', clap: 'China', rim: 'Ride', perc: 'Crash', tomL: 'Tom basse', tomH: 'Tom' },
+    gm: [36, 38, 52, 42, 46, 45, 48, 51, 49], // notes GM : china 52, ride 51, crash 49
+    voices: {
+      // grosse caisse sèche et claquante : corps très court (double pédale lisible en doubles croches à 160 BPM) + clic de mailloche
+      kick: { f0: 165, f1: 55, pd: 0.02, hold: 0.006, dec: 0.1, click: 1.3, clickF: 3800, drive: 2.4, tick: 0.55, g: 1 },
+      snare: { body: 196, bodyG: 0.85, bdec: 0.13, hp: 650, lp: 12000, ndec: 0.26, nG: 1, g: 0.95, crack: 0.6 },
+      clap: { son: 'china', dec: 1.1, g: 0.42 },
+      ch: { dec: 0.045, g: 0.5 }, oh: { dec: 0.5, g: 0.45 },
+      tomL: { f: 80, dec: 0.42, noise: 0.35, pd: 0.05, g: 1 },
+      tomH: { f: 124, dec: 0.34, noise: 0.32, pd: 0.045, g: 0.95 },
+      rim: { son: 'ride', dec: 1.1, g: 0.5 },
+      perc: { son: 'cymbale', dec: 2.2, g: 0.5 },
+      b808: { dec: 1, drive: 2.5 }
+    }
+  };
+  BF.KIT_ORDER = ['trap', 'drill', 'phonk', 'house', 'jersey', 'afro', 'reggaeton', 'lofi', 'bit8', 'viking', 'metal'];
 
   // Sons du synthé mélodique et de la basse
   BF.SYNTHS = {
@@ -387,6 +407,26 @@
         { d: { snare: '...x..x....x..x.', perc: '........x.x.xxxX', tomH: '............x.x.' },
           m: [[0, 11, 1], [2, 9, 1], [3, 11, 1], [6, 7, 1]],
           b: [[0, 0, 8]] }
+      ]
+    },
+    /* Brise-Tempête : le morceau démo commun aux applis du site (voir projets/commun/PONT.md).
+       Mi mineur, 160 BPM, 44 mesures. Motifs de 32 pas = 2 mesures ; la chaîne fait 22 motifs = 44 mesures.
+       A intro/fin · B montée · C riff A · D refrain · E-F breakdown · G solo · H fin du refrain final */
+    {
+      id: 'brise-tempete', nom: 'Brise-Tempête (metal)', desc: 'Double pédale, china et crash : la batterie du morceau commun', kit: 'metal', bpm: 160, key: 4, scale: 'mineur', swing: 0,
+      fx: { rev: 0.16, del: 0, pump: 0 }, steps: 32,
+      mix: { kick: { v: 0.9 }, snare: { v: 0.85 }, clap: { v: 0.6, pan: 0.35 }, ch: { pan: -0.3 }, oh: { pan: -0.3 }, tomL: { v: 0.85, pan: 0.3 }, tomH: { v: 0.85, pan: -0.2 }, rim: { v: 0.6, pan: 0.3 }, perc: { v: 0.62, pan: -0.3 } },
+      //       m.1-2 3-4  5-12 (riff A)  13-20 (refrain) 21-24  25-32 (solo)  33-38    39-40 41-42 43-44
+      chain: [0, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 5, 6, 6, 6, 6, 3, 3, 3, 7, 2, 0],
+      pats: [
+        { d: { kick: 'X...............................', perc: 'X...............................' } }, // Intro / fin : crash + grosse caisse au 1, puis ça résonne
+        { d: { kick: 'X...x...x...x...X...x...x...x...', tomH: 'x.x.x.x.........................', tomL: '........x.x.xxXX................', snare: '................ooooxxxxxxxxXXXX' } }, // Montée : toms (m.3) puis caisse claire en doubles croches (m.4)
+        { d: { kick: 'XxxxXxxxXxxxXxxxXxxxXxxxXxxxXxxx', snare: '....X.......X.......X.......X...', clap: '....x...x...x...x...x...x...x...', perc: 'X...............................' } }, // Riff A : double pédale
+        { d: { kick: 'X.....x.X.......X.....x.X.......', snare: '....X.......X.......X.......X...', rim: '..x.X.x.X.x.X.x...x.X.x.X.x.X.x.', perc: 'X...............X...............' } }, // Refrain
+        { d: { kick: 'X.x....x.x..x...X.x....x.x..x...', snare: '........X...............X.......', clap: '....x...x...x...x...x...x...x...', perc: 'X...............................' } }, // Breakdown (demi-tempo)
+        { d: { kick: 'X.x....x.x..x...X.x....x.x......', snare: '........X...............X.......', clap: 'x...x...x...x...x...x...x.......', tomH: '..........................xxXx..', tomL: '..............................XX' } }, // Breakdown, fin : break de toms
+        { d: { kick: 'X.x.x.x.x.x.x.x.X.x.x.x.x.x.x.x.', snare: '....X.......X.......X.......X...', rim: '.oxoXoxoXoxoXoxoXoxoXoxoXoxoXoxo', perc: 'X...............................' } }, // Solo : ride en doubles croches
+        { d: { kick: 'XxxxXxxxXxxxXxxxXxxxXxxxXxxxXxxx', snare: '....X.......X.......X.......X...', rim: '..x.X.x.X.x.X.x...x.X.x.X.x.X.x.', perc: 'X...............X...............' } }, // Refrain final, fin : double pédale
       ]
     }
   ];

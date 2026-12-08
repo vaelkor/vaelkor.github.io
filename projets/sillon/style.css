@@ -797,3 +797,21 @@ body.midi-learn .midi-cible{outline:2px solid var(--jaune) !important;box-shadow
 .kbd-k{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;flex:0 0 auto;max-width:55%}
 .kbd-k i{font-style:normal;color:var(--faible);font-size:11px}
 .tab-mes td{white-space:nowrap}.tab-mes td.petit{white-space:normal}
+
+/* ---------- le Pont (bouton dans l'en-tête) et mode « dans Studio » (iframe ?studio=1, interface compacte) ---------- */
+.pont-place{display:inline-flex}
+.pont-place .pont-btn{padding:8px 12px}
+@media (min-width:761px){body.dans-studio{--top:48px;--rail:62px}}
+body.dans-studio .top{gap:8px;padding:0 8px}
+body.dans-studio .logo,body.dans-studio .marque,body.dans-studio #miniSpec,body.dans-studio #btnSurprise,body.dans-studio #btnAide,body.dans-studio .lcd-tap{display:none}
+body.dans-studio .proj-nom{width:100px}
+body.dans-studio .tb{width:32px;height:32px}
+body.dans-studio .tplay{width:38px;height:38px}
+body.dans-studio .lcd-c{min-width:60px;padding:0 7px}
+body.dans-studio .lcd-c b{font-size:14px}
+body.dans-studio .rail button{padding:6px 2px;font-size:10px}
+body.dans-studio .rail button[data-vue="tutos"]{display:none}
+body.dans-studio #btnExport span{display:none}
+body.dans-studio .pont-btn{font-size:13px}
+body.dans-studio #btnExport{padding:0 10px}
+body.dans-studio .top-r{gap:4px;min-width:0}

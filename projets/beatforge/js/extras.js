@@ -62,13 +62,13 @@
     }
     if (changed) A.renderDrum();
   };
-  async function assign(i, ab, nom) {
+  async function assign(i, ab, nom, sansEcoute) {
     const { id, buf } = await addSample(ab, nom);
     A.pushUndo();
     const tr = autoTrim(buf);
     A.st.mix[i].smp = { id, nom, a: tr.a, b: tr.b };
     A.renderDrum(); A.buildPads(); A.scheduleSave();
-    A.preview(i, 0.9);
+    if (!sansEcoute) A.preview(i, 0.9);
     return id;
   }
   A.assignSample = assign;

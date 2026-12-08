@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07050c">
+<title>Studio · Partition Code + BeatForge + Sillon</title>
+<meta name="description" content="Studio réunit mes 3 applis de musique (Partition Code, BeatForge, Sillon) sur une seule page. Elles s'échangent des sons, des notes et du code grâce au Pont, et fabriquent ensemble le morceau « Brise-Tempête » en direct. Par vaelkor.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg?v=1" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<a class="saut" href="#scene">Aller directement aux applis</a>
+
+<header class="haut">
+  <div class="marque">
+    <img class="marque-ic" src="icon.svg?v=1" alt="" width="40" height="40">
+    <div>
+      <h1 class="logo">Studio</h1>
+      <p class="sous">Mes 3 applis de musique, reliées par le Pont</p>
+    </div>
+  </div>
+
+  <div class="transport" role="group" aria-label="Lecture partagée entre les applis">
+    <div class="lcd" title="Tempo partagé">
+      <b id="tTempo">—</b><small>BPM</small>
+    </div>
+    <div class="lcd lcd-qui" title="Qui joue en ce moment">
+      <b id="tQui">Rien ne joue</b><small>en ce moment</small>
+    </div>
+    <button id="tJouer" class="bt-rond" type="button" aria-label="Lecture dans les applis ouvertes" title="Lecture dans les applis ouvertes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+    </button>
+    <button id="tStop" class="bt-rond" type="button" aria-label="Stop dans toutes les applis" title="Stop partout">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+    </button>
+    <span id="tMsg" class="t-msg" role="status" aria-live="polite"></span>
+  </div>
+
+  <nav class="haut-d" aria-label="Liens">
+    <a class="bt-fin" href="#aide">Comment ça marche</a>
+    <a class="bt-fin" href="../../">← Mes projets</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ======================= le morceau démo ======================= -->
+  <section class="demo" aria-labelledby="demoTitre">
+    <div class="demo-g">
+      <p class="surtitre">Morceau démo · Mi mineur · 160 BPM · 66 s</p>
+      <h2 id="demoTitre" class="demo-titre">Brise-Tempête</h2>
+      <p class="demo-txt">Un seul bouton, et les 3 applis fabriquent un morceau ensemble sous tes yeux&nbsp;: Partition Code joue les guitares et la basse, BeatForge la batterie, et Sillon mixe le tout.</p>
+      <div class="demo-btns">
+        <button id="btCreer" class="bt-geant" type="button">
+          <span class="bt-geant-ic" aria-hidden="true">▶</span>
+          <span id="btCreerTxt">Créer Brise-Tempête</span>
+        </button>
+        <button id="btArreter" class="bt-fin" type="button" hidden>Arrêter</button>
+        <span id="chrono" class="chrono" aria-hidden="true"></span>
+      </div>
+      <p id="demoEtat" class="demo-etat" role="status" aria-live="polite">Les applis se chargent juste en dessous. Tu peux lancer quand tu veux : Studio attendra qu'elles soient prêtes.</p>
+    </div>
+    <div class="demo-d">
+      <div class="frise-barre" aria-hidden="true"><i id="friseBarre"></i></div>
+      <ol id="frise" class="frise" aria-label="Étapes de fabrication du morceau"></ol>
+      <div id="erreur" class="erreur" role="alert" hidden>
+        <div class="erreur-tete"><span class="erreur-ic" aria-hidden="true">!</span><b id="erreurTitre"></b></div>
+        <p id="erreurMsg" class="erreur-msg"></p>
+        <p id="erreurConseil" class="erreur-conseil"></p>
+        <div class="erreur-btns">
+          <button id="errReessayer" class="bt plein" type="button">Réessayer cette étape</button>
+          <button id="errRecharger" class="bt" type="button"></button>
+          <button id="errRecommencer" class="bt" type="button">Tout recommencer</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= le résultat ======================= -->
+  <section id="final" class="final" aria-labelledby="finalTitre" hidden>
+    <div class="final-tete">
+      <div>
+        <p class="surtitre">C'est prêt&nbsp;!</p>
+        <h2 id="finalTitre" class="final-titre">Brise-Tempête</h2>
+        <p id="finalInfo" class="final-info"></p>
+      </div>
+      <dl class="mesures">
+        <div class="pastille" title="Sonie intégrée : le volume perçu sur tout le morceau. −14 LUFS est la cible de Spotify et YouTube.">
+          <dt>Sonie</dt><dd><b id="fLufs">—</b> <small>LUFS</small></dd>
+        </div>
+        <div class="pastille" title="Crête : le point le plus fort. Il doit rester sous 0 dBFS pour ne pas saturer.">
+          <dt>Crête</dt><dd><b id="fCrete">—</b> <small>dBFS</small></dd>
+        </div>
+        <div class="pastille">
+          <dt>Durée</dt><dd><b id="fDuree">—</b></dd>
+        </div>
+      </dl>
+    </div>
+    <div class="visu-cadre">
+      <canvas id="visu" class="visu" role="img" aria-label="Visualisation du morceau : spectre et forme d'onde. Clique sur la forme d'onde pour te déplacer."></canvas>
+    </div>
+    <div class="final-ctrl">
+      <button id="fJouer" class="bt-play" type="button" aria-label="Écouter Brise-Tempête">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l13-7.5z"/><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+      </button>
+      <span id="fTemps" class="f-temps">0:00 / 0:00</span>
+      <input id="fPos" class="f-pos" type="range" min="0" max="1000" value="0" step="1" aria-label="Position dans le morceau">
+      <a id="fTelecharger" class="bt-dl" href="#" download="Brise-Tempête.wav">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        Télécharger Brise-Tempête.wav
+      </a>
+    </div>
+  </section>
+
+  <!-- ======================= les applis en direct ======================= -->
+  <section id="scene" class="scene" aria-labelledby="sceneTitre" tabindex="-1">
+    <div class="sec-tete">
+      <h2 id="sceneTitre">Les applis en direct</h2>
+      <p>Elles marchent pour de vrai&nbsp;: tu peux jouer dedans. Les câbles s'allument quand un colis passe de l'une à l'autre.</p>
+    </div>
+    <div id="onglets" class="onglets" role="tablist" aria-label="Choisir une appli"></div>
+    <div id="baie" class="baie" aria-hidden="true"><canvas id="cables"></canvas></div>
+    <div id="grille" class="grille"></div>
+  </section>
+
+  <div class="bas">
+    <!-- ======================= la boîte ======================= -->
+    <section id="boite" class="boite" aria-labelledby="boiteTitre">
+      <div class="sec-tete sec-tete-ligne">
+        <div>
+          <h2 id="boiteTitre">La Boîte <span id="boiteNb" class="nb"></span></h2>
+          <p>Tous les colis échangés par les applis : sons, notes et code. Ils restent dans ton navigateur.</p>
+        </div>
+        <div class="filtres" role="group" aria-label="Filtrer les colis">
+          <button class="filtre" type="button" data-f="" aria-pressed="true">Tout</button>
+          <button class="filtre" type="button" data-f="audio" aria-pressed="false">Sons</button>
+          <button class="filtre" type="button" data-f="notes" aria-pressed="false">Notes</button>
+          <button class="filtre" type="button" data-f="code" aria-pressed="false">Code</button>
+          <button id="boiteVider" class="filtre filtre-danger" type="button">Vider</button>
+        </div>
+      </div>
+      <ul id="colis" class="colis" aria-live="polite"></ul>
+    </section>
+
+    <!-- ======================= comment ça marche ======================= -->
+    <section id="aide" class="aide" aria-labelledby="aideTitre" tabindex="-1">
+      <h2 id="aideTitre">Comment ça marche</h2>
+      <ol class="aide-3">
+        <li><b>Les 3 applis tournent ici en direct</b>, chacune dans son cadre.</li>
+        <li><b>Le Pont les relie</b> : elles s'envoient des « colis » (un son, des notes ou du code).</li>
+        <li><b>Studio les pilote</b> : il leur demande de jouer leur partie, puis Sillon mixe le tout.</li>
+      </ol>
+      <p class="aide-note">Rien ne part sur Internet : tout se passe dans ton navigateur.</p>
+      <h3>Faire les échanges à la main</h3>
+      <ol class="aide-main">
+        <li>Dans une appli, clique sur le bouton <span class="mini-pont">⇄ Pont</span> en haut.</li>
+        <li>Dans « Envoyer vers », choisis l'appli qui doit recevoir.</li>
+        <li>Dans l'appli qui reçoit, clique aussi sur <span class="mini-pont">⇄ Pont</span>, puis sur « Ouvrir » à côté du colis.</li>
+        <li>Ici, dans la Boîte, tu peux écouter, télécharger ou renvoyer un colis vers une autre appli.</li>
+      </ol>
+      <p class="aide-ex"><b>Idée :</b> écris une mélodie dans Partition Code → envoie les notes à BeatForge → ajoute une batterie → envoie le son à Sillon pour le remixer.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="pied">
+  <p>Studio · fait par vaelkor · <a href="../partition-code/">Partition Code</a> · <a href="../beatforge/">BeatForge</a> · <a href="../sillon/">Sillon</a></p>
+</footer>
+
+<p id="sansPont" class="sans-pont" role="alert" hidden>Le Pont (../commun/pont.js) n'a pas pu se charger : Studio ne peut pas relier les applis.</p>
+
+<script src="../commun/pont.js"></script>
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>

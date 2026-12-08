@@ -244,9 +244,10 @@
       if (opt && opt.n8) semis += opt.n8;
       const k = Math.pow(2, semis / 12);
       const S = m.smp && BF.SAMPLES[m.smp.id];
-      const out = this.hitOut(this.strips[i].in, t, S ? S.buf.duration / k : id === 'b808' ? p.dec + 0.5 : 2.5);
+      const out = this.hitOut(this.strips[i].in, t, S ? S.buf.duration / k : id === 'b808' ? p.dec + 0.5 : Math.max(2.5, (p.dec || 0) + 0.5));
       if (S && this.sample(m.smp, t, vel, k, out, i)) return;
       const v = vel * p.g;
+      if (p.son && this[p.son]) return this[p.son](t, v, p, k, out); // voix propres à un kit (china, ride, cymbale…)
       switch (id) {
         case 'kick': return this.kick(t, v, p, k, out);
         case 'snare': return this.snare(t, v, p, k, out);
@@ -293,6 +294,12 @@
         const n = this.noiseSrc(t, 0.02), f = this.filt('highpass', p.clickF, 0.8), cg = this.gain(0);
         this.env(cg, t, p.click * v * 0.6, 0.0005, 0, 0.012); n.connect(f).connect(cg).connect(out);
       }
+      if (p.tick) { // « clic » de la mailloche sur la peau (grosse caisse metal : chaque coup reste lisible en double pédale)
+        const o2 = this.osc('triangle', 2400 * k), tg = this.gain(0), bp = this.filt('bandpass', 2600, 0.9);
+        o2.frequency.setValueAtTime(2600 * k, t); o2.frequency.exponentialRampToValueAtTime(900 * k, t + 0.012);
+        const e2 = this.env(tg, t, p.tick * v, 0.0004, 0.001, 0.014);
+        o2.connect(bp).connect(tg).connect(out); o2.start(t); o2.stop(e2 + 0.01);
+      }
       if (p.skin) {
         const n = this.noiseSrc(t, 0.4), f = this.filt('lowpass', 420, 1.2), sg = this.gain(0);
         this.env(sg, t, p.skin * v, 0.004, 0, 0.32); n.connect(f).connect(sg).connect(out);
@@ -306,6 +313,51 @@
       const n = this.noiseSrc(t, p.ndec + 0.05, p.chip), hp = this.filt('highpass', p.hp * k, 0.7), lp = this.filt('lowpass', p.lp, 0.5), ng = this.gain(0);
       this.env(ng, t, v * p.nG, 0.001, 0.008, p.ndec);
       n.connect(hp).connect(lp).connect(ng).connect(out);
+      if (p.crack) { // 2e mode de la peau + bruit saturé : caisse claire qui claque (metal / rock)
+        const o2 = this.osc('triangle', p.body * k * 1.62), g2 = this.gain(0);
+        o2.frequency.setValueAtTime(p.body * k * 1.9, t); o2.frequency.exponentialRampToValueAtTime(p.body * k * 1.55, t + 0.03);
+        const e2 = this.env(g2, t, v * p.crack * 0.6, 0.0008, 0.004, 0.07);
+        o2.connect(g2).connect(out); o2.start(t); o2.stop(e2 + 0.02);
+        const n2 = this.noiseSrc(t, 0.12), bp = this.filt('bandpass', 2400, 0.7), g3 = this.gain(0);
+        this.env(g3, t, v * p.crack * 0.35, 0.0008, 0.004, 0.09);
+        n2.connect(bp).connect(this.shaper(3)).connect(g3).connect(out);
+      }
+    }
+    // cymbales métalliques (kit Metal) : 6 carrés inharmoniques (buffer « metal ») + bruit, filtrés
+    metalSrc(t, end, rate) {
+      const ms = this.ctx.createBufferSource(); ms.buffer = this.metal; ms.loop = true; ms.playbackRate.value = rate;
+      ms.start(t, Math.random() * 0.9); ms.stop(end + 0.03); return ms;
+    }
+    china(t, v, p, k, out) { // china : sale, criarde, attaque très marquée
+      const end = t + p.dec, g = this.gain(0), hp = this.filt('highpass', 1800 * Math.min(k, 1.6), 0.7), pk = this.filt('peaking', 4300, 1.4), sum = this.gain(1);
+      pk.gain.value = 7;
+      const G = g.gain; G.setValueAtTime(0, t); G.linearRampToValueAtTime(v, t + 0.0012);
+      G.exponentialRampToValueAtTime(v * 0.32, t + 0.07); G.exponentialRampToValueAtTime(0.0001, end);
+      this.metalSrc(t, end, 2.9 * k).connect(this.gain(0.6)).connect(sum);
+      this.metalSrc(t, end, 4.37 * k).connect(this.gain(0.45)).connect(sum);
+      this.noiseSrc(t, p.dec).connect(this.gain(0.55)).connect(sum);
+      sum.connect(this.shaper(3.5)).connect(hp).connect(pk).connect(g).connect(out);
+    }
+    cymbale(t, v, p, k, out) { // crash : grande nappe brillante qui s'ouvre puis s'éteint
+      const end = t + p.dec, g = this.gain(0), hp = this.filt('highpass', 3200 * Math.min(k, 1.6), 0.6), sh = this.filt('highshelf', 8000, 0.7), sum = this.gain(1);
+      sh.gain.value = 4;
+      const G = g.gain; G.setValueAtTime(0, t); G.linearRampToValueAtTime(v, t + 0.002);
+      G.exponentialRampToValueAtTime(v * 0.55, t + 0.12); G.exponentialRampToValueAtTime(0.0001, end);
+      this.metalSrc(t, end, 1.9 * k).connect(this.filt('bandpass', 6500, 0.45)).connect(this.gain(0.8)).connect(sum);
+      this.metalSrc(t, end, 3.3 * k).connect(this.gain(0.35)).connect(sum);
+      this.noiseSrc(t, p.dec).connect(this.gain(0.7)).connect(sum);
+      sum.connect(hp).connect(sh).connect(g).connect(out);
+    }
+    ride(t, v, p, k, out) { // ride : « ping » net + petit lavis
+      const end = t + p.dec, g = this.gain(0), bp = this.filt('bandpass', 5200 * Math.min(k, 1.6), 1.1);
+      const G = g.gain; G.setValueAtTime(0, t); G.linearRampToValueAtTime(v * 0.8, t + 0.001); G.exponentialRampToValueAtTime(v * 0.25, t + 0.06); G.exponentialRampToValueAtTime(0.0001, end);
+      this.metalSrc(t, end, 3.1 * k).connect(bp).connect(g).connect(out);
+      [[3150, 0.5, 0.5], [4870, 0.3, 0.35], [7210, 0.18, 0.22]].forEach(([f, a, d]) => {
+        const o = this.osc('sine', f * k), og = this.gain(0), e = this.env(og, t, v * a * 0.45, 0.0006, 0, d * p.dec);
+        o.connect(og).connect(out); o.start(t); o.stop(e + 0.02);
+      });
+      const n = this.noiseSrc(t, 0.03), nf = this.filt('highpass', 6000, 0.7), ng = this.gain(0);
+      this.env(ng, t, v * 0.35, 0.0004, 0, 0.012); n.connect(nf).connect(ng).connect(out);
     }
     clap(t, v, p, k, out) {
       const n = this.noiseSrc(t, p.dec + 0.06, p.chip), bp = this.filt('bandpass', p.f * k, p.q), hp = this.filt('highpass', 500, 0.7), g = this.gain(0);
@@ -616,30 +668,47 @@
     const order = opts.order || [st.cur, st.cur, st.cur, st.cur];
     const sd = 60 / st.bpm / 4, len = order.length * st.steps * sd;
     const tail = opts.tail == null ? 2.5 : opts.tail;
-    const ctx = new OfflineAudioContext(2, Math.ceil((len + tail + 0.05) * sr), sr);
+    const t0 = opts.t0 == null ? 0.05 : opts.t0; // marge avant le 1er pas (0 = le temps 0 tombe sur le 1er échantillon)
+    const ctx = new OfflineAudioContext(2, Math.ceil((t0 + len + tail) * sr), sr);
     const E = new Engine(ctx);
     E.applyAll(st);
     const evs = [];
-    let t = 0.05;
+    let t = t0;
     for (const pi of order) for (let s = 0; s < st.steps; s++) { evs.push([pi, s, t + BF.swingOffset(st, s, sd)]); t += sd; }
     let k = 0;
     const until = lim => { while (k < evs.length && evs[k][2] < lim) { const e = evs[k++]; BF.scheduleStep(E, st, e[0], e[1], e[2], sd); } };
     let chunked = false;
+    const CHUNK0 = 0.75;
     if (typeof ctx.suspend === 'function') {
       try {
         const CH = 0.5;
-        for (let b = CH; b < len + 0.05; b += CH) {
+        for (let b = CH; b < len + t0; b += CH) {
           const lim = b + CH * 1.5;
           ctx.suspend(b).then(() => { until(lim); if (opts.onProgress) opts.onProgress(b / len); ctx.resume(); });
         }
         chunked = true;
       } catch (e) { chunked = false; }
     }
-    until(chunked ? 0.75 : Infinity);
+    until(chunked ? CHUNK0 : Infinity);
     E.startCrackle(0);
     if (E.crackleSrc) E.crackleSrc.stop(len + 0.5);
     const buf = await ctx.startRendering();
     return { buf, dur: len };
+  };
+
+  /* retard de la chaîne master (les compresseurs Web Audio regardent ~6 ms en avance) : mesuré une fois avec une impulsion.
+     Sert au Pont : le son envoyé doit démarrer pile au temps 0, calé avec les autres applis. */
+  const latCache = {};
+  BF.latence = async function (sr, lim) {
+    const k = sr + (lim ? 'L' : '');
+    if (latCache[k] != null) return latCache[k];
+    const ctx = new OfflineAudioContext(2, Math.round(sr * 0.1), sr), E = new Engine(ctx);
+    E.setLimiter(!!lim);
+    const b = ctx.createBuffer(1, 64, sr); b.getChannelData(0)[0] = 0.5;
+    const src = ctx.createBufferSource(); src.buffer = b; src.connect(E.mix); src.start(0);
+    const d = (await ctx.startRendering()).getChannelData(0);
+    let im = 0; for (let i = 1; i < d.length; i++) if (Math.abs(d[i]) > Math.abs(d[im])) im = i;
+    return (latCache[k] = im);
   };
 
   BF.stats = function (buf) {
@@ -741,6 +810,8 @@
      On rejoue l'ordonnanceur avec un faux moteur qui note les événements : rolls, notes tenues, arpèges,
      swing (global et par piste) et vélocités sont identiques au rendu audio. Les pas « proba » sont tous exportés. */
   BF.GM_DRUMS = [36, 38, 39, 42, 46, 45, 50, 37, 56]; // kick, caisse, clap, charley fermé/ouvert, toms, rim, cloche
+  // notes GM des 9 pistes de batterie pour un kit (le kit Metal remplace clap/rim/cloche par china/ride/crash)
+  BF.gmDrums = kitId => (BF.KITS[kitId] && BF.KITS[kitId].gm) || BF.GM_DRUMS;
   BF.collectEvents = function (st, order) {
     const sd = 60 / st.bpm / 4, ev = [];
     const anySolo = st.mix.some(m => m.s), audible = i => !st.mix[i].m && (!anySolo || st.mix[i].s);
@@ -754,22 +825,32 @@
     for (const pi of order) for (let s = 0; s < st.steps; s++) { BF.scheduleStep(M, st, pi, s, t + BF.swingOffset(st, s, sd), sd); t += sd; }
     return { ev, len: t };
   };
-  BF.makeMidi = function (st, order) {
-    const PPQ = 480, { ev, len } = BF.collectEvents(st, order), tk = t => Math.max(0, Math.round(t * st.bpm / 60 * PPQ));
+  /* toutes les notes du morceau, en secondes depuis le temps 0 : { k: 'd'|'808'|'synth'|'bass', t, dur (null pour la batterie), midi, vel 1-127 }
+     (sert à l'export MIDI et aux colis « notes » du Pont) */
+  BF.songNotes = function (st, order) {
+    const { ev, len } = BF.collectEvents(st, order), gm = BF.gmDrums(st.kit);
     const vel = v => Math.max(1, Math.min(127, Math.round(v * 127)));
     const kitV = (BF.KITS[st.kit] && BF.KITS[st.kit].voices && BF.KITS[st.kit].voices.b808) || {}, dec808 = kitV.dec || BF.VOICES.b808.dec;
     const synOct = (BF.SYNTHS[st.synth] && BF.SYNTHS[st.synth].oct) || 0, basOct = (BF.BASSES[st.bass] && BF.BASSES[st.bass].oct) || 0;
-    const tracks = { d: [], '808': [], synth: [], bass: [] };
-    const e808 = ev.filter(e => e.k === '808');
+    const e808 = ev.filter(e => e.k === '808'), notes = [];
     for (const e of ev) {
-      if (e.k === 'd') tracks.d.push([tk(e.t), BF.GM_DRUMS[e.i], vel(e.vel), 30]);
+      if (e.k === 'd') notes.push({ k: 'd', i: e.i, t: e.t, dur: null, midi: gm[e.i], vel: vel(e.vel) });
       else if (e.k === '808') {
         const nx = e808.find(x => x.t > e.t + 1e-6), dur = Math.min(nx ? nx.t - e.t : dec808, dec808);
-        tracks['808'].push([tk(e.t), Math.max(0, Math.min(127, 24 + st.key + (st.mix[9].p || 0) + e.n8)), vel(e.vel), Math.max(1, tk(e.t + dur) - tk(e.t) - 1)]);
+        notes.push({ k: '808', t: e.t, dur, midi: Math.max(0, Math.min(127, 24 + st.key + (st.mix[9].p || 0) + e.n8)), vel: vel(e.vel) });
       } else {
         const oct = e.k === 'bass' ? basOct : synOct;
-        tracks[e.k].push([tk(e.t), Math.max(0, Math.min(127, e.midi + 12 * oct)), vel(e.vel), Math.max(1, tk(e.t + e.dur) - tk(e.t))]);
+        notes.push({ k: e.k, t: e.t, dur: e.dur, midi: Math.max(0, Math.min(127, e.midi + 12 * oct)), vel: vel(e.vel) });
       }
+    }
+    return { notes, len };
+  };
+  BF.makeMidi = function (st, order) {
+    const PPQ = 480, { notes, len } = BF.songNotes(st, order), tk = t => Math.max(0, Math.round(t * st.bpm / 60 * PPQ));
+    const tracks = { d: [], '808': [], synth: [], bass: [] };
+    for (const e of notes) {
+      if (e.k === 'd') tracks.d.push([tk(e.t), e.midi, e.vel, 30]);
+      else tracks[e.k].push([tk(e.t), e.midi, e.vel, Math.max(1, tk(e.t + e.dur) - tk(e.t) - (e.k === '808' ? 1 : 0))]);
     }
     const vlq = n => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
     const txt = s => Array.from(new TextEncoder().encode(s));

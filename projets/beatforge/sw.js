@@ -1,6 +1,6 @@
 /* BeatForge — service worker (hors ligne). Réseau d'abord, cache en secours. */
-const CACHE = 'beatforge-v4';
-const FICHIERS = ['./', 'index.html', 'style.css', 'js/data.js', 'js/audio.js', 'js/app.js', 'js/extras.js', 'js/pro.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'beatforge-v5';
+const FICHIERS = ['./', 'index.html', 'style.css', 'js/data.js', 'js/audio.js', 'js/app.js', 'js/extras.js', 'js/pro.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', '../commun/pont.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
 });

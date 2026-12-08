@@ -473,3 +473,13 @@ input[type=range].mx-fader{flex:0 0 30px;width:30px;min-width:0;height:auto;writ
   .mx-mid{height:140px}
 }
 @media (forced-colors:active){.cell.kc{outline:2px solid CanvasText}}
+
+/* ---------- Pont (bouton dans l'en-tête) & mode Studio (dans une iframe de Studio : compact) ---------- */
+.pont-zone{display:inline-flex}
+.pont-zone .pont-btn{padding:8px 11px}
+body.studio #app{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+body.studio .viz-wrap,body.studio .credit{display:none}
+body.studio .top{padding:4px 0 2px}
+body.studio .bar2{padding:0 0 4px;gap:6px}
+body.studio .logo{font-size:17px}
+body.studio .aide,body.studio .mx-aide{display:none}

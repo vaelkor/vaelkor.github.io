@@ -126,6 +126,14 @@ button.tg[aria-pressed=true]{background:var(--blue);border-color:var(--blue);col
 #keys .k{position:absolute;top:0;height:60%;background:#1b1f2e;color:#ccd;border-radius:0 0 5px 5px;z-index:1}
 #keys button:active,#keys button.on{background:var(--acc);color:#fff}
 #pdfzone{position:absolute;left:-10000px;top:0;width:760px;background:#fff}
+/* Dans Studio (iframe ?studio=1) : interface compacte, sans l'aide-mémoire */
+.pont-studio header{padding:8px 12px}
+.pont-studio header p{display:none}
+.pont-studio h1{font-size:22px}
+.pont-studio main{padding:8px 8px 16px;gap:8px}
+.pont-studio .wide,.pont-studio #clav{display:none}
+.pont-studio .ed{height:380px}
+#tp-l[hidden]{display:none}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.ed{height:340px}}
 @media(max-width:520px){header{padding:14px 12px}.bar{padding:8px}.opts label{font-size:13px}.mx{border-right:0;width:100%}.mx select{flex:1;max-width:none}#hl,#code{font-size:14px}}
 </style>
@@ -206,6 +214,7 @@ button.tg[aria-pressed=true]{background:var(--blue);border-color:var(--blue);col
       <button class="b tg" id="noms" aria-pressed="false" title="Écrire le nom des notes sous la portée">do ré mi</button>
       <button class="b" id="zm" aria-label="Plus petit (plus de mesures par ligne)">－</button>
       <button class="b" id="zp" aria-label="Plus grand (moins de mesures par ligne)">＋</button>
+      <label id="tp-l" hidden title="Jouer en même temps que les autres applis du site, à leur tempo"><input type="checkbox" id="tp"> Suivre le tempo partagé</label>
     </div>
     <div class="bar opts mixer" id="mixer" role="group" aria-label="Mixeur des parties" hidden></div>
     <div id="score"><div class="vide">Lance ton code pour voir la partition ici.</div></div>
@@ -223,7 +232,8 @@ button.tg[aria-pressed=true]{background:var(--blue);border-color:var(--blue);col
         <div><code>mesure("3/4")</code> · <code>tonalite("sol")</code>, <code>tonalite("la mineur")</code></div>
         <div><code>cle("fa")</code> clé de fa (basse) · <code>cle("sol")</code></div>
         <div><code>portees(2)</code> deux portées comme au piano (do4 et plus en haut, le reste en bas) · <code>portees(1)</code> une seule · automatique si ça va du très grave au très aigu</div>
-        <div><code>instrument("guitare saturee")</code> : piano, piano electrique, clavecin, orgue, orgue eglise, guitare, guitare electrique, guitare saturee, basse, basse slap, contrebasse, basse synthe, violon, violoncelle, cordes, flute, clarinette, trompette, synthe, synthe pad, chiptune, marimba, cloche, choeur</div>
+        <div><code>instrument("guitare saturee")</code> : piano, piano electrique, clavecin, orgue, orgue eglise, guitare, guitare electrique, guitare saturee, guitare lead, basse, basse slap, contrebasse, basse synthe, violon, violoncelle, cordes, flute, clarinette, trompette, synthe, synthe pad, chiptune, marimba, cloche, choeur</div>
+        <div><b>Guitare saturée</b> : les notes courtes sont étouffées (palm mute), <code>jeu("accent")</code> les fait sonner à vide · <code>accord("E5", 4, 2)</code> accord de puissance</div>
         <div>La liste <b>Son</b> du lecteur remplace le son du code pour écouter (choisir un son le fait entendre)</div>
         <div>Lecture : touche une note pour démarrer là · <code>⏮</code> <code>⏭</code> mesure avant / après · espace = pause</div>
         <div><code>accord("Am", 2)</code> accord par son nom, écrit au-dessus : C, Am, G7, Fmaj7, Dm7, E5, Csus4, Bdim… (3e nombre = octave)</div>
@@ -283,12 +293,264 @@ button.tg[aria-pressed=true]{background:var(--blue);border-color:var(--blue);col
 <script src="https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.9.0/dist/svg2pdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<!-- Le Pont (échanges avec les autres applis du site). Absent ailleurs (artifact) : l'appli marche sans. -->
+<script src="../commun/pont.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const store = { get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} } };
 
 /* ---------- Exemples ---------- */
+/* « Brise-Tempête » : le morceau démo commun aux applis de musique du site (grille dans projets/commun/PONT.md).
+   Ici : guitare rythmique, basse et lead. Mi mineur, 160 BPM, 44 mesures, le temps 0 = début de la mesure 1. */
+const DEMO = "Brise-Tempête (metal)";
+const BRISE_PY = `# Brise-Tempête : metal en mi mineur, 160 BPM, 44 mesures
+# Intro 1-4 · Riff 5-12 · Refrain 13-20 · Breakdown 21-24
+# Solo 25-32 · Refrain final 33-40 · Fin 41-44
+titre("Brise-Tempête")
+tempo(160)
+tonalite("mi mineur")
+
+# Les briques, partagées par la guitare et la basse.
+# En guitare saturée, les notes courtes sont étouffées (palm mute) :
+# jeu("accent") les fait sonner à vide.
+def galop(n):                    # croche + 2 doubles croches
+    accord(n, 0.5)
+    accord(n, 0.25)
+    accord(n, 0.25)
+
+def croches(n, combien):
+    for i in range(combien):
+        accord(n, 0.5)
+
+def riff(mi, sol, la, la_diese, fois):
+    for i in range(fois):
+        galop(mi); galop(mi); galop(sol); galop(la)
+        galop(mi); galop(mi); galop(mi)
+        jeu("accent")
+        accord(la_diese, 0.5)
+        accord(la, 0.5)
+        jeu("normal")
+
+def breakdown(n, derniere):      # coups sur 1, 1&, 2¾, 3¼ et 4
+    accord(n, 0.25); silence(0.25); accord(n, 0.25); silence(1)
+    accord(n, 0.25); silence(0.25); accord(n, 0.25); silence(0.5)
+    if derniere:
+        silence(1)               # le grand vide avant le solo
+    else:
+        jeu("accent")
+        accord(n, 1)
+        jeu("normal")
+
+def accents(n, combien):         # un coup à vide, puis des croches étouffées
+    jeu("accent")
+    accord(n, 1)
+    jeu("normal")
+    croches(n, combien)
+
+# ---------- Guitare rythmique ----------
+partie("Guitare", "guitare saturee")
+nuance("f")
+accord("E5", 8, 2)               # intro : Mi5 tenu deux mesures
+croches(["mi2"], 16)
+riff(["mi2"], ["sol2", "re3"], ["la2", "mi3"], ["la#2", "fa3"], 4)
+
+REFRAIN = [("E5", 2), ("C5", 3), ("G5", 2), ("D5", 3), ("E5", 2), ("C5", 3), ("D5", 3), ("B5", 2)]
+def refrain():
+    for nom, octave in REFRAIN:
+        accord(nom, 4, octave)
+
+refrain()
+for i in range(4):
+    breakdown(["mi2", "si2"], i == 3)
+for tour in range(2):            # sous le solo : la, do, ré, si
+    for n in [["la2", "mi3"], ["do3", "sol3"], ["re3", "la3"], ["si2", "fa#3"]]:
+        accents(n, 6)
+refrain()
+riff(["mi2"], ["sol2", "re3"], ["la2", "mi3"], ["la#2", "fa3"], 1)
+jeu("accent")
+accord("E5", 8, 2)               # fin : frappé, puis ça résonne
+
+# ---------- Basse ----------
+partie("Basse", "basse")
+nuance("f")
+silence(8)                       # elle entre à la mesure 3
+croches(["mi1"], 16)
+riff(["mi1"], ["sol1"], ["la1"], ["la#1"], 4)
+
+def basse_refrain():
+    for n in ["mi1", "do2", "sol1", "re2", "mi1", "do2", "re2", "si1"]:
+        croches([n], 8)
+
+basse_refrain()
+for i in range(4):
+    breakdown(["mi1"], i == 3)
+for tour in range(2):
+    for n in ["la1", "do2", "re2", "si1"]:
+        accents([n], 6)
+basse_refrain()
+riff(["mi1"], ["sol1"], ["la1"], ["la#1"], 1)
+jeu("accent")
+note("mi1", 8)
+
+# ---------- Lead ----------
+partie("Lead", "guitare lead")
+nuance("mf")
+silence(48)                      # il attend la fin du riff
+
+def refrain_lead():
+    suite("mi4:1 sol4 si4:1.5 la4:0.5 | sol4:1 mi4 sol4 do5 | si4:2 la4:1 sol4 | la4:3 fa#4:1")
+    suite("mi4:1 sol4 si4:1.5 mi5:0.5 | re5:1 do5 si4 sol4 | la4:1.5 si4:0.5 do5:1 la4 | si4:1 la4:0.5 sol4 fa#4:1 re#4")
+
+refrain_lead()
+silence(16)                      # breakdown
+
+# Solo : doubles croches et triolets
+suite("la4:0.25 do5 mi5 la5 sol5 mi5 do5 la4 si4 do5 re5 mi5 la5:1")
+suite("sol5:0.25 mi5 do5 sol4 do5 mi5 sol5 do6 si5:0.5 la5 sol5:1")
+triolet(["re5", "fa#5", "la5"], 1)
+triolet(["re6", "la5", "fa#5"], 1)
+triolet(["sol5", "fa#5", "mi5"], 1)
+note("fa#5", 1)
+suite("fa#5:0.25 mi5 re#5 fa#5 si5 la5 sol5 fa#5 mi5 re#5 do5 si4 re#5:1")
+suite("la5:0.25 do6 mi6 do6 la5 mi5 do5 mi5 la5 do6 mi6 do6 la5:1")
+triolet(["do6", "sol5", "mi5"], 1)
+triolet(["do6", "sol5", "mi5"], 1)
+triolet(["re6", "do6", "sol5"], 1)
+note("do6", 1)
+suite("fa#5:0.25 sol5 la5 si5 do6 re6 do6 si5 la5 sol5 fa#5 mi5 re5:1")
+suite("si4:0.25 re#5 fa#5 si5 re#6 si5 fa#5 re#5 si4 re#5 fa#5 la5 si5:1")
+
+transposer(12)                   # refrain final : une octave plus haut
+refrain_lead()
+transposer(0)
+silence(8)
+note("mi5", 8)
+`;
+const BRISE_JS = `// Brise-Tempête : metal en mi mineur, 160 BPM, 44 mesures
+// Intro 1-4 · Riff 5-12 · Refrain 13-20 · Breakdown 21-24
+// Solo 25-32 · Refrain final 33-40 · Fin 41-44
+titre("Brise-Tempête");
+tempo(160);
+tonalite("mi mineur");
+
+// Les briques, partagées par la guitare et la basse.
+// En guitare saturée, les notes courtes sont étouffées (palm mute) :
+// jeu("accent") les fait sonner à vide.
+function galop(n) {              // croche + 2 doubles croches
+  accord(n, 0.5);
+  accord(n, 0.25);
+  accord(n, 0.25);
+}
+function croches(n, combien) {
+  for (let i = 0; i < combien; i++) accord(n, 0.5);
+}
+function riff(mi, sol, la, laDiese, fois) {
+  for (let i = 0; i < fois; i++) {
+    galop(mi); galop(mi); galop(sol); galop(la);
+    galop(mi); galop(mi); galop(mi);
+    jeu("accent");
+    accord(laDiese, 0.5);
+    accord(la, 0.5);
+    jeu("normal");
+  }
+}
+function breakdown(n, derniere) {  // coups sur 1, 1&, 2¾, 3¼ et 4
+  accord(n, 0.25); silence(0.25); accord(n, 0.25); silence(1);
+  accord(n, 0.25); silence(0.25); accord(n, 0.25); silence(0.5);
+  if (derniere) {
+    silence(1);                  // le grand vide avant le solo
+  } else {
+    jeu("accent");
+    accord(n, 1);
+    jeu("normal");
+  }
+}
+function accents(n, combien) {   // un coup à vide, puis des croches étouffées
+  jeu("accent");
+  accord(n, 1);
+  jeu("normal");
+  croches(n, combien);
+}
+
+// ---------- Guitare rythmique ----------
+partie("Guitare", "guitare saturee");
+nuance("f");
+accord("E5", 8, 2);              // intro : Mi5 tenu deux mesures
+croches(["mi2"], 16);
+riff(["mi2"], ["sol2", "re3"], ["la2", "mi3"], ["la#2", "fa3"], 4);
+
+const REFRAIN = [["E5", 2], ["C5", 3], ["G5", 2], ["D5", 3], ["E5", 2], ["C5", 3], ["D5", 3], ["B5", 2]];
+function refrain() {
+  for (const [nom, octave] of REFRAIN) accord(nom, 4, octave);
+}
+
+refrain();
+for (let i = 0; i < 4; i++) breakdown(["mi2", "si2"], i === 3);
+for (let tour = 0; tour < 2; tour++) {   // sous le solo : la, do, ré, si
+  for (const n of [["la2", "mi3"], ["do3", "sol3"], ["re3", "la3"], ["si2", "fa#3"]]) accents(n, 6);
+}
+refrain();
+riff(["mi2"], ["sol2", "re3"], ["la2", "mi3"], ["la#2", "fa3"], 1);
+jeu("accent");
+accord("E5", 8, 2);              // fin : frappé, puis ça résonne
+
+// ---------- Basse ----------
+partie("Basse", "basse");
+nuance("f");
+silence(8);                      // elle entre à la mesure 3
+croches(["mi1"], 16);
+riff(["mi1"], ["sol1"], ["la1"], ["la#1"], 4);
+
+function basseRefrain() {
+  for (const n of ["mi1", "do2", "sol1", "re2", "mi1", "do2", "re2", "si1"]) croches([n], 8);
+}
+
+basseRefrain();
+for (let i = 0; i < 4; i++) breakdown(["mi1"], i === 3);
+for (let tour = 0; tour < 2; tour++) {
+  for (const n of ["la1", "do2", "re2", "si1"]) accents([n], 6);
+}
+basseRefrain();
+riff(["mi1"], ["sol1"], ["la1"], ["la#1"], 1);
+jeu("accent");
+note("mi1", 8);
+
+// ---------- Lead ----------
+partie("Lead", "guitare lead");
+nuance("mf");
+silence(48);                     // il attend la fin du riff
+
+function refrainLead() {
+  suite("mi4:1 sol4 si4:1.5 la4:0.5 | sol4:1 mi4 sol4 do5 | si4:2 la4:1 sol4 | la4:3 fa#4:1");
+  suite("mi4:1 sol4 si4:1.5 mi5:0.5 | re5:1 do5 si4 sol4 | la4:1.5 si4:0.5 do5:1 la4 | si4:1 la4:0.5 sol4 fa#4:1 re#4");
+}
+
+refrainLead();
+silence(16);                     // breakdown
+
+// Solo : doubles croches et triolets
+suite("la4:0.25 do5 mi5 la5 sol5 mi5 do5 la4 si4 do5 re5 mi5 la5:1");
+suite("sol5:0.25 mi5 do5 sol4 do5 mi5 sol5 do6 si5:0.5 la5 sol5:1");
+triolet(["re5", "fa#5", "la5"], 1);
+triolet(["re6", "la5", "fa#5"], 1);
+triolet(["sol5", "fa#5", "mi5"], 1);
+note("fa#5", 1);
+suite("fa#5:0.25 mi5 re#5 fa#5 si5 la5 sol5 fa#5 mi5 re#5 do5 si4 re#5:1");
+suite("la5:0.25 do6 mi6 do6 la5 mi5 do5 mi5 la5 do6 mi6 do6 la5:1");
+triolet(["do6", "sol5", "mi5"], 1);
+triolet(["do6", "sol5", "mi5"], 1);
+triolet(["re6", "do6", "sol5"], 1);
+note("do6", 1);
+suite("fa#5:0.25 sol5 la5 si5 do6 re6 do6 si5 la5 sol5 fa#5 mi5 re5:1");
+suite("si4:0.25 re#5 fa#5 si5 re#6 si5 fa#5 re#5 si4 re#5 fa#5 la5 si5:1");
+
+transposer(12);                  // refrain final : une octave plus haut
+refrainLead();
+transposer(0);
+silence(8);
+note("mi5", 8);
+`;
 const EX = {
   py: {
     "Gamme de do": `titre("Gamme de do")\ntempo(100)\n\nfor n in ["do4", "re4", "mi4", "fa4", "sol4", "la4", "si4", "do5"]:\n    note(n, 0.5)\nnote("do5", 2)\nsilence(2)\n`,
@@ -303,7 +565,8 @@ const EX = {
     "Gammes et transposition": "titre(\"Gammes\")\ntempo(140)\ninstrument(\"marimba\")\n\nfor nom in [\"do majeur\", \"la mineur\", \"mi blues\"]:\n    print(nom, \":\", gamme(nom))\n    for n in gamme(nom):\n        note(n, 0.5)\n    silence(1)\n\n# La même phrase, une quinte plus haut\ntransposer(7)\nfor n in gamme(\"do pentatonique\"):\n    note(n, 0.5)\ntransposer(0)\n",
     "Swing jazz": "titre(\"Petit swing\")\ntempo(150)\nswing()\ninstrument(\"piano electrique\")\n\nfor tour in range(2):\n    for n in [\"sol4\", \"la4\", \"sib4\", \"si4\", \"do5\", \"re5\", \"do5\", \"la4\"]:\n        note(n, 0.5)\n    accord(\"C7\", 2)\n    accord(\"F7\", 2)\narpege(\"C7\", 0.5, 4)\naccord(\"C7\", 2, 4)\n",
     "Petit groupe (plusieurs parties)": "titre(\"Petit groupe\")\ntempo(104)\n\n# Chaque partie joue en même temps que les autres (règle-les dans le mixeur)\npartie(\"Mélodie\", \"flute\")\nsuite(\"mi5:1 re5 do5 re5 | mi5 mi5 mi5:2 | re5:1 re5 re5:2 | mi5:1 sol5 sol5:2\")\nsuite(\"mi5:1 re5 do5 re5 | mi5 mi5 mi5 mi5 | re5 re5 mi5 re5 | do5:4\")\n\npartie(\"Accords\", \"piano electrique\")\nfor nom in [\"C\", \"C\", \"G\", \"C\", \"C\", \"C\", \"G\", \"C\"]:\n    accord(nom, 4, 4)\n\npartie(\"Basse\", \"basse\")\nfor fond in [36, 36, 43, 36, 36, 36, 43, 36]:   # do2 et sol2 (nombres MIDI)\n    note(fond, 2)\n    note(fond + 7, 2)\n",
-    "Canon à deux voix": "titre(\"Frère Jacques en canon\")\ntempo(110)\n\nMELODIE = \"\"\"\ndo4:1 re4 mi4 do4 | do4 re4 mi4 do4 | mi4 fa4 sol4:2 | mi4:1 fa4 sol4:2 |\nsol4:0.5 la4 sol4 fa4 mi4:1 do4 | sol4:0.5 la4 sol4 fa4 mi4:1 do4 |\ndo4:1 sol3 do4:2 | do4:1 sol3 do4:2\n\"\"\"\n\npartie(\"Voix 1\", \"flute\")\nsuite(MELODIE)\n\npartie(\"Voix 2\", \"clarinette\")\nsilence(8)          # elle entre deux mesures plus tard\nsuite(MELODIE)\n"
+    "Canon à deux voix": "titre(\"Frère Jacques en canon\")\ntempo(110)\n\nMELODIE = \"\"\"\ndo4:1 re4 mi4 do4 | do4 re4 mi4 do4 | mi4 fa4 sol4:2 | mi4:1 fa4 sol4:2 |\nsol4:0.5 la4 sol4 fa4 mi4:1 do4 | sol4:0.5 la4 sol4 fa4 mi4:1 do4 |\ndo4:1 sol3 do4:2 | do4:1 sol3 do4:2\n\"\"\"\n\npartie(\"Voix 1\", \"flute\")\nsuite(MELODIE)\n\npartie(\"Voix 2\", \"clarinette\")\nsilence(8)          # elle entre deux mesures plus tard\nsuite(MELODIE)\n",
+    [DEMO]: BRISE_PY
   },
   js: {
     "Gamme de do": `titre("Gamme de do");\ntempo(100);\n\nfor (const n of ["do4", "re4", "mi4", "fa4", "sol4", "la4", "si4", "do5"]) {\n  note(n, 0.5);\n}\nnote("do5", 2);\nsilence(2);\n`,
@@ -318,7 +581,8 @@ const EX = {
     "Gammes et transposition": "titre(\"Gammes\");\ntempo(140);\ninstrument(\"marimba\");\n\nfor (const nom of [\"do majeur\", \"la mineur\", \"mi blues\"]) {\n  console.log(nom, \":\", gamme(nom).join(\" \"));\n  for (const n of gamme(nom)) note(n, 0.5);\n  silence(1);\n}\n// La même phrase, une quinte plus haut\ntransposer(7);\nfor (const n of gamme(\"do pentatonique\")) note(n, 0.5);\ntransposer(0);\n",
     "Swing jazz": "titre(\"Petit swing\");\ntempo(150);\nswing();\ninstrument(\"piano electrique\");\n\nfor (let tour = 0; tour < 2; tour++) {\n  for (const n of [\"sol4\", \"la4\", \"sib4\", \"si4\", \"do5\", \"re5\", \"do5\", \"la4\"]) note(n, 0.5);\n  accord(\"C7\", 2);\n  accord(\"F7\", 2);\n}\narpege(\"C7\", 0.5, 4);\naccord(\"C7\", 2, 4);\n",
     "Petit groupe (plusieurs parties)": "titre(\"Petit groupe\");\ntempo(104);\n\n// Chaque partie joue en même temps que les autres (règle-les dans le mixeur)\npartie(\"Mélodie\", \"flute\");\nsuite(\"mi5:1 re5 do5 re5 | mi5 mi5 mi5:2 | re5:1 re5 re5:2 | mi5:1 sol5 sol5:2\");\nsuite(\"mi5:1 re5 do5 re5 | mi5 mi5 mi5 mi5 | re5 re5 mi5 re5 | do5:4\");\n\npartie(\"Accords\", \"piano electrique\");\nfor (const nom of [\"C\", \"C\", \"G\", \"C\", \"C\", \"C\", \"G\", \"C\"]) accord(nom, 4, 4);\n\npartie(\"Basse\", \"basse\");\nfor (const fond of [36, 36, 43, 36, 36, 36, 43, 36]) {   // do2 et sol2 (nombres MIDI)\n  note(fond, 2);\n  note(fond + 7, 2);\n}\n",
-    "Canon à deux voix": "titre(\"Frère Jacques en canon\");\ntempo(110);\n\nconst MELODIE = `\ndo4:1 re4 mi4 do4 | do4 re4 mi4 do4 | mi4 fa4 sol4:2 | mi4:1 fa4 sol4:2 |\nsol4:0.5 la4 sol4 fa4 mi4:1 do4 | sol4:0.5 la4 sol4 fa4 mi4:1 do4 |\ndo4:1 sol3 do4:2 | do4:1 sol3 do4:2\n`;\n\npartie(\"Voix 1\", \"flute\");\nsuite(MELODIE);\n\npartie(\"Voix 2\", \"clarinette\");\nsilence(8);          // elle entre deux mesures plus tard\nsuite(MELODIE);\n"
+    "Canon à deux voix": "titre(\"Frère Jacques en canon\");\ntempo(110);\n\nconst MELODIE = `\ndo4:1 re4 mi4 do4 | do4 re4 mi4 do4 | mi4 fa4 sol4:2 | mi4:1 fa4 sol4:2 |\nsol4:0.5 la4 sol4 fa4 mi4:1 do4 | sol4:0.5 la4 sol4 fa4 mi4:1 do4 |\ndo4:1 sol3 do4:2 | do4:1 sol3 do4:2\n`;\n\npartie(\"Voix 1\", \"flute\");\nsuite(MELODIE);\n\npartie(\"Voix 2\", \"clarinette\");\nsilence(8);          // elle entre deux mesures plus tard\nsuite(MELODIE);\n",
+    [DEMO]: BRISE_JS
   }
 };
 
@@ -378,8 +642,15 @@ const SOUNDS = {
   orgue_eglise:       ["Orgue d'église", "Orgues", 19, { w: [["sine",.5,.5],["sine",1,1],["sine",2,.7],["sine",4,.35],["triangle",8,.08]], att:.06, sus:1, rel:.35, cut:4000, vol:.15 }],
   guitare:            ["Guitare acoustique", "Guitares", 25, { w: [["sawtooth",1,.6],["triangle",1,.6],["sine",2,.2]], att:.003, dec:1.4, rel:.2, cut:2300, fenv:2.2, vol:.24 }],
   guitare_electrique: ["Guitare électrique", "Guitares", 27, { w: [["sawtooth",1,.7],["square",1,.25,5]], att:.004, dec:2.2, rel:.15, cut:1900, fenv:1.5, vol:.2 }],
-  guitare_saturee:    ["Guitare saturée", "Guitares", 30, { w: [["sawtooth",1,.6],["square",1,.4,9],["sawtooth",.5,.3]], att:.004, dec:3, rel:.1, cut:2800, dist:28, vol:.09 }],
-  basse:              ["Basse", "Basses", 33, { w: [["triangle",1,1],["square",.5,.35]], att:.008, dec:1.5, rel:.12, cut:900, fenv:1.6, vol:.42 }],
+  /* amp : passe par un « ampli » partagé par la partie (saturation + baffle), voir ampVoice.
+     dbl : deux prises désaccordées de ± dbl cents, à gauche et à droite (pan), la 2e décalée de dly s.
+     pm : en dessous de pm secondes (et sans accent), la note est étouffée (palm mute) : filtre pmCut, chute rapide pmTau.
+     tau / sustain : la note tenue baisse doucement vers sustain × son volume. echo : [temps, retour, niveau]. */
+  guitare_saturee:    ["Guitare saturée", "Guitares", 30, { w: [["sawtooth",1,.75],["square",1,.3,-7],["sawtooth",2,.12,5]], att:.003, rel:.07, cut:3600, fenv:1.5, ft:.06,
+                        amp:1, drive:9, out:.3, dbl:8, pan:.85, dly:.012, pm:.2, pmCut:850, pmTau:.035, tau:1.2, sustain:.55, vol:.3 }],
+  guitare_lead:       ["Guitare lead", "Guitares", 29, { w: [["sawtooth",1,.8],["square",1,.22,6]], att:.006, rel:.14, cut:3000, fenv:1.3, ft:.08,
+                        amp:1, drive:6, out:.5, tau:2.5, sustain:.7, vib:[5.6,18], echo:[.28,.3,.22], vol:.3 }],
+  basse:              ["Basse", "Basses", 33, { w: [["triangle",1,.75],["sawtooth",1,.22],["square",.5,.25]], att:.006, dec:1.5, rel:.12, cut:1000, fenv:1.8, dist:1.6, vol:.5 }],
   basse_slap:         ["Basse slap", "Basses", 36, { w: [["square",1,.6],["sawtooth",2,.3]], att:.002, dec:.7, rel:.08, cut:1300, fenv:4, q:4, vol:.3 }],
   contrebasse:        ["Contrebasse", "Basses", 32, { w: [["sine",1,1],["triangle",2,.3]], att:.03, dec:1.3, rel:.2, cut:700, vol:.5 }],
   basse_synthe:       ["Basse synthé", "Basses", 38, { w: [["sawtooth",1,.8],["square",.5,.5]], att:.005, sus:1, rel:.08, cut:500, fenv:5, ft:.25, q:6, vol:.26 }],
@@ -397,7 +668,7 @@ const SOUNDS = {
   choeur:             ["Chœur", "Voix", 52, { w: [["sawtooth",1,.4,-6],["sawtooth",1,.4,6],["sine",2,.3]], att:.3, sus:1, rel:.5, cut:1100, q:3, vib:[5,9], vol:.15 }],
 };
 const INSTR = Object.fromEntries(Object.entries(SOUNDS).map(([k, v]) => [k, v[2]]));
-const ALIAS = { synthe_lead:"synthe", guitare_acoustique:"guitare", guitare_electrique_saturee:"guitare_saturee", saturee:"guitare_saturee", disto:"guitare_saturee", rhodes:"piano_electrique", pad:"synthe_pad", nappe:"synthe_pad", nappe_synthe:"synthe_pad", cordes_ensemble:"cordes", ensemble_de_cordes:"cordes", cloches:"cloche", choeur:"choeur", chiptune_8_bit:"chiptune", "8_bit":"chiptune", violoncelle:"violoncelle", celo:"violoncelle", cello:"violoncelle" };
+const ALIAS = { synthe_lead:"synthe", guitare_acoustique:"guitare", guitare_electrique_saturee:"guitare_saturee", saturee:"guitare_saturee", disto:"guitare_saturee", lead:"guitare_lead", guitare_solo:"guitare_lead", rhodes:"piano_electrique", pad:"synthe_pad", nappe:"synthe_pad", nappe_synthe:"synthe_pad", cordes_ensemble:"cordes", ensemble_de_cordes:"cordes", cloches:"cloche", choeur:"choeur", chiptune_8_bit:"chiptune", "8_bit":"chiptune", violoncelle:"violoncelle", celo:"violoncelle", cello:"violoncelle" };
 /* Le morceau a une ou plusieurs parties (partie("basse")…) jouées en même temps.
    Tempo, mesure et tonalité sont communs : ils sont notés à leur position (en temps) puis recopiés dans chaque partie. */
 let song, part, wKey, curLine = 0;
@@ -1090,8 +1361,90 @@ function distCurve(k) {
   if (!curves[k]) { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); } curves[k] = c; }
   return curves[k];
 }
-function voice(m, t, d, inst, dest = master, g = 1) {
+/* Ampli de guitare (sons avec « amp ») : un par partie et par son, partagé par toutes ses notes,
+   comme un vrai ampli (les notes d'un accord saturent ensemble). Gain → coupe-bas → saturation → baffle (égaliseur + coupe-haut).
+   Avec « dbl », deux amplis : un à gauche, un à droite (double prise, comme sur les disques de metal). */
+let ampCurveC = null;
+function ampCurve() {
+  if (!ampCurveC) {
+    const n = 4096, c = new Float32Array(n), k = Math.tanh(3);
+    for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(3 * x + 0.15 * x * x) / k; }
+    ampCurveC = c;
+  }
+  return ampCurveC;
+}
+const ampBuses = new WeakMap();
+function ampBus(dest, inst, P) {
+  let per = ampBuses.get(dest);
+  if (!per) ampBuses.set(dest, per = {});
+  if (per[inst]) return per[inst];
+  const ctx = dest.context;
+  const bq = (type, f, q, gain) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (gain) b.gain.value = gain; return b; };
+  per[inst] = (P.dbl ? [-1, 1] : [0]).map(side => {
+    const inp = ctx.createGain(); inp.gain.value = P.drive;
+    const ws = ctx.createWaveShaper(); ws.curve = ampCurve(); ws.oversample = "4x";
+    const out = ctx.createGain(); out.gain.value = P.out;
+    const chain = [inp, bq("highpass", 120, .7), ws, bq("highpass", 80, .7), bq("peaking", 700, .9, -5), bq("peaking", 2600, 1.1, 3.5), bq("lowpass", 5200, .8), bq("lowpass", 9000, .7), out];
+    for (let i = 0; i < chain.length - 1; i++) chain[i].connect(chain[i + 1]);
+    let last = out;
+    if (side && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = side * (P.pan || .8); out.connect(pn); last = pn; }
+    last.connect(dest);
+    if (P.echo) {                         // écho (lead) : un peu à droite puis à gauche
+      const [dt, fb, lv] = P.echo, dl = ctx.createDelay(2), fg = ctx.createGain(), wg = ctx.createGain();
+      dl.delayTime.value = dt; fg.gain.value = fb; wg.gain.value = lv;
+      out.connect(dl); dl.connect(fg); fg.connect(dl); dl.connect(wg);
+      if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = .45; wg.connect(pn); pn.connect(dest); } else wg.connect(dest);
+    }
+    return { inp, det: side * (P.dbl || 0), dly: side > 0 ? (P.dly || 0) : 0 };
+  });
+  return per[inst];
+}
+function ampVoice(m, t, d, P, inst, dest, g, art) {
+  const f0 = freq(m), L = P.vol * g;
+  const palm = P.pm && d < P.pm && art !== "acc";            // note courte : étouffée
+  for (const side of ampBus(dest, inst, P)) {
+    const ts = t + side.dly;
+    const filt = actx.createBiquadFilter(), env = actx.createGain();
+    filt.type = "lowpass"; filt.Q.value = palm ? 1.4 : .7;
+    const cut = palm ? P.pmCut : P.cut;
+    if (P.fenv) { filt.frequency.setValueAtTime(Math.min(cut * P.fenv, 18000), ts); filt.frequency.exponentialRampToValueAtTime(cut, ts + (P.ft || .1)); }
+    else filt.frequency.value = cut;
+    filt.connect(env); env.connect(side.inp);
+    let end;
+    env.gain.setValueAtTime(0, ts);
+    env.gain.linearRampToValueAtTime(L, ts + P.att);
+    if (palm) {                              // chute rapide, coupée net à la fin de la note
+      env.gain.setTargetAtTime(0, ts + P.att, P.pmTau);
+      const stop = ts + Math.max(P.att + .01, d);
+      env.gain.setValueAtTime(L * Math.exp(-(stop - ts - P.att) / P.pmTau), stop);
+      env.gain.linearRampToValueAtTime(0, stop + .02);
+      end = stop + .02;
+    } else {                                 // note tenue : baisse doucement, puis relâchement
+      const fl = L * P.sustain, hold = ts + Math.max(P.att, d);
+      env.gain.setTargetAtTime(fl, ts + P.att, P.tau);
+      env.gain.setValueAtTime(fl + (L - fl) * Math.exp(-(hold - ts - P.att) / P.tau), hold);
+      env.gain.linearRampToValueAtTime(0, hold + P.rel);
+      end = hold + P.rel;
+    }
+    let lg = null;
+    if (P.vib) {                             // vibrato qui arrive après l'attaque
+      const lfo = actx.createOscillator(); lg = actx.createGain();
+      lfo.frequency.value = P.vib[0]; lg.gain.setValueAtTime(0, ts); lg.gain.linearRampToValueAtTime(0, ts + .15); lg.gain.linearRampToValueAtTime(P.vib[1], ts + .45);
+      lfo.connect(lg); lfo.start(ts); lfo.stop(end + .05); voices.push(lfo);
+    }
+    for (const [type, ratio, gain, det] of P.w) {
+      const o = actx.createOscillator(), og = actx.createGain();
+      o.type = type; o.frequency.value = f0 * ratio; o.detune.value = (det || 0) + side.det;
+      og.gain.value = gain; o.connect(og); og.connect(filt);
+      if (lg) lg.connect(o.detune);
+      o.start(ts); o.stop(end + .05); voices.push(o);
+    }
+    if (tails) tails.push([end + .1, env]);
+  }
+}
+function voice(m, t, d, inst, dest = master, g = 1, art = "") {
   const P = (SOUNDS[inst] || SOUNDS.piano)[3], f0 = freq(m);
+  if (P.amp) return ampVoice(m, t, d, P, inst, dest, g, art);
   const pre = actx.createGain(), filt = actx.createBiquadFilter(), env = actx.createGain();
   filt.type = "lowpass"; filt.Q.value = P.q || 0.7;
   const cut = Math.min(P.cut, 18000);
@@ -1127,6 +1480,7 @@ function voice(m, t, d, inst, dest = master, g = 1) {
     if (lfo) lfo.out.connect(o.detune);
     o.start(t); o.stop(end + 0.05); voices.push(o);
   }
+  if (tails) tails.push([end + 0.1, env]);
 }
 /* Aperçu d'un son : petit arpège quand on le choisit dans la liste */
 function preview(inst) {
@@ -1198,8 +1552,9 @@ function follow(el) {
     glide(Math.max(0, scrollY + mid - innerHeight / 2));
   }
 }
+let pumpTimer = 0;
 function silenceAll() {
-  clearTimeout(endTimer); cancelAnimationFrame(raf);
+  clearTimeout(endTimer); cancelAnimationFrame(raf); clearInterval(pumpTimer);
   voices.forEach(v => { try { v.stop(); } catch {} });
   voices = [];
   if (master) { try { master.disconnect(); } catch {} master = null; }
@@ -1252,6 +1607,7 @@ function partGain(i) {
 function applyMix() { partNodes.forEach((g, i) => { try { g.gain.value = partGain(i); } catch {} }); }
 /* Programme toutes les notes de toutes les parties à partir de « from » (secondes du morceau) */
 function scheduleAll(score, from, t0, rate, dest, metro) {
+  const Q = [];                          // [moment, fonction qui crée la note] : voir pumpVoices
   partNodes = score.parts.map((sg, i) => {
     const pg = actx.createGain(); pg.gain.value = partGain(i); pg.connect(dest);
     const fixed = mixOf(i).son || $("son").value;
@@ -1269,10 +1625,23 @@ function scheduleAll(score, from, t0, rate, dest, metro) {
       if (art === "stacc") len = (e - s0) * 0.45;
       else if (art === "ten") len = (e - s0);
       else if (art === "acc") g *= 1.4;
-      ev.pitches.forEach(p => voice(p.midi, t0 + (s0 - from) / rate, len / rate, ins, pg, g));
+      const tAt = t0 + (s0 - from) / rate;
+      Q.push([tAt, () => ev.pitches.forEach(p => voice(p.midi, tAt, len / rate, ins, pg, g, art))]);
     }, i === 0 && metro ? (t, strong) => { if (t >= from - 1e-6) clickAt(t0 + (t - from) / rate, strong, dest); } : null);
     return pg;
   });
+  return Q.sort((a, b) => a[0] - b[0]);
+}
+/* Les notes ne sont créées qu'un peu avant d'être jouées, et débranchées une fois finies :
+   sinon le navigateur calcule à chaque instant toutes les notes du morceau (très lent sur un long morceau). */
+let tails = null;                        // [fin, nœud] des notes en cours, pour les débrancher ensuite
+function pumpVoices(S, upTo, before) {
+  const keep = { actx, voices, tails };
+  actx = S.ctx; voices = S.voices; tails = S.tails;
+  try {
+    while (S.i < S.q.length && S.q[S.i][0] < upTo) S.q[S.i++][1]();
+    S.tails = S.tails.filter(([e, n]) => { if (e >= before) return true; try { n.disconnect(); } catch {} return false; });
+  } finally { ({ actx, voices, tails } = keep); }
 }
 function play(from = pos, again = false) {
   if (!lastSong) return;
@@ -1282,7 +1651,7 @@ function play(from = pos, again = false) {
     actx.resume();
   } catch { out("Le son n'est pas disponible ici.", "err"); return; }
   if (from >= TOTAL - 0.01) from = 0;
-  rate = +($("vit") && $("vit").value) || 1;
+  rate = pontRate || +($("vit") && $("vit").value) || 1;
   master = actx.createGain(); master.gain.value = 0.6 * (+($("vol") && $("vol").value) || 1); master.connect(actx.destination);
   let t0 = actx.currentTime + 0.08;
   if (on("decompte") && !again) {               // une mesure de « tic » avant de commencer
@@ -1293,18 +1662,25 @@ function play(from = pos, again = false) {
     for (let k = 0; k < n; k++) clickAt(t0 + k * bl * spb / rate, k === 0);
     t0 += n * bl * spb / rate;
   }
-  scheduleAll(lastSong, from, t0, rate, master, on("metro"));
+  const S = { ctx: actx, voices, tails: [], q: scheduleAll(lastSong, from, t0, rate, master, on("metro")), i: 0 };
+  const pump = () => { if (S.ctx === actx && playing) pumpVoices(S, actx.currentTime + 2.5, actx.currentTime - 0.1); };
+  pumpVoices(S, actx.currentTime + 2.5, -1);
+  pumpTimer = setInterval(pump, 250);
   playing = true; playFrom = from; playT0 = t0; shown = ""; followLine = null; followHold = 0;
   const tick = () => { highlightAt(now()); raf = requestAnimationFrame(tick); };
   tick();
   endTimer = setTimeout(() => {
     if (on("boucle")) { play(0, true); return; }
     silenceAll(); playing = false; pos = 0; shown = ""; clearHl(); edPlayLines([]); ui();
+    if (pontHook) pontHook(false);
   }, ((t0 - actx.currentTime) + (TOTAL - from) / rate + (on("boucle") ? 0.05 : 0.6)) * 1000);
   ui();
+  if (pontHook) pontHook(true, t0, from);
 }
-function pause() { if (!playing) return; pos = now(); silenceAll(); playing = false; ui(); }
-function stop() { silenceAll(); playing = false; pos = 0; shown = ""; clearHl(); if ($("play")) { edPlayLines([]); ui(); } }
+/* Le Pont (s'il est là) est prévenu quand la lecture démarre ou s'arrête (tempo partagé) */
+let pontHook = null, pontRate = null;
+function pause() { if (!playing) return; pos = now(); silenceAll(); playing = false; ui(); if (pontHook) pontHook(false); }
+function stop() { const was = playing; silenceAll(); playing = false; pos = 0; shown = ""; clearHl(); if ($("play")) { edPlayLines([]); ui(); } if (was && pontHook) pontHook(false); }
 function seek(t) {
   t = Math.max(0, Math.min(t, TOTAL));
   if (playing) play(t); else { pos = t; shown = ""; highlightAt(pos); ui(); }
@@ -1326,34 +1702,51 @@ function startAtChar(c) {        // clic sur une note : la lecture démarre à c
 }
 
 /* ---------- Rendu audio hors ligne (WAV) : le même synthé, calculé plus vite que le temps réel ---------- */
-async function renderWav() {
+/* Le son commence pile au temps 0 (début de la 1re mesure) et finit au plus 2 s après la dernière mesure.
+   Renvoie { sampleRate, canaux: [gauche, droite] } normalisé à -1 dBFS (ni trop faible, ni saturé). */
+async function renderAudio(onProg) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!OAC) throw new Error("ce navigateur ne sait pas calculer un fichier audio");
-  const sr = 44100, len = Math.ceil(sr * (TOTAL + 3));
   if (TOTAL > 1200) throw new Error("morceau trop long pour un WAV (20 minutes au maximum)");
+  const sr = 44100, TAIL = 2, len = Math.ceil(sr * (TOTAL + TAIL));
   const off = new OAC(2, len, sr);
   const keep = { actx, voices, master, partNodes };
+  let S;
   try {
     actx = off; voices = [];
     master = off.createGain(); master.gain.value = 0.6 * (+$("vol").value || 1); master.connect(off.destination);
-    scheduleAll(lastSong, 0, 0.05, 1, master, false);
+    S = { ctx: off, voices: [], tails: [], q: scheduleAll(lastSong, 0, 0, 1, master, false), i: 0 };
   } finally { ({ actx, voices, master, partNodes } = keep); }
+  // le calcul s'arrête chaque seconde : on crée les notes des 2 s suivantes et on débranche celles qui sont finies
+  const hasSuspend = typeof off.suspend === "function";
+  pumpVoices(S, hasSuspend ? 2 : Infinity, -1);
+  if (hasSuspend) for (let s = 1; s < TOTAL + TAIL; s++) {
+    off.suspend(s).then(() => {
+      pumpVoices(S, s + 2, s - 0.05);
+      if (onProg && s % 4 === 0) try { onProg(s / (TOTAL + TAIL)); } catch {}
+      off.resume();
+    }).catch(() => {});
+  }
   const buf = await off.startRendering();
-  return wavBytes(buf);
+  const ch = [buf.getChannelData(0), buf.getChannelData(1)];
+  let peak = 0, last = 0;
+  for (const d of ch) for (let i = 0; i < len; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > 2e-4 && i > last) last = i; }
+  const k = peak > 1e-4 ? 0.89 / peak : 1;
+  renderAudio.crete = peak;                // crête avant normalisation (pour régler les niveaux)
+  const n = Math.min(len, Math.max(Math.ceil(TOTAL * sr), last + Math.round(0.05 * sr)));   // la queue silencieuse est coupée
+  return { sampleRate: sr, canaux: ch.map(d => { const c = d.slice(0, n); for (let i = 0; i < n; i++) c[i] *= k; return c; }) };
 }
-function wavBytes(buf) {
-  const ch = buf.numberOfChannels, n = buf.length, data = [];
-  let peak = 0;
-  for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); data.push(d); for (let i = 0; i < n; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; } }
-  const k = peak > 1e-4 ? 0.89 / peak : 1;        // normalisé à -1 dBFS : ni trop faible, ni saturé
+async function renderWav() { return wavBytes(await renderAudio()); }
+function wavBytes(au) {
+  const ch = au.canaux.length, n = au.canaux[0].length, data = au.canaux, sr = au.sampleRate;
   const out = new Uint8Array(44 + n * ch * 2), v = new DataView(out.buffer);
   const str = (o, s) => { for (let i = 0; i < s.length; i++) out[o + i] = s.charCodeAt(i); };
   str(0, "RIFF"); v.setUint32(4, 36 + n * ch * 2, true); str(8, "WAVE"); str(12, "fmt ");
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true); v.setUint32(24, buf.sampleRate, true);
-  v.setUint32(28, buf.sampleRate * ch * 2, true); v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true);
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, ch, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * ch * 2, true); v.setUint16(32, ch * 2, true); v.setUint16(34, 16, true);
   str(36, "data"); v.setUint32(40, n * ch * 2, true);
   let o = 44;
-  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const s = Math.max(-1, Math.min(1, data[c][i] * k)); v.setInt16(o, s < 0 ? s * 32768 : s * 32767, true); o += 2; }
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const s = Math.max(-1, Math.min(1, data[c][i])); v.setInt16(o, s < 0 ? s * 32768 : s * 32767, true); o += 2; }
   return out;
 }
 
@@ -2244,7 +2637,7 @@ $("run").onclick = run;
     else if ($("son").value) preview($("son").value);
   };
 }
-$("play").onclick = () => playing ? pause() : play();
+$("play").onclick = () => { pontRate = null; playing ? pause() : play(); };
 $("stop").onclick = stop;
 $("prev").onclick = () => jump(-1);
 $("next").onclick = () => jump(1);
@@ -2259,7 +2652,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "?") { e.preventDefault(); openShortcuts(); return; }
   if (e.key === "e" || e.key === "E") { e.preventDefault(); ta.focus(); return; }
   if (!lastSong) return;
-  if (e.key === " ") { e.preventDefault(); playing ? pause() : play(); }
+  if (e.key === " ") { e.preventDefault(); pontRate = null; playing ? pause() : play(); }
   else if (e.key === "ArrowLeft") { e.preventDefault(); jump(-1); }
   else if (e.key === "ArrowRight") { e.preventDefault(); jump(1); }
   else if (e.key === "Escape" && (playing || pos > 0) && !document.querySelector("dialog[open]")) { e.preventDefault(); stop(); }
@@ -2331,23 +2724,47 @@ function fillMine() {
   const list = mine();
   $("mine").innerHTML = '<option value="">Mes morceaux…</option><option value="save">💾 Enregistrer sous… (Ctrl+S)</option><option value="file">📂 Ouvrir un fichier (.py, .js, .mid)…</option>'
     + (list.length ? '<optgroup label="Ouvrir">' + list.map((m, i) => `<option value="o${i}">${escH(m.n)} (${m.l === "py" ? "Python" : "JS"})</option>`).join("") + "</optgroup>"
-    + '<optgroup label="Supprimer">' + list.map((m, i) => `<option value="d${i}">✕ ${escH(m.n)}</option>`).join("") + "</optgroup>" : "");
+    + (inStudio() ? "" : '<optgroup label="Supprimer">' + list.map((m, i) => `<option value="d${i}">✕ ${escH(m.n)}</option>`).join("") + "</optgroup>") : "");
 }
 function openCode(l, code) {
   if (l !== lang) setLang(l);
   edSetCode(code); store.set("pc-code-" + lang, code); run();
 }
+const inStudio = () => !!(window.Pont && Pont.dansStudio());    // dans Studio : jamais de prompt() / confirm()
 function saveMine(ask) {
-  let n = curName && !ask ? curName : prompt("Nom du morceau ?", curName || (lastSong ? lastSong.title : "Mon morceau"));
-  if (!n || !n.trim()) return;
+  const def = curName || (lastSong ? lastSong.title : "Mon morceau");
+  let n = curName && !ask ? curName : inStudio() ? def : prompt("Nom du morceau ?", def);
+  if (!n || !n.trim()) return false;
+  return saveMineAs(n);
+}
+function saveMineAs(n, quiet) {
   n = n.trim().slice(0, 80);
   const list = mine(), i = list.findIndex(m => m.n === n && m.l === lang), item = { n, l: lang, c: ta.value, t: Date.now() };
   if (i >= 0) list[i] = item; else list.push(item);
   list.sort((a, b) => a.n.localeCompare(b.n));
   try { localStorage.setItem("pc-mine", JSON.stringify(list)); }
-  catch { out("Impossible d'enregistrer dans ce navigateur (stockage plein ou bloqué). Exporte plutôt ton code.", "err"); return; }
-  curName = n; fillMine();
-  out(`« ${n} » enregistré dans ce navigateur.`, "ok");
+  catch { out("Impossible d'enregistrer dans ce navigateur (stockage plein ou bloqué). Exporte plutôt ton code.", "err"); return false; }
+  if (!quiet) curName = n;
+  fillMine();
+  out(`« ${n} » enregistré dans ce navigateur${quiet ? " (Mes morceaux)" : ""}.`, "ok");
+  return true;
+}
+/* Avant de remplacer le code (envoi reçu par le Pont, morceau démo) : le morceau en cours est-il à l'abri ? */
+function codeModifie() {
+  const v = ta.value.trim();
+  if (!v) return false;
+  if (Object.values(EX).some(o => Object.values(o).some(c => c.trim() === v))) return false;
+  return !mine().some(m => m.c.trim() === v);
+}
+function sauverSiModifie() {
+  if (!codeModifie()) return;
+  if (inStudio()) {                    // pas de question dans Studio : copie de sécurité automatique
+    const d = new Date(), hh = String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
+    const t = /(?:titre|title)\(\s*["'`]([^"'`\n]{1,60})/.exec(ta.value);
+    saveMineAs(`Sauvegarde ${curName || (t ? t[1] : lastSong ? lastSong.title : "morceau")} (${d.toLocaleDateString("fr-FR")} ${hh})`, true);
+    return;
+  }
+  if (confirm("Ton morceau actuel n'est pas enregistré. L'enregistrer dans « Mes morceaux » avant de le remplacer ?")) saveMine(false);
 }
 $("mine").onchange = e => {
   const v = e.target.value; e.target.value = "";
@@ -2433,6 +2850,167 @@ if (/^#c=/.test(location.hash)) {          // ouverture d'un lien de partage
   } catch { out("Ce lien de partage est abîmé.", "err"); }
 }
 if (typeof ABCJS === "undefined") out("La gravure de partition n'a pas pu se charger (connexion ?). Recharge la page.", "err");
+
+/* ---------- Le Pont : échanges avec les autres applis de musique du site (BeatForge, Sillon, Studio) ----------
+   Contrat : projets/commun/PONT.md. Sans pont.js (artifact claude.ai…), rien de tout ça n'existe et l'appli marche pareil. */
+if (window.Pont) {
+  const APP = "partition";
+  if (Pont.dansStudio()) document.documentElement.classList.add("pont-studio");
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const keyFr = abc => { const m = /^([A-G])([#b]?)(m?)$/.exec(abc || "C"); return m ? FRN[m[1]] + m[2] + (m[3] ? " mineur" : " majeur") : "do majeur"; };
+
+  /* Lance le code et attend la partition ; sinon une erreur en français */
+  async function lancer() {
+    while (running) await sleep(50);
+    if (lang === "py" && !py) Pont.progres(APP, "Chargement de Python…", null);
+    await run();
+    const e = $("out").querySelector(".err");
+    if (e || !lastSong) throw new Error("le code ne marche pas : " + (e ? e.textContent.replace(/\s*aller à la ligne \d+\s*$/, "") : "aucune note"));
+  }
+  const pret = async () => { if (!lastSong || ta.value !== codeAtRun) await lancer(); };
+
+  /* Toutes les parties → { pistes, notes } en temps (noires) depuis le début du morceau */
+  function versNotes(sc) {
+    const DYNV = { ppp:20, pp:33, p:49, mp:64, mf:80, f:96, ff:112, fff:124 }, r = x => Math.round(x * 1e6) / 1e6;
+    const pistes = [], notes = [];
+    sc.parts.forEach((sg, i) => {
+      const id = "p" + (i + 1);
+      pistes.push({ id, nom: sg.label, instrument: sg.instr.replace(/_/g, " "), programme: INSTR[sg.instr] });
+      let beat = 0, held = null;
+      walk(sg, (ev, cur) => {
+        if (ev.ctl) return;
+        const t = beat;
+        beat += ev.dur;
+        if (!ev.pitches.length) { held = null; return; }
+        if (ev.tied && held) { held.forEach(n => n.d = r(beat - n.t)); if (!ev.tie) held = null; return; }   // note liée : une seule note longue
+        let vel = DYNV[cur.dyn] || 90;
+        if (ev.art === "acc") vel = Math.min(127, vel + 22);
+        const ns = ev.pitches.map(p => ({ t: r(t), d: r(ev.art === "stacc" && !ev.tie ? ev.dur / 2 : ev.dur), midi: p.midi, vel, piste: id }));
+        notes.push(...ns);
+        held = ev.tie ? ns : null;
+      });
+    });
+    notes.sort((a, b) => a.t - b.t || a.midi - b.midi);
+    return { pistes, notes };
+  }
+  async function colis(type) {
+    await pret();
+    const base = { titre: lastSong.title, bpm: lastSong.bpm, tonalite: keyFr(lastSong.key.abc), mesure: lastSong.meter.join("/") };
+    if (type === "audio") {
+      Pont.progres(APP, "Calcul du son…", 0);
+      const donnees = await renderAudio(p => Pont.progres(APP, "Calcul du son…", p));
+      Pont.progres(APP, "Son prêt", 1);
+      return { ...base, donnees };
+    }
+    if (type === "notes") return { ...base, donnees: versNotes(lastSong) };
+    if (type === "code") return { ...base, donnees: { langage: lang, texte: ta.value } };
+    throw new Error("type d'envoi inconnu : " + type);
+  }
+
+  /* Réceptions : le code remplace celui de l'éditeur (après avoir mis le morceau en cours à l'abri) */
+  async function remplacerCode(l, code, msg) {
+    sauverSiModifie();
+    curName = null;
+    if (l !== lang) setLang(l);
+    edSetCode(code); store.set("pc-code-" + lang, ta.value);
+    if (msg) out(msg, "ok");
+    await lancer();
+  }
+  function progDe(x) {                     // nom d'instrument (« guitare saturee ») ou numéro General MIDI → programme
+    if (typeof x === "number") return x >= 0 && x < 128 ? Math.round(x) : null;
+    if (x == null) return null;
+    const k = instrKey(String(x)) || String(x).split(/[\s_-]+/).map(instrKey).find(Boolean);
+    return k ? INSTR[k] : null;
+  }
+  async function recevoirNotes(c) {
+    const d = c.donnees || {}, pistes = Array.isArray(d.pistes) ? d.pistes : [], div = 480;
+    const idx = new Map(pistes.map((p, i) => [p.id, i]));
+    const m = { div, notes: [], tempos: [], metas: { names: {}, prog: {}, time: null, key: null } };
+    pistes.forEach((p, i) => {
+      m.metas.names[i] = String(p.nom || "").trim();
+      const pg = progDe(p.instrument) ?? progDe(p.programme);
+      if (pg != null) m.metas.prog[i + ":0"] = pg;
+    });
+    for (const n of d.notes || []) {
+      const i = idx.has(n.piste) ? idx.get(n.piste) : pistes.length;      // sans piste connue : une partie « Notes »
+      m.notes.push({ trk: i, ch: pistes[i] && pistes[i].batterie ? 9 : 0, midi: Math.round(n.midi), tick: Math.max(0, Math.round(n.t * div)), len: Math.max(1, Math.round(n.d * div)), vel: n.vel || 90 });
+    }
+    if (!m.notes.some(n => n.ch !== 9)) throw new Error(m.notes.length ? "ce ne sont que des notes de batterie : Partition Code ne joue pas la batterie" : "aucune note reçue");
+    if (c.bpm > 0) m.tempos.push({ tick: 0, us: 60000000 / c.bpm });
+    const ms = /^(\d+)\/(\d+)$/.exec(c.mesure || "");
+    if (ms) m.metas.time = [+ms[1], +ms[2]];
+    if (c.tonalite) try { const k = parseKey(c.tonalite); m.metas.key = [k.sig, /m$/.test(k.abc) ? 1 : 0]; } catch {}
+    const nom = Pont.APPS[c.de] ? Pont.APPS[c.de].nom : "le Pont";
+    await remplacerCode(lang, midiToCode(m, c.titre || "Notes reçues", lang), `Notes reçues de ${nom} : « ${c.titre} », une partie par piste.`);
+  }
+  async function recevoirCode(c) {
+    const d = c.donnees || {}, l = d.langage === "js" || d.langage === "py" ? d.langage : lang;
+    await remplacerCode(l, String(d.texte || ""), `Code reçu : « ${c.titre} ».`);
+  }
+  async function chargerDemo() {
+    await remplacerCode(lang, EX[lang][DEMO], `Morceau démo « ${DEMO} » chargé.`);
+  }
+
+  Pont.monterBouton(document.querySelector("header .hgrp"), {
+    app: APP,
+    envois: [
+      { type: "audio", titre: "le morceau en son", faire: () => colis("audio") },
+      { type: "notes", titre: "les notes de toutes les parties", faire: () => colis("notes") },
+      { type: "code", titre: "mon code", faire: () => colis("code") },
+    ],
+    recevoir: { notes: recevoirNotes, code: recevoirCode },
+  });
+  Pont.presenter(APP, () => ({ titre: lastSong ? lastSong.title : "Sans titre", bpm: lastSong ? lastSong.bpm : null, joue: playing }));
+  Pont.surCommande(APP, async (action, args) => {
+    args = args || {};
+    if (action === "etat") return { pret: true, titre: lastSong ? lastSong.title : "Sans titre", bpm: lastSong ? lastSong.bpm : null, mesures: lastSong ? BARS.length : 0 };
+    if (action === "charger-demo") {
+      if (args.nom && plain(args.nom).replace(/\s+/g, "-") !== "brise-tempete") throw new Error(`morceau démo inconnu : « ${args.nom} » (je connais « brise-tempete »)`);
+      await chargerDemo();
+      return { titre: lastSong.title, bpm: lastSong.bpm, mesures: BARS.length };
+    }
+    if (action === "rendre-et-envoyer") {
+      const type = args.type || "audio";
+      const c = await colis(type);
+      return { id: await Pont.envoyer({ type, de: APP, vers: args.vers || "*", ...c }) };
+    }
+    if (action === "jouer") { await pret(); pontRate = null; play(0); return null; }
+    if (action === "stop") { pontRate = null; stop(); return null; }
+    throw new Error("commande inconnue : " + action);
+  });
+
+  /* Tempo partagé : on publie quand on joue ; avec la case cochée, on suit la lecture des autres applis */
+  pontHook = (joue, t0, from) => {
+    if (pontRate) return;                  // on suit déjà quelqu'un : on ne publie pas
+    if (joue) Pont.publierTransport({ bpm: Math.round(lastSong.bpm * rate * 100) / 100, joue: true, origine: Date.now() + (t0 - from / rate - actx.currentTime) * 1000, de: APP });
+    else Pont.publierTransport({ joue: false, de: APP });
+  };
+  const tp = $("tp");
+  $("tp-l").hidden = false;
+  tp.checked = store.get("pc-tp") === "1";
+  let suivreT = 0;
+  function suivre(tr) {
+    clearTimeout(suivreT);
+    if (!tp.checked || !tr || tr.de === APP || !lastSong) return;
+    if (!tr.joue) { if (pontRate && playing) stop(); pontRate = null; return; }
+    const r = tr.bpm > 0 ? tr.bpm / lastSong.bpm : 1, avance = tr.origine - Date.now();
+    if (avance > 120) { suivreT = setTimeout(() => suivre(tr), avance - 100); return; }   // le temps 0 est encore à venir
+    let from = ((Date.now() - tr.origine) / 1000 + 0.08) * r;                          // play() démarre 80 ms plus tard
+    if (from < 0) from = 0;
+    if (from >= TOTAL) { if (!on("boucle")) return; from %= TOTAL; }
+    pontRate = r;
+    play(from, true);
+  }
+  Pont.ecouter((m, local) => { if (m.k === "transport" && !local) suivre(m.transport); });
+  tp.onchange = () => {
+    store.set("pc-tp", tp.checked ? "1" : "0");
+    if (tp.checked) suivre(Pont.transport());
+    else if (pontRate) { stop(); pontRate = null; }
+  };
+
+  const demo = Pont.parametres().demo;      // ?demo=brise-tempete
+  if (demo && plain(demo).replace(/\s+/g, "-") === "brise-tempete") chargerDemo().catch(e => out("Démo impossible : " + e.message, "err"));
+}
 }
 </script>
 </body>

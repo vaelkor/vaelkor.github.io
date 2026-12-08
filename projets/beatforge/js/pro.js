@@ -502,6 +502,309 @@ registerProcessor('bf-meter', BFMeter);`;
   }
   A.openShortcuts = openShortcuts;
 
+  /* =================== PONT (échanges avec les autres applis du site : Partition Code, Sillon, Studio) ===================
+     Contrat : ../commun/PONT.md. Sans pont.js (fichier absent), BeatForge marche normalement. */
+  const Pont = window.Pont;
+  const PONT_APP = 'beatforge';
+  const NOTES_FR = ['do', 'do#', 'ré', 'ré#', 'mi', 'fa', 'fa#', 'sol', 'sol#', 'la', 'la#', 'si'];
+  const tonaliteTxt = s => BF.NOTES[s.key] + ' ' + BF.SCALES[s.scale].nom.toLowerCase();
+  const mesuresDe = s => A.exportOrder(s).length * s.steps / 16;
+  const pontOrder = s => A.exportOrder(s);
+
+  // ----- envois -----
+  // son : rendu hors-ligne (jamais de son sur les haut-parleurs), temps 0 = 1er échantillon, queue ≤ 2 s
+  const QUEUE = 1.8;
+  async function pontAudio(onProg) {
+    const snap = JSON.parse(JSON.stringify(A.st)), order = pontOrder(snap), sr = 44100;
+    const lat = await BF.latence(sr, snap.lim !== 0); // retard des compresseurs du master, retiré ensuite
+    const { buf, dur } = await BF.renderSong(snap, { order, sr, t0: 0, tail: QUEUE + lat / sr, onProgress: onProg });
+    const n = Math.ceil((dur + QUEUE) * sr), canaux = [];
+    for (let c = 0; c < buf.numberOfChannels; c++) canaux.push(buf.getChannelData(c).slice(lat, lat + n));
+    const donnees = { sampleRate: sr, canaux }, nf = Math.round(sr * 0.25);
+    // fondu sur le dernier quart de seconde de la queue (pas de clic si une cymbale sonne encore)
+    for (const c of donnees.canaux) for (let i = 0; i < nf; i++) c[c.length - 1 - i] *= i / nf;
+    return { donnees, bpm: snap.bpm, tonalite: tonaliteTxt(snap), mesure: '4/4', titre: snap.nom + ' (BeatForge)', duree: n / sr, latence: lat, mesures: dur * snap.bpm / 240 };
+  }
+  // notes : batterie en notes GM (piste batterie: true) + 808, synthé et basse sur leurs pistes
+  function pontNotes() {
+    const snap = JSON.parse(JSON.stringify(A.st)), order = pontOrder(snap), q = 60 / snap.bpm;
+    const { notes } = BF.songNotes(snap, order);
+    const kit = BF.KITS[snap.kit], syn = BF.SYNTHS[snap.synth], bas = BF.BASSES[snap.bass];
+    const pistes = [
+      { id: 'batterie', nom: 'Batterie', instrument: 'Batterie ' + kit.nom, batterie: true },
+      { id: '808', nom: '808', instrument: '808' },
+      { id: 'synthe', nom: 'Synthé', instrument: syn ? syn.nom : 'Synthé' },
+      { id: 'basse', nom: 'Basse', instrument: bas ? bas.nom : 'Basse' }
+    ];
+    const P = { d: 'batterie', '808': '808', synth: 'synthe', bass: 'basse' };
+    const r6 = x => Math.round(x * 1e6) / 1e6;
+    const out = notes.map(n => ({ t: r6(n.t / q), d: n.dur == null ? 0.25 : Math.max(0.01, r6(n.dur / q)), midi: n.midi, vel: n.vel, piste: P[n.k] }));
+    const used = new Set(out.map(n => n.piste));
+    return { donnees: { pistes: pistes.filter(p => used.has(p.id)), notes: out }, bpm: snap.bpm, tonalite: tonaliteTxt(snap), mesure: '4/4', titre: snap.nom + ' (BeatForge)' };
+  }
+  A.pontAudio = pontAudio; A.pontNotes = pontNotes;
+
+  // ----- réceptions -----
+  // son reçu : devient le son d'une ligne de batterie (comme un fichier glissé dessus)
+  function ligneLibre() {
+    const s = A.st, order = new Set(A.exportOrder(s).concat([s.cur]));
+    const vide = i => ![...order].some(p => s.pats[p].d[i].slice(0, s.steps).some(v => v)) && !s.mix[i].smp;
+    for (const i of [8, 7, 2, 6, 5, 4]) if (vide(i)) return i;
+    return 8;
+  }
+  async function recevoirAudio(colis) {
+    const d = colis.donnees;
+    if (!d || !d.canaux || !d.canaux.length) throw new Error('son vide');
+    const i = ligneLibre(), nom = String(colis.titre || 'Son reçu').slice(0, 24), ligne = A.trackName(i, true);
+    const ab = await Pont.wav(d).arrayBuffer();
+    await A.assignSample(i, ab, nom, true);
+    const s = A.st, dur = d.canaux[0].length / d.sampleRate, motif = s.steps * 15 / s.bpm, smp = s.mix[i].smp;
+    // un son plus long qu'un motif : on ne garde que le début (réglable dans la fiche de la piste)
+    if (smp && dur > motif + 0.05) smp.b = Math.max(smp.a + 0.01, Math.min(smp.b, smp.a + motif / dur));
+    const P = A.curPat();
+    if (!P.d[i].some(v => v)) { P.d[i][0] = 2; A.markEdit(P, 0); }
+    A.ui.selT = i; A.renderDrum(); A.renderVelLane(); A.buildPads(); A.scheduleSave();
+    A.toast(`« ${nom} » remplace le son de la ligne ${ligne}` + (dur > motif + 0.05 ? ' (début du son seulement, réglable en touchant le nom de la ligne)' : ''));
+    return { ligne: i };
+  }
+  // GM -> ligne de batterie (dépend du kit : le kit Metal a china, ride et crash)
+  function gmVersLigne(midi, kitId) {
+    const metal = !!(BF.KITS[kitId] && BF.KITS[kitId].gm);
+    const T = { 35: 0, 36: 0, 38: 1, 40: 1, 42: 3, 44: 3, 22: 3, 46: 4, 26: 4, 41: 5, 43: 5, 45: 5, 47: 6, 48: 6, 50: 6 };
+    if (midi in T) return { i: T[midi] };
+    if (metal) {
+      const M = { 37: 1, 39: 1, 52: 2, 51: 7, 59: 7, 53: 7, 49: 8, 57: 8, 55: 8, 56: 8, 54: 3 };
+      return midi in M ? { i: M[midi] } : null;
+    }
+    const G = { 37: 7, 39: 2, 54: 8, 56: 8, 69: 8, 70: 8, 49: 4, 57: 4, 55: 4, 52: 4, 51: 3, 59: 3, 53: 3 };
+    return midi in G ? { i: G[midi], cymbale: [49, 57, 55, 52, 51, 59, 53].includes(midi) } : null;
+  }
+  // « Mi mineur », « E minor », « Em » -> { key, scale }
+  function lireTonalite(txt) {
+    if (!txt) return null;
+    const t = String(txt).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    let key = -1, m;
+    if ((m = t.match(/^(do|re|mi|fa|sol|la|si)\s*(#|♯|diese|b|♭|bemol)?/))) {
+      key = ['do', '', 're', '', 'mi', 'fa', '', 'sol', '', 'la', '', 'si'].indexOf(m[1]);
+      if (m[2]) key += /#|♯|diese/.test(m[2]) ? 1 : -1;
+    } else if ((m = t.match(/^([a-g])\s*(#|♯|b|♭)?/))) {
+      key = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }[m[1]];
+      if (m[2]) key += /#|♯/.test(m[2]) ? 1 : -1;
+    }
+    if (key < 0) return null;
+    const mineur = /min|mineur|^[a-g][#b♯♭]?m(\b|$)/.test(t);
+    return { key: (key + 12) % 12, scale: mineur ? 'mineur' : 'majeur' };
+  }
+  // notes reçues : batterie GM -> grille (quantifiée aux doubles croches), mélodie / basse / 808 -> leurs lignes.
+  // Le morceau est découpé en motifs de 1 ou 2 mesures, les motifs identiques sont réutilisés, la chanson les enchaîne.
+  async function recevoirNotes(colis) {
+    const D = colis.donnees || {}, notes = (D.notes || []).filter(n => Number.isFinite(n.t) && Number.isFinite(n.d) && Number.isFinite(n.midi));
+    if (!notes.length) throw new Error('aucune note dans ce colis');
+    const pistes = D.pistes || [], pisteDe = id => pistes.find(p => p.id === id) || {};
+    const estBat = n => !!pisteDe(n.piste).batterie;
+    const bat = notes.filter(estBat), mel = notes.filter(n => !estBat(n));
+    const old = A.st, ns = JSON.parse(JSON.stringify(old)), info = [];
+    if (colis.bpm) ns.bpm = clamp(Math.round(colis.bpm), 50, 200);
+    const ton = lireTonalite(colis.tonalite);
+    if (ton && mel.length) { ns.key = ton.key; ns.scale = ton.scale; }
+    // groupes mélodiques : 808 / basse (le plus grave) / synthé (le plus aigu) ; les autres pistes sont ignorées
+    const groupes = {};
+    mel.forEach(n => { const k = n.piste == null ? '_' : String(n.piste); (groupes[k] = groupes[k] || []).push(n); });
+    const moy = l => l.reduce((a, n) => a + n.midi, 0) / l.length;
+    let g808 = null, gBas = null, gSyn = null;
+    const cles = Object.keys(groupes).filter(k => {
+      const p = pisteDe(k);
+      if (!g808 && (/808/.test(k) || /808/.test(p.nom || '') || /808/.test(p.instrument || ''))) { g808 = groupes[k]; return false; }
+      return true;
+    }).sort((a, b) => moy(groupes[a]) - moy(groupes[b]));
+    if (cles.length === 1) { if (moy(groupes[cles[0]]) < 48) gBas = groupes[cles[0]]; else gSyn = groupes[cles[0]]; }
+    else if (cles.length >= 2) { gBas = groupes[cles[0]]; gSyn = groupes[cles[cles.length - 1]]; }
+    if (cles.length > 2) info.push(`${cles.length - 2} piste${cles.length > 3 ? 's' : ''} ignorée${cles.length > 3 ? 's' : ''} (BeatForge n'a qu'un synthé et une basse : la plus aiguë et la plus grave sont gardées)`);
+    const parts = { bat: bat.length > 0, m: !!gSyn, b: !!gBas, b808: !!g808 };
+
+    // ---- ligne de temps en doubles croches ----
+    const pas = n => Math.round(n.t * 4), fin = n => Math.max(pas(n) + 1, Math.round((n.t + n.d) * 4));
+    let total = notes.reduce((m, n) => Math.max(m, estBat(n) ? pas(n) + 1 : fin(n)), 0);
+    total = Math.ceil(total / 16) * 16;
+    // ce que le colis n'apporte pas est repris du beat actuel (bouclé sur toute la durée)
+    const ordre = A.exportOrder(old), oldLen = ordre.length * old.steps;
+    if (!parts.bat || !parts.m || !parts.b || !parts.b808) total = Math.max(total, Math.min(oldLen, 64 * 32));
+    const TL = { d: [], r: [], q: [], vl: [], n8: new Array(total).fill(0), g8: new Array(total).fill(0), m: new Array(total).fill(0), mt: new Array(total).fill(0), b: new Array(total).fill(0), bt: new Array(total).fill(0), fa: new Array(total).fill(-1), fy: new Array(total).fill(0) };
+    for (let i = 0; i < 10; i++) for (const k of ['d', 'r', 'q', 'vl']) TL[k][i] = new Array(total).fill(0);
+    for (let a = 0; a < total && oldLen; a++) {
+      const P = old.pats[ordre[Math.floor(a / old.steps) % ordre.length]], s = a % old.steps;
+      TL.fa[a] = P.fa[s]; TL.fy[a] = P.fy[s];
+      for (let i = 0; i < 10; i++) if ((i < 9 && !parts.bat) || (i === 9 && !parts.b808)) for (const k of ['d', 'r', 'q', 'vl']) TL[k][i][a] = P[k][i][s];
+      if (!parts.b808) { TL.n8[a] = P.n8[s]; TL.g8[a] = P.g8[s]; }
+      if (!parts.m) { TL.m[a] = P.m[s]; TL.mt[a] = s ? P.mt[s] : 0; }
+      if (!parts.b) { TL.b[a] = P.b[s]; TL.bt[a] = s ? P.bt[s] : 0; }
+    }
+    // batterie
+    let horsKit = 0, cymb = 0;
+    const niveau = v => { const l = BF.levelFor(v); return { l, vl: Math.round(BF.VEL[l] * 127) === v ? 0 : v }; };
+    bat.forEach(n => {
+      const g = gmVersLigne(Math.round(n.midi), ns.kit), a = pas(n);
+      if (!g) { horsKit++; return; }
+      if (a < 0 || a >= total) return;
+      if (g.cymbale) cymb++;
+      const v = clamp(Math.round(n.vel || 100), 1, 127), { l, vl } = niveau(v);
+      if (l >= TL.d[g.i][a]) { TL.d[g.i][a] = l; TL.vl[g.i][a] = vl; }
+    });
+    if (horsKit) info.push(`${horsKit} coup${horsKit > 1 ? 's' : ''} de batterie sans équivalent dans le kit ignoré${horsKit > 1 ? 's' : ''}`);
+    if (cymb) info.push(`astuce : le style Metal a de vraies china, ride et crash`);
+    // 808 : une note par coup, hauteur relative à la tonalité
+    if (g808) g808.forEach(n => {
+      const a = pas(n); if (a < 0 || a >= total) return;
+      let dn = Math.round(n.midi) - (24 + ns.key + (ns.mix[9].p || 0));
+      while (dn > 12) dn -= 12; while (dn < -12) dn += 12;
+      const v = clamp(Math.round(n.vel || 100), 1, 127), { l, vl } = niveau(v);
+      TL.d[9][a] = l; TL.vl[9][a] = vl; TL.n8[a] = dn;
+    });
+    // mélodie et basse : notes de la gamme, octave choisie pour que le plus de notes rentrent dans la grille
+    let ajust = 0, deplac = 0;
+    const poser = (which, list) => {
+      const rows = BF.rowsFor(ns, which);
+      let best = 0, bestN = -1;
+      for (const o of [0, -1, 1, -2, 2]) {
+        ns.oct[which] = o;
+        const lo = BF.midiFor(ns, which, 0), hi = BF.midiFor(ns, which, rows - 1), k = list.filter(n => n.midi >= lo - 0.5 && n.midi <= hi + 0.5).length;
+        if (k > bestN) { bestN = k; best = o; }
+      }
+      ns.oct[which] = best;
+      const tab = []; for (let r = 0; r < rows; r++) tab.push(BF.midiFor(ns, which, r));
+      const arr = TL[which], tie = TL[which + 't'], debuts = [];
+      list.forEach(n => {
+        let m = Math.round(n.midi);
+        while (m < tab[0] - 0.5) { m += 12; deplac++; }
+        while (m > tab[rows - 1] + 0.5) { m -= 12; deplac++; }
+        let r = 0; for (let k = 1; k < rows; k++) if (Math.abs(tab[k] - m) < Math.abs(tab[r] - m)) r = k;
+        if (tab[r] !== m) ajust++;
+        const a0 = pas(n), a1 = Math.min(total, fin(n));
+        for (let a = Math.max(0, a0); a < a1; a++) { arr[a] |= 1 << r; if (a > a0) tie[a] |= 1 << r; }
+        if (a0 >= 0 && a0 < total) debuts.push([a0, r]);
+      });
+      debuts.forEach(([a, r]) => { tie[a] &= ~(1 << r); });
+    };
+    if (gSyn) poser('m', gSyn);
+    if (gBas) poser('b', gBas);
+    if (ajust) info.push(`${ajust} note${ajust > 1 ? 's' : ''} hors gamme rapprochée${ajust > 1 ? 's' : ''} (${BF.NOTES[ns.key]} ${BF.SCALES[ns.scale].nom.toLowerCase()})`);
+    if (deplac) info.push(`des notes trop graves ou trop aiguës ont été changées d'octave`);
+
+    // ---- découpe en motifs (8 au maximum), 1 ou 2 mesures par motif ----
+    const KEYS1 = ['n8', 'g8', 'm', 'mt', 'b', 'bt', 'fa', 'fy'];
+    const decouper = N => {
+      const pats = [], sig = [], seq = [];
+      for (let a0 = 0; a0 < total; a0 += N) {
+        const P = A.emptyPat();
+        for (let s = 0; s < N && a0 + s < total; s++) {
+          for (let i = 0; i < 10; i++) for (const k of ['d', 'r', 'q', 'vl']) P[k][i][s] = TL[k][i][a0 + s];
+          for (const k of KEYS1) P[k][s] = TL[k][a0 + s];
+        }
+        P.mt[0] = 0; P.bt[0] = 0; P.h2 = N === 32 ? 1 : 0;
+        if (N === 16) A.copyHalf(P);
+        const g = JSON.stringify(P);
+        let k = sig.indexOf(g);
+        if (k < 0) { if (pats.length >= A.NPAT) break; k = pats.length; pats.push(P); sig.push(g); }
+        seq.push(k);
+      }
+      return { N, pats, seq, complet: seq.length * N >= total };
+    };
+    const d16 = decouper(16), d32 = decouper(32);
+    const D_ = d16.complet ? d16 : d32.complet ? d32 : (d32.seq.length * 32 > d16.seq.length * 16 ? d32 : d16);
+    ns.steps = D_.N;
+    ns.pats = D_.pats.concat(Array.from({ length: A.NPAT - D_.pats.length }, A.emptyPat));
+    ns.chain = A.chainFrom(D_.seq).slice(0, 64); ns.song = true; ns.cur = ns.chain[0].p;
+    if (colis.titre) ns.nom = String(colis.titre).slice(0, 40);
+    const mesures = D_.seq.length * D_.N / 16, totalMes = total / 16;
+    if (!D_.complet) info.unshift(`BeatForge a 8 motifs : seules les ${mesures} premières mesures sur ${totalMes} ont été importées`);
+    A.pushUndo(); if (A.pl.on) A.stop();
+    A.setState(A.sanitize(ns));
+    const quoi = [parts.bat && 'batterie', parts.b808 && '808', parts.m && 'mélodie', parts.b && 'basse'].filter(Boolean).join(', ');
+    const msg = `Importé (${quoi}) : ${mesures} mesures en ${D_.pats.length} motif${D_.pats.length > 1 ? 's' : ''}, mode chanson.` + (info.length ? ' ' + info.join(' · ') + '.' : '');
+    A.toast(msg); A.dernierImport = msg;
+    return { mesures, motifs: D_.pats.length, pas: D_.N, info };
+  }
+  A.recevoirNotes = recevoirNotes; A.recevoirAudio = recevoirAudio; A.gmVersLigne = gmVersLigne; A.lireTonalite = lireTonalite;
+
+  // ----- tempo partagé -----
+  const LS_SUIVRE = 'beatforge.suivreTempo';
+  let suivre = !!A.lsGet(LS_SUIVRE, 0), deLaPont = false, departT = 0;
+  function publier(joue, tCtx) {
+    if (!Pont || deLaPont) return;
+    const s = A.st, ctx = A.ctx;
+    const o = { bpm: s.bpm, joue, de: PONT_APP };
+    if (joue && ctx) o.origine = Date.now() + ((tCtx + (A.pl.pre || 0) * 15 / s.bpm) - ctx.currentTime) * 1000;
+    Pont.publierTransport(o);
+  }
+  function surTransport(tr) {
+    if (!suivre || !tr || tr.de === PONT_APP) return;
+    if (tr.bpm && Math.round(tr.bpm) !== A.st.bpm) A.setBpm(tr.bpm);
+    deLaPont = true;
+    try {
+      if (tr.joue && !A.pl.on && tr.origine) {
+        // démarrage calé sur la prochaine mesure du transport partagé
+        const ms = 60000 / (tr.bpm || A.st.bpm), ecoule = Date.now() - tr.origine, mes = ms * 4;
+        const attente = ecoule < 0 ? -ecoule : (mes - (ecoule % mes)) % mes;
+        clearTimeout(departT);
+        departT = setTimeout(() => { deLaPont = true; try { if (!A.pl.on) A.start(); } finally { deLaPont = false; } }, Math.max(0, attente - 80));
+      } else if (!tr.joue && A.pl.on) { clearTimeout(departT); A.stop(); }
+    } finally { deLaPont = false; }
+  }
+  A.surTransport = surTransport;
+
+  function monterPont() {
+    if (!Pont) return;
+    const zone = document.createElement('span'); zone.className = 'pont-zone';
+    const act = $('.top-act'); act.insertBefore(zone, act.firstChild);
+    Pont.monterBouton(zone, {
+      app: PONT_APP,
+      envois: [
+        { type: 'audio', titre: 'Le beat en son (toute la chanson)', faire: () => pontAudio() },
+        { type: 'notes', titre: 'Le beat en notes (batterie GM, 808, synthé, basse)', faire: async () => pontNotes() }
+      ],
+      recevoir: { audio: recevoirAudio, notes: recevoirNotes }
+    });
+    Pont.presenter(PONT_APP, () => ({ titre: A.st.nom, bpm: A.st.bpm, joue: A.pl.on }));
+    let occupe = false;
+    Pont.surCommande(PONT_APP, async (action, args) => {
+      args = args || {};
+      if (action === 'etat') return { pret: true, titre: A.st.nom, bpm: A.st.bpm, joue: A.pl.on, mesures: mesuresDe(A.st) };
+      if (action === 'charger-demo') {
+        const k = BF.DEMOS.findIndex(d => d.id === args.nom);
+        if (k < 0) throw new Error('Démo inconnue dans BeatForge : « ' + args.nom + ' »');
+        A.loadDemo(k, false);
+        return { titre: A.st.nom, bpm: A.st.bpm, mesures: mesuresDe(A.st) };
+      }
+      if (action === 'rendre-et-envoyer') {
+        const type = args.type || 'audio';
+        if (type === 'code') throw new Error('BeatForge ne fabrique pas de code : demande « audio » ou « notes »');
+        if (type !== 'audio' && type !== 'notes') throw new Error('Type inconnu : ' + type);
+        if (occupe) throw new Error('BeatForge est déjà en train de rendre un morceau');
+        occupe = true;
+        try {
+          let r;
+          if (type === 'audio') {
+            let der = -1;
+            Pont.progres(PONT_APP, 'Rendu du son…', 0);
+            r = await pontAudio(f => { const p = Math.floor(f * 20); if (p !== der) { der = p; Pont.progres(PONT_APP, 'Rendu du son… ' + Math.round(f * 100) + ' %', Math.min(1, f)); } });
+            Pont.progres(PONT_APP, 'Envoi du son…', 1);
+          } else r = pontNotes();
+          const id = await Pont.envoyer(Object.assign({ type, de: PONT_APP, vers: args.vers || '*' }, r));
+          Pont.progres(PONT_APP, type === 'audio' ? 'Son envoyé' : 'Notes envoyées', 1);
+          return { id };
+        } finally { occupe = false; }
+      }
+      if (action === 'jouer') { A.ensureAudio(); if (!A.pl.on) A.start(); return null; }
+      if (action === 'stop') { if (A.pl.on) A.stop(); return null; }
+      throw new Error('Commande inconnue pour BeatForge : ' + action);
+    });
+    A.onTransport(kind => { publier(kind === 'start', A.pl.nextT); });
+    Pont.ecouter(m => { if (m && m.k === 'transport') surTransport(m.transport); });
+    const cb = $('#suivreTempo');
+    if (cb) { cb.checked = suivre; cb.onchange = () => { suivre = cb.checked; A.lsSet(LS_SUIVRE, suivre ? 1 : 0); A.toast(suivre ? 'BeatForge suit le tempo des autres applis' : 'Tempo partagé ignoré'); if (suivre) surTransport(Pont.transport()); }; }
+  }
+  const pontCarte = $('#pontCarte'); if (pontCarte && !Pont) pontCarte.hidden = true;
+
   /* =================== VUES & DÉMARRAGE =================== */
   A.onVue = v => { if (v === 'mixeur') { buildMixer(); if (A.E) A.E.stripMeters(); } if (v === 'projet') renderAuto(); };
   A.afterRender = () => { if (A.ui.vue === 'mixeur') buildMixer(); renderMidi(); };
@@ -514,6 +817,7 @@ registerProcessor('bf-meter', BFMeter);`;
     if (MIDI.on && navigator.requestMIDIAccess && navigator.permissions && navigator.permissions.query) {
       navigator.permissions.query({ name: 'midi' }).then(r => { if (r.state === 'granted') enableMidi(true); }).catch(() => { });
     }
+    monterPont();
     if (A.params.has('raccourcis')) openShortcuts();
     if (A.params.has('export')) openExport();
   };

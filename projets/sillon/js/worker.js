@@ -1,5 +1,5 @@
 /* Sillon — worker de calcul (étirement, analyse, séparation…) pour garder l'interface fluide */
-importScripts('dsp.js?v=6', 'demo.js?v=6', 'sonie.js?v=6');
+importScripts('dsp.js?v=7', 'demo.js?v=7', 'sonie.js?v=7');
 const D = self.SLDSP;
 
 function run(op, a, prog) {
@@ -26,6 +26,8 @@ function run(op, a, prog) {
     case 'trAna': return D.transitionAna(D.mono(a.chs), a.sr, a.bpm, a.offset);
     case 'measure': return D.measure(a.chs, a.sr);
     case 'master': return D.master(a.chs, a.sr, a.o, prog);
+    // même chaîne, mais renvoie le son traité (pour l'envoyer par le Pont) au lieu d'un WAV
+    case 'masterChs': { const r = D.master(a.chs, a.sr, Object.assign({}, a.o, { encode: false }), prog); r.chs = a.chs; return r; }
     case 'encode': return { wav: D.encodeWav(a.chs, a.sr, a.bits, a.dither) };
   }
   throw new Error('op inconnue ' + op);

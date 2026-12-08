@@ -147,6 +147,17 @@
     } catch (e) { SL.toast('Récupération impossible : ' + msgErr(e), 'warn', 5000); return false; }
     finally { SL.busy(false); }
   };
+  // avant de remplacer le projet sans rien demander (commande « assembler » du Pont) : on écrit la session tout de suite
+  // et on la range dans « précédente », récupérable par « ↺ Session d'avant » dans la vue Projet
+  PJ.garderDeCote = async function () {
+    for (let i = 0; i < 100 && AUTO.busy; i++) await SL.wait(50);
+    if (SL.P.tracks.length) await PJ.autosave();
+    const cur = await txs('auto', 'readonly', st => st.get('session')).catch(() => null);
+    if (!cur || !cur.n) return false;
+    await txs('auto', 'readwrite', st => st.put(Object.assign({}, cur, { id: 'precedente' })));
+    AUTO.prevIds = new Set(cur.sources.map(e => e.id));
+    return true;
+  };
   // seulement après une vraie modification (charger une démo ou un projet ne déclenche rien)
   SL.on('undo', () => { if (SL.canUndo() || SL.canRedo()) PJ.scheduleAuto(); });
   SL.on('change', () => { if (SL.canUndo() && SL.dirty) PJ.scheduleAuto(); });

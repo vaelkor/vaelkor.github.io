@@ -8,7 +8,7 @@
   const W = SL.W = { w: null, id: 0, pend: new Map() };
   W.init = function () {
     try {
-      W.w = new Worker('js/worker.js?v=6');
+      W.w = new Worker('js/worker.js?v=7');
       W.w.onmessage = e => {
         const m = e.data, p = W.pend.get(m.id); if (!p) return;
         if (m.prog != null) { if (p.onProg) p.onProg(m.prog); return; }
@@ -54,6 +54,7 @@
       case 'trAna': return D.transitionAna(D.mono(a.chs), a.sr, a.bpm, a.offset);
       case 'measure': return D.measure(a.chs, a.sr);
       case 'master': return D.master(a.chs, a.sr, a.o, prog);
+      case 'masterChs': { const r = D.master(a.chs, a.sr, Object.assign({}, a.o, { encode: false }), prog); r.chs = a.chs; return r; }
       case 'encode': return { wav: D.encodeWav(a.chs, a.sr, a.bits, a.dither) };
     }
   };
@@ -79,7 +80,7 @@
     E.aux = ctx.createGain(); E.prevOut = ctx.createGain(); E.prevOut.connect(E.out);
     E.djOut = ctx.createGain(); E.djOut.connect(E.out);
     E.metroOut = ctx.createGain(); E.metroOut.gain.value = 0.5; E.metroOut.connect(ctx.destination);
-    try { await ctx.audioWorklet.addModule('js/worklets.js?v=6'); E.worklets = true; } catch (e) { console.warn('AudioWorklet indisponible', e); E.worklets = false; }
+    try { await ctx.audioWorklet.addModule('js/worklets.js?v=7'); E.worklets = true; } catch (e) { console.warn('AudioWorklet indisponible', e); E.worklets = false; }
     if (E.worklets) {
       try {
         E.meter = new AudioWorkletNode(ctx, 'sl-meter', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
@@ -92,7 +93,8 @@
     setInterval(tick, 25);
     SL.on('change', d => { if (d.struct) E.rebuild(); else E.applyAll(); });
   }
-  E.resume = () => { if (E.ctx && E.ctx.state !== 'running') return E.ctx.resume(); };
+  // sans geste de l'utilisateur (ex. dans une iframe de Studio), ctx.resume() reste en attente : on n'attend pas plus de 0,3 s
+  E.resume = () => { if (E.ctx && E.ctx.state !== 'running') return Promise.race([E.ctx.resume().catch(() => { }), SL.wait(300)]); };
 
   /* ---------- graphe ---------- */
   function audible(P, t, only) { if (only) return t.id === only; const s = P.tracks.some(x => x.solo); return !t.mute && (!s || t.solo); }
@@ -367,7 +369,7 @@
     const len = Math.max(1, Math.ceil((to - from + tail) * sr));
     const ctx = new OfflineAudioContext(2, len, sr);
     let wk = false;
-    if (E.worklets) { try { await ctx.audioWorklet.addModule('js/worklets.js?v=6'); wk = true; } catch (e) { wk = false; } }
+    if (E.worklets) { try { await ctx.audioWorklet.addModule('js/worklets.js?v=7'); wk = true; } catch (e) { wk = false; } }
     const G = buildGraph(ctx, P, { dest: ctx.destination, worklets: wk, t0: -from, only: o.only, noMasterFx: o.stem, stem: o.stem });
     syncFx(G, -from, P.bpm);
     scheduleSeg(ctx, G, P, { when0: -from, from, to }, null);

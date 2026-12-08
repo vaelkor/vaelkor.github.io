@@ -1,0 +1,16 @@
+{
+  "name": "Studio · Partition Code + BeatForge + Sillon",
+  "short_name": "Studio",
+  "description": "Mes 3 applis de musique sur une seule page, reliées par le Pont.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07050c",
+  "theme_color": "#07050c",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
