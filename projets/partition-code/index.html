@@ -806,9 +806,38 @@ function highlightAt(p) {
   for (const h of hits) h.els.forEach(e => e.classList.add("joue"));
   // la partition suit la lecture : si la note est hors de l'écran, on la ramène au milieu
   const el = hits[0] && hits[0].els[0];
-  if (playing && el && on("suivre")) {
-    const r = el.getBoundingClientRect();
-    if (r.top < 60 || r.bottom > innerHeight - 30) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  if (playing && el && on("suivre")) follow(el);
+}
+/* La page suit la lecture : la ligne qui joue reste au milieu de l'écran.
+   On ne bouge qu'une fois par changement de ligne (pas à chaque image), et on laisse la main
+   quelques secondes si tu fais défiler toi-même. */
+let followLine = null, followHold = 0, followBusy = 0;
+let glideRaf = 0;
+function glide(to) {                 // glissement doux maison (marche aussi sur les vieux iPhone)
+  clearTimeout(glideRaf);
+  const from = scrollY, t0 = performance.now(), D = 450;
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / D);
+    scrollTo(0, from + (to - from) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) glideRaf = setTimeout(step, 16);
+  };
+  step();
+}
+const userScroll = () => { clearTimeout(glideRaf); if (playing) followHold = performance.now() + 3000; };
+addEventListener("wheel", userScroll, { passive: true });
+addEventListener("touchmove", userScroll, { passive: true });
+addEventListener("touchstart", () => clearTimeout(glideRaf), { passive: true });
+addEventListener("keydown", e => { if (/^(PageUp|PageDown|Home|End|ArrowUp|ArrowDown)$/.test(e.key)) userScroll(); });
+function follow(el) {
+  const t = performance.now();
+  if (t < followHold || t < followBusy) return;      // tu fais défiler, ou on est déjà en train de glisser
+  const line = (el.closest("[class*=abcjs-l]") || el).getAttribute("class").match(/abcjs-l\d+/);
+  const key = line ? line[0] : null;
+  const r = el.getBoundingClientRect(), mid = r.top + r.height / 2;
+  // nouvelle ligne, ou la note s'est éloignée du milieu (après un défilement à la main)
+  if (key !== followLine || Math.abs(mid - innerHeight / 2) > innerHeight * 0.3) {
+    followLine = key; followBusy = t + 500;
+    glide(Math.max(0, scrollY + mid - innerHeight / 2));
   }
 }
 function silenceAll() {
@@ -884,7 +913,7 @@ function play(from = pos, again = false) {
     else if (ev.art === "acc") g *= 1.4;
     ev.pitches.forEach(p => voice(p.midi, t0 + (s - from) / rate, len / rate, ins, master, g));
   }, metro ? (t, strong) => { if (t >= from - 1e-6) clickAt(t0 + (t - from) / rate, strong); } : null);
-  playing = true; playFrom = from; playT0 = t0; shown = -1;
+  playing = true; playFrom = from; playT0 = t0; shown = -1; followLine = null; followHold = 0;
   const tick = () => { highlightAt(now()); raf = requestAnimationFrame(tick); };
   tick();
   endTimer = setTimeout(() => {
