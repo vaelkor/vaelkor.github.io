@@ -36,8 +36,12 @@
     return b;
   }
 
+  // nœuds qui tournent tout seuls (oscillateurs, worklets) : collectés pour être arrêtés quand le graphe est reconstruit
+  let COL = null;
+  const collect = arr => { COL = arr; };
+  const keep = n => { if (COL && n) COL.push(n); return n; };
   function lfo(ctx, rate, depth, type) {
-    const o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.value = rate;
+    const o = keep(ctx.createOscillator()); o.type = type || 'sine'; o.frequency.value = rate;
     const g = ctx.createGain(); g.gain.value = depth; o.connect(g); o.start();
     return { o, g };
   }
@@ -45,7 +49,7 @@
   function modNode(ctx, env, cfg) {
     if (!env.worklets) return null;
     try {
-      return new AudioWorkletNode(ctx, 'sl-mod', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: Object.assign({ bpm: env.bpm, t0: env.t0 || 0 }, cfg) });
+      return keep(new AudioWorkletNode(ctx, 'sl-mod', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: Object.assign({ bpm: env.bpm, t0: env.t0 || 0 }, cfg) }));
     } catch (e) { return null; }
   }
 
@@ -158,7 +162,7 @@
         { k: 'reduce', nom: 'Échantillonnage ÷', min: 1, max: 40, def: 4, pas: 1 }],
       build(ctx, env) {
         let node = null;
-        if (env.worklets) try { node = new AudioWorkletNode(ctx, 'sl-crusher', { outputChannelCount: [2] }); } catch (e) { node = null; }
+        if (env.worklets) try { node = keep(new AudioWorkletNode(ctx, 'sl-crusher', { outputChannelCount: [2] })); } catch (e) { node = null; }
         if (!node) {
           const ws = ctx.createWaveShaper();
           return { in: ws, out: ws, set(p) { const n = 4096, c = new Float32Array(n), q = Math.pow(2, p.bits - 1); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.round(x * q) / q; } ws.curve = c; } };
@@ -317,5 +321,5 @@
     { nom: 'Psyché', chain: [P('phaser', { rate: 0.25, depth: 0.9, fb: 0.6, mix: 0.7 }), P('delay', { temps: '1/8.', fb: 0.5, mix: 0.3 }), P('reverb', { taille: 4, mix: 0.3 })] }
   ];
 
-  SL.FX = { DEFS, ORDER, DIVB, PATTERNS, patBits, defaults, newState, create, PRESETS, impulse };
+  SL.FX = { DEFS, ORDER, DIVB, PATTERNS, patBits, defaults, newState, create, PRESETS, impulse, collect };
 })();

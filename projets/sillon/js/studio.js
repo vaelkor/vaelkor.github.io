@@ -10,19 +10,37 @@
   const TH = () => (window.innerWidth < 760 ? 62 : window.innerHeight < 860 ? 68 : 78), LANE = () => (window.innerWidth < 760 ? 52 : 60);
 
   /* ---------- menu flottant ---------- */
+  // menu contextuel : souris, tactile et clavier (flèches, Origine/Fin, Entrée, Échap)
   SL.menu = function (x, y, items) {
-    document.querySelectorAll('.ctx-menu').forEach(m => m.remove());
+    document.querySelectorAll('.ctx-menu').forEach(m => m.fermer ? m.fermer(false) : m.remove());
+    const avant = document.activeElement;
     const m = h('div', { class: 'ctx-menu', role: 'menu' });
+    const fermer = rendFocus => {
+      m.remove(); document.removeEventListener('pointerdown', close, true); window.removeEventListener('resize', fermer); window.removeEventListener('blur', fermer);
+      if (rendFocus !== false && avant && avant.focus && document.contains(avant)) try { avant.focus({ preventScroll: true }); } catch (e) { }
+    };
+    m.fermer = fermer;
     for (const it of items) {
       if (!it) { m.appendChild(h('hr')); continue; }
-      m.appendChild(h('button', { role: 'menuitem', class: it.danger ? 'danger' : '', disabled: it.disabled, onclick: () => { m.remove(); it.fn(); } }, h('span', null, it.t), it.k ? h('kbd', null, it.k) : null));
+      m.appendChild(h('button', { role: 'menuitem', tabindex: -1, class: it.danger ? 'danger' : '', disabled: it.disabled, onclick: () => { fermer(); it.fn(); } }, h('span', null, it.t), it.k ? h('kbd', null, it.k) : null));
     }
     document.body.appendChild(m);
     const r = m.getBoundingClientRect();
     m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 6)) + 'px';
     m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + 'px';
-    const close = e => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', close, true); } };
-    setTimeout(() => document.addEventListener('pointerdown', close, true), 0);
+    const btns = () => SL.$$('button:not([disabled])', m);
+    m.addEventListener('keydown', e => {
+      const b = btns(), i = b.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); b[(i + 1) % b.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); b[(i - 1 + b.length) % b.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); b[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); b[b.length - 1].focus(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); fermer(); }
+      e.stopPropagation();
+    });
+    const close = e => { if (!m.contains(e.target)) fermer(false); };
+    setTimeout(() => { document.addEventListener('pointerdown', close, true); window.addEventListener('resize', fermer); window.addEventListener('blur', fermer); }, 0);
+    const f = btns()[0]; if (f) f.focus({ preventScroll: true });
     return m;
   };
 
@@ -44,6 +62,21 @@
     if (!st || (!force && S.noSnap)) return Math.max(0, t);
     return Math.max(0, Math.round(t / st) * st);
   };
+  // magnétisme sur les bords des autres clips, la tête de lecture et la boucle (8 px), en plus de la grille
+  S.edges = true;
+  function edgeCands(exclude) {
+    const out = [SL.E.pos()];
+    const L = SL.P.loop; if (L.b > L.a) out.push(L.a, L.b);
+    for (const t of SL.P.tracks) for (const c of t.clips) if (!exclude || !exclude.has(c.id)) out.push(c.start, c.start + c.dur);
+    return out;
+  }
+  function snapEdge(ts, exclude) {
+    if (!S.edges || S.noSnap) return null;
+    let best = null, bd = 8;
+    const cands = edgeCands(exclude);
+    for (const t of ts) for (const c of cands) { const d = Math.abs((c - t) * V.pps); if (d < bd) { bd = d; best = { d: c - t, at: c }; } }
+    return best;
+  }
   function hitClip(x, y) {
     for (const r of rows()) {
       if (y < r.y || y >= r.y + r.ch) continue;
@@ -379,9 +412,16 @@
     g.fillStyle = hexA(col, 0.12); g.lineTo(W, y + hh); g.lineTo(0, y + hh); g.closePath(); g.fill();
     for (const p of pts) { const px = tx(p.t); if (px < -6 || px > W + 6) continue; g.fillStyle = '#0b0814'; g.beginPath(); g.arc(px, vy(p.v), 5, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); }
   }
+  let ovKey = '';
   function drawOverlay() {
+    const pos = SL.E.pos();
+    // ne redessine que si quelque chose a bougé (tête, survol ciseaux, repère de magnétisme)
+    const k = Math.round(tx(pos) * 2) + '|' + SL.E.playing + '|' + (hover && V.tool === 'ciseaux' && hover.clip ? Math.round(hover.x) : '') + '|' + S.guide + '|' + V.x0 + '|' + V.pps + '|' + W + '|' + H;
+    if (k === ovKey) return;
+    ovKey = k;
     go.clearRect(0, 0, W, H);
-    const pos = SL.E.pos(), x = Math.round(tx(pos)) + 0.5;
+    if (S.guide != null) { const gx = Math.round(tx(S.guide)) + 0.5; go.strokeStyle = '#5eead4'; go.setLineDash([3, 3]); go.beginPath(); go.moveTo(gx, RULER); go.lineTo(gx, H - SCROLLBAR); go.stroke(); go.setLineDash([]); }
+    const x = Math.round(tx(pos)) + 0.5;
     if (x >= -2 && x <= W + 2) {
       go.fillStyle = '#f472b6'; go.fillRect(x - 0.5, 0, 2, H - SCROLLBAR);
       go.beginPath(); go.moveTo(x - 6, 0); go.lineTo(x + 7, 0); go.lineTo(x + 0.5, 9); go.closePath(); go.fill();
@@ -401,13 +441,14 @@
     }
     if (dirty) { dirty = false; draw(); }
     drawOverlay();
-    // vumètres des pistes
-    if (E.G) {
+    // vumètres des pistes (seulement pendant la lecture, et une dernière fois pour les remettre à zéro)
+    if (E.G && (E.playing || S._vuOn)) {
+      S._vuOn = E.playing;
       const buf = S._vuBuf || (S._vuBuf = new Float32Array(512));
       for (const el of hlist.children) {
         const tg = E.G.tracks.get(el.dataset.id); if (!tg || !tg.an || !el._vu) continue;
-        tg.an.getFloatTimeDomainData(buf);
-        let p = 0; for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > p) p = a; }
+        let p = 0;
+        if (E.playing) { tg.an.getFloatTimeDomainData(buf); for (let i = 0; i < buf.length; i++) { const a = Math.abs(buf[i]); if (a > p) p = a; } }
         const v = p > 0 ? Math.max(0, 1 + SL.gainToDb(p) / 48) : 0;
         el._vu.style.transform = `scaleY(${v.toFixed(3)})`;
         el._vu.classList.toggle('clip', p > 0.99);
@@ -493,12 +534,14 @@
         if (!drag.moved) { if (Math.abs(p.x - drag.x) < 3) return; drag.moved = true; SL.checkpoint(); }
         const c = drag.c, o = drag.o, rate = c.rate || 1, s = SL.src.get(c.src), bd = s ? s.buf.duration : 1e9;
         if (drag.kind === 'trimR') {
-          let end = S.snapT(xt(p.x));
+          const se = snapEdge([xt(p.x)], new Set([c.id]));
+          let end = se ? se.at : S.snapT(xt(p.x)); S.guide = se ? se.at : null;
           let maxDur = c.loop ? 1e9 : (bd - c.off) / rate;
           c.dur = SL.clamp(end - c.start, 0.02, maxDur);
           c.fo = Math.min(c.fo, c.dur / 2);
         } else if (drag.kind === 'trimL') {
-          let st = S.snapT(xt(p.x));
+          const se = snapEdge([xt(p.x)], new Set([c.id]));
+          let st = se ? se.at : S.snapT(xt(p.x)); S.guide = se ? se.at : null;
           st = Math.min(st, o.start + o.dur - 0.02);
           let d = st - o.start;
           if (!c.loop) d = Math.max(d, -o.off / rate);
@@ -522,7 +565,11 @@
           zone.style.cursor = 'grabbing';
         }
         const a = drag.orig.get(drag.anchor.id);
-        const ns = S.snapT(a.start + (p.x - drag.x) / V.pps), dt = ns - a.start;
+        let ns = S.snapT(a.start + (p.x - drag.x) / V.pps);
+        const raw = a.start + (p.x - drag.x) / V.pps, se = snapEdge([raw, raw + drag.anchor.dur], sel);
+        S.guide = null;
+        if (se && Math.abs(se.d * V.pps) < Math.abs((ns - raw) * V.pps) + 0.5) { ns = Math.max(0, raw + se.d); S.guide = se.at; }
+        const dt = ns - a.start;
         const r = rowAt(p.y); const dti = r ? P.tracks.indexOf(r.t) - drag.ti : 0;
         let minStart = Infinity, minTi = Infinity, maxTi = -Infinity;
         for (const [, o] of drag.orig) { minStart = Math.min(minStart, o.start); minTi = Math.min(minTi, o.ti); maxTi = Math.max(maxTi, o.ti); }
@@ -539,6 +586,7 @@
   }
   function onUp(e) {
     pointers.delete(e.pointerId);
+    S.guide = null;
     if (!drag) return;
     const d = drag; drag = null;
     const p = local(e);
@@ -755,9 +803,36 @@
         h('button', { class: 'btn danger', onclick: () => S.deleteSel() }, 'Supprimer')));
   };
 
+  S.cycleGrid = function (dir) {
+    const L = ['bar', 'beat', '1/2', '1/4', '1/8', 'off'], i = L.indexOf(V.snap);
+    V.snap = L[(i + (dir || 1) + L.length) % L.length]; SL.$('#snapSel').value = V.snap; dirty = true;
+    SL.toast('Grille : ' + SL.$('#snapSel').selectedOptions[0].textContent);
+  };
+  S.toggleMagnet = function () {
+    if (V.snap === 'off') { V.snap = V.snapPrev || 'beat'; S.edges = true; } else { V.snapPrev = V.snap; V.snap = 'off'; S.edges = false; }
+    SL.$('#snapSel').value = V.snap; dirty = true;
+    SL.toast(V.snap === 'off' ? 'Magnétisme désactivé (placement libre)' : 'Magnétisme activé : grille + bords des clips');
+  };
+  S.cut = function () { if (!sel.size) return; S.copy(); S.deleteSel(); };
+  S.menuSel = function () {
+    const id = [...sel][0], f = id && SL.findClip(id);
+    const r = zone.getBoundingClientRect();
+    if (!f) { SL.menu(r.left + 40, r.top + 40, [{ t: 'Coller', k: 'Ctrl+V', disabled: !S.clip, fn: () => S.paste() }, { t: 'Nouvelle piste', k: 'T', fn: () => S.addTrack() }]); return; }
+    const row = rows().find(x => x.t === f.track);
+    clipMenu(r.left + SL.clamp(tx(f.clip.start) + 10, 0, W - 10), r.top + (row ? row.y + 20 : 40), f.clip, SL.E.pos());
+  };
+  S.movePlayhead = function (dir, bar) {
+    const st = bar ? SL.bar() : (gridStep() || SL.beat());
+    const p = SL.E.pos(), t = dir > 0 ? Math.floor(p / st + 1e-6) * st + st : Math.ceil(p / st - 1e-6) * st - st;
+    SL.E.seek(Math.max(0, t));
+    const x = tx(SL.E.pos()); if (x < 0 || x > W - 20) { V.x0 = Math.max(0, SL.E.pos() - (W * 0.3) / V.pps); dirty = true; }
+  };
   S.key = function (e) {
     const k = e.key, ctrl = e.ctrlKey || e.metaKey;
     if (ctrl && (k === 'd' || k === 'D')) { e.preventDefault(); S.duplicate(); return true; }
+    if (ctrl && (k === 'x' || k === 'X')) { S.cut(); return true; }
+    if (ctrl && (k === 'ArrowLeft' || k === 'ArrowRight')) { S.movePlayhead(k === 'ArrowRight' ? 1 : -1, true); return true; }
+    if (k === 'ContextMenu' || (e.shiftKey && k === 'F10')) { S.menuSel(); return true; }
     if (ctrl && (k === 'c' || k === 'C')) { S.copy(); return true; }
     if (ctrl && (k === 'v' || k === 'V')) { S.paste(); return true; }
     if (ctrl && (k === 'a' || k === 'A')) { e.preventDefault(); S.selectAll(); return true; }
@@ -768,8 +843,11 @@
     if (k === 'v' || k === 'V') { S.setTool('pointeur'); return true; }
     if (k === '+' || k === '=') { S.zoom(1.4); return true; }
     if (k === '-' || k === '_') { S.zoom(1 / 1.4); return true; }
-    if (k === 'ArrowLeft') { S.nudge(-1); return true; }
-    if (k === 'ArrowRight') { S.nudge(1); return true; }
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { const d = k === 'ArrowRight' ? 1 : -1; if (sel.size) S.nudge(d); else S.movePlayhead(d); return true; }
+    if (k === 'f' || k === 'F') { S.fit(); return true; }
+    if (k === 'g' || k === 'G') { S.cycleGrid(e.shiftKey ? -1 : 1); return true; }
+    if (k === 'n' || k === 'N') { S.toggleMagnet(); return true; }
+    if (k === 't' || k === 'T') { S.addTrack(); return true; }
     if (k === 'Escape') { sel.clear(); dirty = true; S.renderInspect(); return true; }
     return false;
   };

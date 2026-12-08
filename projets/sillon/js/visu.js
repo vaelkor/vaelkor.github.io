@@ -43,7 +43,12 @@
     const E = SL.E; if (!E.ctx) return;
     const an = E.analyser;
     if (!fbuf) { fbuf = new Float32Array(an.frequencyBinCount); tbuf = new Float32Array(an.fftSize); }
-    an.getFloatFrequencyData(fbuf); an.getFloatTimeDomainData(tbuf);
+    an.getFloatTimeDomainData(tbuf);
+    // silence prolongé : rien ne bouge, on ne redessine pas (économise le processeur)
+    let pk = 0; for (let i = 0; i < tbuf.length; i += 4) { const a = tbuf[i] < 0 ? -tbuf[i] : tbuf[i]; if (a > pk) pk = a; }
+    VZ.calme = pk < 1e-5 ? (VZ.calme || 0) + 1 : 0;
+    if (VZ.calme > 90 && !(VZ.mode === 'galaxie' && parts.length)) return;
+    an.getFloatFrequencyData(fbuf);
     const sr = E.ctx.sampleRate;
     // mini-spectre de la barre du haut
     if (spec && spec.offsetParent) {
@@ -52,8 +57,9 @@
       const bw = W / 24;
       for (let i = 0; i < 24; i++) { const v = b[i]; const gr = specG.createLinearGradient(0, H, 0, 0); gr.addColorStop(0, '#7c3aed'); gr.addColorStop(1, '#f472b6'); specG.fillStyle = gr; specG.fillRect(i * bw + 1, H - v * H, bw - 2, v * H); }
     }
-    // vumètre master
-    if (E.G && E.G.mAn) {
+    // vumètre master de secours (sans AudioWorklet ; sinon la mesure pro de pro.js prend le relais)
+    if (E.G && E.G.mAn && !E.meter) {
+      if (!VZ._vuShown) { VZ._vuShown = true; SL.$('#masterVu').hidden = false; SL.$('#meterBtn').hidden = true; }
       const vu = SL.$('#masterVu'); const buf = VZ._b || (VZ._b = new Float32Array(1024));
       E.G.mAn.forEach((a, i) => { a.getFloatTimeDomainData(buf); let p = 0; for (let k = 0; k < buf.length; k++) p = Math.max(p, Math.abs(buf[k])); const v = Math.max(0, 1 + SL.gainToDb(p) / 48); const el = vu.children[i]; el.style.transform = `scaleY(${v.toFixed(3)})`; el.classList.toggle('clip', p > 0.98); });
     }

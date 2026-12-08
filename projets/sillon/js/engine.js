@@ -2,20 +2,25 @@
 (function () {
   'use strict';
   const SL = window.SL;
-  const E = SL.E = { ctx: null, playing: false, cursor: 0, segs: [], srcs: [], worklets: false };
+  const E = SL.E = { ctx: null, playing: false, cursor: 0, segs: [], srcs: new Set(), worklets: false };
 
   /* ---------- worker de calcul ---------- */
   const W = SL.W = { w: null, id: 0, pend: new Map() };
   W.init = function () {
     try {
-      W.w = new Worker('js/worker.js?v=5');
+      W.w = new Worker('js/worker.js?v=6');
       W.w.onmessage = e => {
         const m = e.data, p = W.pend.get(m.id); if (!p) return;
         if (m.prog != null) { if (p.onProg) p.onProg(m.prog); return; }
         W.pend.delete(m.id);
         m.ok ? p.res(m.r) : p.rej(new Error(m.err));
       };
-      W.w.onerror = e => { console.warn('worker', e.message); };
+      W.w.onerror = e => {
+        console.warn('worker', e.message);
+        // le worker est cassé : on rejette les calculs en attente au lieu de les laisser bloqués
+        for (const p of W.pend.values()) p.rej(new Error('le module de calcul a planté (mémoire insuffisante ?)'));
+        W.pend.clear();
+      };
     } catch (e) { W.w = null; }
   };
   W.run = function (op, args, onProg) {
@@ -25,7 +30,8 @@
       const tr = [];
       const walk = v => { if (!v) return; if (v instanceof Float32Array) { if (tr.indexOf(v.buffer) < 0) tr.push(v.buffer); } else if (Array.isArray(v)) v.forEach(walk); else if (typeof v === 'object') for (const k in v) walk(v[k]); };
       walk(args);
-      W.w.postMessage({ id, op, args }, tr);
+      try { W.w.postMessage({ id, op, args }, tr); }
+      catch (e) { W.w.postMessage({ id, op, args }); } // certaines données (ex. canaux d'un AudioBuffer) ne sont pas transférables partout : copie
     });
   };
   // secours sans worker (même code, fil principal)
@@ -46,6 +52,9 @@
       case 'generate': return { chs: D.generate(a.kind, a.sr, a.bpm, a.bars) };
       case 'domFreq': return { f: D.domFreq(a.x, a.sr) };
       case 'trAna': return D.transitionAna(D.mono(a.chs), a.sr, a.bpm, a.offset);
+      case 'measure': return D.measure(a.chs, a.sr);
+      case 'master': return D.master(a.chs, a.sr, a.o, prog);
+      case 'encode': return { wav: D.encodeWav(a.chs, a.sr, a.bits, a.dither) };
     }
   };
   // exécute une op avec la fenêtre « traitement » et la barre de progression
@@ -70,7 +79,14 @@
     E.aux = ctx.createGain(); E.prevOut = ctx.createGain(); E.prevOut.connect(E.out);
     E.djOut = ctx.createGain(); E.djOut.connect(E.out);
     E.metroOut = ctx.createGain(); E.metroOut.gain.value = 0.5; E.metroOut.connect(ctx.destination);
-    try { await ctx.audioWorklet.addModule('js/worklets.js?v=5'); E.worklets = true; } catch (e) { console.warn('AudioWorklet indisponible', e); E.worklets = false; }
+    try { await ctx.audioWorklet.addModule('js/worklets.js?v=6'); E.worklets = true; } catch (e) { console.warn('AudioWorklet indisponible', e); E.worklets = false; }
+    if (E.worklets) {
+      try {
+        E.meter = new AudioWorkletNode(ctx, 'sl-meter', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+        const z = ctx.createGain(); z.gain.value = 0; E.out.connect(E.meter); E.meter.connect(z).connect(ctx.destination);
+        E.meter.port.onmessage = e => SL.emit('meter', e.data);
+      } catch (e) { E.meter = null; }
+    }
     W.init();
     E.rebuild();
     setInterval(tick, 25);
@@ -82,14 +98,20 @@
   function audible(P, t, only) { if (only) return t.id === only; const s = P.tracks.some(x => x.solo); return !t.mute && (!s || t.solo); }
   function buildGraph(ctx, P, o) {
     const env = { bpm: P.bpm, t0: o.t0 || 0, worklets: o.worklets };
-    const G = { env, tracks: new Map(), masterFx: [] };
+    const G = { env, tracks: new Map(), masterFx: [], nodes: [] };
+    SL.FX.collect(G.nodes);
     const mIn = ctx.createGain(); let n = mIn;
     if (!o.noMasterFx) for (const st of P.master.fx) { const inst = SL.FX.create(ctx, st, env); n.connect(inst.input); n = inst.output; G.masterFx.push(inst); }
     const mg = ctx.createGain(); mg.gain.value = o.stem ? 1 : P.master.vol; n.connect(mg);
     let last = mg;
     if (P.master.limit !== false && !o.stem) {
-      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1;
-      mg.connect(lim); last = lim; G.lim = lim;
+      const ceil = P.master.ceil != null ? P.master.ceil : -1;
+      let lim = null;
+      if (o.worklets) try { lim = new AudioWorkletNode(ctx, 'sl-limiter', { outputChannelCount: [2], parameterData: { ceil } }); G.limW = true; } catch (e) { lim = null; }
+      if (!lim) { lim = ctx.createDynamicsCompressor(); lim.threshold.value = ceil; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1; }
+      if (G.limW) G.nodes.push(lim);
+      mg.connect(lim); last = lim; G.lim = lim; G.ceil = ceil;
+      if (G.limW && o.meters) lim.port.onmessage = e => { E.gr = e.data.gr; };
     }
     last.connect(o.dest);
     if (o.meters) { G.mAn = [ctx.createAnalyser(), ctx.createAnalyser()]; const sp = ctx.createChannelSplitter(2); last.connect(sp); G.mAn.forEach((a, i) => { a.fftSize = 1024; sp.connect(a, i); }); }
@@ -106,15 +128,27 @@
       if (o.meters) { an = ctx.createAnalyser(); an.fftSize = 512; mute.connect(an); }
       G.tracks.set(t.id, { t, in: tin, fx, af, ag, vol, pan, mute, an });
     }
+    SL.FX.collect(null);
     return G;
   }
   E.buildGraph = buildGraph;
+  // libère un graphe : arrête oscillateurs et worklets (sinon ils tourneraient pour rien après chaque reconstruction)
+  function disposeGraph(G) {
+    if (!G) return;
+    for (const n of G.nodes) { try { if (n.stop) n.stop(); } catch (e) { } try { if (n.port) n.port.postMessage({ dispose: true }); } catch (e) { } try { n.disconnect(); } catch (e) { } }
+    G.nodes.length = 0;
+    for (const f of G.masterFx) f.dispose();
+    for (const tg of G.tracks.values()) { for (const f of tg.fx) f.dispose(); for (const k of ['in', 'af', 'ag', 'vol', 'pan', 'mute', 'an']) if (tg[k]) try { tg[k].disconnect(); } catch (e) { } }
+    for (const k of ['masterIn', 'masterGain', 'masterOut']) if (G[k]) try { G[k].disconnect(); } catch (e) { }
+    if (G.mAn) G.mAn.forEach(a => { try { a.disconnect(); } catch (e) { } });
+  }
+  E.disposeGraph = disposeGraph;
 
   E.rebuild = function () {
     if (!E.ctx) return;
     const wasPlaying = E.playing, p = E.pos();
     if (wasPlaying) stopSources();
-    if (E.G) { try { E.G.masterOut.disconnect(); } catch (e) { } for (const tg of E.G.tracks.values()) try { tg.mute.disconnect(); } catch (e) { } try { E.aux.disconnect(); } catch (e) { } }
+    if (E.G) { try { E.aux.disconnect(); } catch (e) { } disposeGraph(E.G); }
     E.G = buildGraph(E.ctx, SL.P, { dest: E.out, worklets: E.worklets, meters: true });
     E.aux.connect(E.G.masterIn);
     if (wasPlaying) startAt(p); else applyStaticAuto();
@@ -135,6 +169,8 @@
     }
     G.masterFx.forEach((f, i) => { f.st = P.master.fx[i]; f.apply(); });
     G.masterGain.gain.setTargetAtTime(P.master.vol, E.ctx.currentTime, 0.015);
+    const ceil = P.master.ceil != null ? P.master.ceil : -1;
+    if (G.lim && G.ceil !== ceil) { G.ceil = ceil; if (G.limW) G.lim.parameters.get('ceil').setValueAtTime(ceil, E.ctx.currentTime); else G.lim.threshold.value = ceil; }
     if (G.env.bpm !== P.bpm) { G.env.bpm = P.bpm; syncFx(G, E.segs.length ? E.segs[E.segs.length - 1].when0 : 0, P.bpm); }
     if (!E.playing) applyStaticAuto();
   };
@@ -178,7 +214,10 @@
     src.connect(g).connect(dest);
     src.start(T, Math.max(0, off));
     src.stop(when0 + ce + 0.005);
-    if (list) list.push(src, g);
+    if (list) {
+      list.add(src); list.add(g);
+      src.onended = () => { list.delete(src); list.delete(g); try { src.disconnect(); g.disconnect(); } catch (e) { } };
+    }
   }
   function scheduleAuto(param, pts, map, when0, from, to) {
     if (!param) return;
@@ -222,7 +261,7 @@
   /* ---------- transport ---------- */
   function stopSources() {
     for (const n of E.srcs) { try { if (n.stop) n.stop(); } catch (e) { } try { n.disconnect(); } catch (e) { } }
-    E.srcs = []; E.segs = [];
+    E.srcs = new Set(); E.segs = [];
   }
   function startAt(pos) {
     const P = SL.P, ctx = E.ctx;
@@ -243,6 +282,7 @@
     if (E.playing) stopSources();
     startAt(from != null ? from : E.cursor);
     E.playFrom = E.segs[0].from;
+    if (E.playFrom < 0.05 && E.meter) E.meter.port.postMessage({ reset: true });
     document.body.classList.add('joue');
     SL.emit('transport');
   };
@@ -289,8 +329,6 @@
       E.segs.push(nseg); if (E.segs.length > 3) E.segs.shift();
       E.metroNext = Math.ceil(L.a * P.bpm / 60 - 1e-6) + 0;
       E.metroSeg = nseg;
-      // nettoie les vieux nœuds
-      if (E.srcs.length > 3000) E.srcs.splice(0, 1000);
     }
     if (!loopOn && seg.to !== Infinity && now > seg.when0 + seg.to + 0.05) { E.pause(); E.cursor = 0; SL.emit('transport'); return; }
     if (P.metro) {
@@ -329,7 +367,7 @@
     const len = Math.max(1, Math.ceil((to - from + tail) * sr));
     const ctx = new OfflineAudioContext(2, len, sr);
     let wk = false;
-    if (E.worklets) { try { await ctx.audioWorklet.addModule('js/worklets.js?v=5'); wk = true; } catch (e) { wk = false; } }
+    if (E.worklets) { try { await ctx.audioWorklet.addModule('js/worklets.js?v=6'); wk = true; } catch (e) { wk = false; } }
     const G = buildGraph(ctx, P, { dest: ctx.destination, worklets: wk, t0: -from, only: o.only, noMasterFx: o.stem, stem: o.stem });
     syncFx(G, -from, P.bpm);
     scheduleSeg(ctx, G, P, { when0: -from, from, to }, null);

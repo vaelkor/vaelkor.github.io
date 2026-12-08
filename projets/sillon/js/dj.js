@@ -315,7 +315,9 @@
     requestAnimationFrame(loop);
     if (!built || !document.body.classList.contains('vue-dj')) return;
     for (const d of DJ.decks) {
-      drawWave(d); drawJog(d);
+      // ne redessine une platine que si sa position ou son état a changé (économise le processeur à l'arrêt)
+      const k = d.src + '|' + (d.src ? cur(d).toFixed(4) : 0) + '|' + d.play + '|' + d.rate + '|' + (d.loop ? d.loop.a + ',' + d.loop.b : '') + '|' + d.cues.join() + '|' + d.cue + '|' + d.bpm + '|' + d.el.wave.clientWidth + 'x' + d.el.wave.clientHeight + '|' + d.el.jog.clientWidth;
+      if (k !== d._k) { d._k = k; drawWave(d); drawJog(d); }
       if (d.a && d.el.vu) { d.a.an.getFloatTimeDomainData(vbuf); let p = 0; for (let i = 0; i < 512; i++) p = Math.max(p, Math.abs(vbuf[i])); d.el.vu.firstChild.style.transform = `scaleY(${Math.max(0, 1 + SL.gainToDb(p) / 48).toFixed(3)})`; }
     }
     if (DJ.rec) SL.$('#djRecT').textContent = SL.fmtTime(SL.E.ctx.currentTime - DJ.rec.t0, 0);

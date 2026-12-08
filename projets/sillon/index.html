@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07050c">
 <title>Sillon · studio de remix</title>
-<meta name="description" content="Sillon : un studio de remix dans le navigateur. Multipiste, effets, vitesse et tonalité, détection du BPM, mashups, platines DJ, transitions automatiques, live coding, découpe en pads, karaoké, glitch et export WAV. Par vaelkor.">
+<meta name="description" content="Sillon : un studio de remix dans le navigateur. Multipiste, effets, vitesse et tonalité, détection du BPM, mashups, platines DJ, transitions automatiques, live coding, découpe en pads, karaoké, glitch, mesure de sonie LUFS, contrôleur MIDI et export WAV 16/24/32 bits. Par vaelkor.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=5" type="image/svg+xml">
+<link rel="icon" href="icon.svg?v=6" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body class="vue-studio">
 
@@ -23,7 +23,7 @@
       <button id="entrer" class="btn-go">Entrer dans le studio</button>
     </div>
     <ul class="acc-modes">
-      <li>Multipiste</li><li>15 effets</li><li>Nightcore / Slowed</li><li>BPM &amp; tonalité</li><li>Mashup</li><li>Platines DJ</li><li>Transitions DJ</li><li>Live coding</li><li>Pads</li><li>Karaoké</li><li>Glitch</li><li>Export WAV</li><li>Tutos guidés</li>
+      <li>Multipiste</li><li>15 effets</li><li>Nightcore / Slowed</li><li>BPM &amp; tonalité</li><li>Mashup</li><li>Platines DJ</li><li>Transitions DJ</li><li>Live coding</li><li>Pads</li><li>Karaoké</li><li>Glitch</li><li>Export WAV 24 bits</li><li>Sonie LUFS</li><li>MIDI</li><li>Tutos guidés</li>
     </ul>
     <p class="acc-astuce">Aucune musique protégée incluse : les démos sont synthétisées en direct. Tes fichiers restent sur ton appareil.</p>
   </div>
@@ -53,10 +53,12 @@
       <button id="undo" class="tb" title="Annuler (Ctrl+Z)" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
       <button id="redo" class="tb" title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
       <canvas id="miniSpec" class="mini-spec" width="120" height="34" aria-hidden="true"></canvas>
-      <div class="vu" id="masterVu" title="Niveau du master"><i></i><i></i></div>
+      <button id="meterBtn" class="meter" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Mesures du master : crêtes, RMS et sonie LUFS (touche I)" title="Master : crête, RMS et sonie court terme en LUFS — clic pour le détail (I)"></button>
+      <div class="vu" id="masterVu" title="Niveau du master" hidden><i></i><i></i></div>
       <button id="btnSurprise" class="btn surprise" title="Remix surprise : une combinaison au hasard mais musicale">🎲 <span>Remix surprise</span></button>
       <button id="btnExport" class="btn plein" title="Exporter (Ctrl+E)"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Exporter</span></button>
-      <button id="btnAide" class="tb" title="Raccourcis et aide (?)" aria-label="Aide">?</button>
+      <button id="btnPal" class="tb" title="Palette de commandes (Ctrl+K)" aria-label="Palette de commandes"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button>
+      <button id="btnAide" class="tb" title="Raccourcis et aide (?)" aria-label="Aide et raccourcis clavier">?</button>
     </div>
   </header>
 
@@ -98,23 +100,25 @@
 <input id="fichier" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.webm" multiple hidden>
 <div id="dropZone" class="drop-zone" hidden><div><b>Dépose tes fichiers audio</b><span>mp3, wav, ogg, m4a…</span></div></div>
 
-<script src="js/util.js?v=5"></script>
-<script src="js/dsp.js?v=5"></script>
-<script src="js/demo.js?v=5"></script>
-<script src="js/state.js?v=5"></script>
-<script src="js/fx.js?v=5"></script>
-<script src="js/engine.js?v=5"></script>
-<script src="js/studio.js?v=5"></script>
-<script src="js/effets.js?v=5"></script>
-<script src="js/outils.js?v=5"></script>
-<script src="js/mashup.js?v=5"></script>
-<script src="js/dj.js?v=5"></script>
-<script src="js/transition.js?v=5"></script>
-<script src="js/live.js?v=5"></script>
-<script src="js/sampler.js?v=5"></script>
-<script src="js/visu.js?v=5"></script>
-<script src="js/projet.js?v=5"></script>
-<script src="js/tutos.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/util.js?v=6"></script>
+<script src="js/dsp.js?v=6"></script>
+<script src="js/sonie.js?v=6"></script>
+<script src="js/demo.js?v=6"></script>
+<script src="js/state.js?v=6"></script>
+<script src="js/fx.js?v=6"></script>
+<script src="js/engine.js?v=6"></script>
+<script src="js/studio.js?v=6"></script>
+<script src="js/effets.js?v=6"></script>
+<script src="js/outils.js?v=6"></script>
+<script src="js/mashup.js?v=6"></script>
+<script src="js/dj.js?v=6"></script>
+<script src="js/transition.js?v=6"></script>
+<script src="js/live.js?v=6"></script>
+<script src="js/sampler.js?v=6"></script>
+<script src="js/visu.js?v=6"></script>
+<script src="js/projet.js?v=6"></script>
+<script src="js/tutos.js?v=6"></script>
+<script src="js/pro.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>

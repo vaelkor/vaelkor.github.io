@@ -52,7 +52,10 @@
         const buf = await new Promise((res, rej) => { const p = E.ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
         const id = SL.addSource(buf, f.name.replace(/\.[^.]+$/, '').slice(0, 40), { origine: 'import', fichier: f.name });
         ids.push(id);
-      } catch (e) { SL.toast('Impossible de lire « ' + f.name + ' » (format non pris en charge ?)', 'warn', 4000); }
+      } catch (e) {
+        const vide = f.size < 1024;
+        SL.toast('Impossible de lire « ' + f.name + ' » : ' + (vide ? 'le fichier est vide ou incomplet.' : /\.(aif|aiff|flac|opus)$/i.test(f.name) ? 'ce navigateur ne décode pas ce format. Convertis-le en WAV ou MP3.' : 'format non reconnu ou fichier abîmé. Essaie un WAV ou un MP3.'), 'warn', 6000);
+      }
       finally { SL.busy(false); }
     }
     if (!ids.length) return ids;
@@ -136,6 +139,7 @@
     SL.$('#btnExport').addEventListener('click', () => SL.Projet.exportDialog());
     SL.$('#btnSurprise').addEventListener('click', () => SL.Outils.surprise());
     SL.$('#btnAide').addEventListener('click', aide);
+    SL.$('#btnPal').addEventListener('click', () => SL.Pro.palette());
     const bpm = SL.$('#bpmIn');
     bpm.value = SL.P.bpm;
     bpm.addEventListener('change', () => SL.setBpm(+bpm.value));
@@ -165,6 +169,7 @@
       if (SL.P.metro && E.playing) { const b = p * SL.P.bpm / 60; SL.$('#tMetro').style.setProperty('--beat', (1 - (b % 1)).toFixed(2)); }
     })();
   }
+  SL.toggleLoop = () => toggleLoop();
   function toggleLoop() {
     const P = SL.P;
     if (!(P.loop.b - P.loop.a > 0.05)) { const bar = SL.bar(), a = Math.floor(E.pos() / bar) * bar; P.loop.a = a; P.loop.b = a + 4 * bar; }
@@ -172,45 +177,37 @@
     SL.toast(P.loop.on ? 'Boucle ' + SL.fmtBBT(P.loop.a, P.bpm) + ' → ' + SL.fmtBBT(P.loop.b, P.bpm) : 'Boucle désactivée');
   }
 
-  /* ---------- aide ---------- */
-  function aide() {
-    const k = (keys, t) => h('li', null, h('span', null, ...keys.map(x => h('kbd', null, x))), h('em', null, t));
-    SL.modal({ titre: 'Raccourcis & astuces', large: true, corps: h('div', { class: 'aide-g' },
-      h('div', null, h('h4', null, 'Partout'), h('ul', { class: 'kbd-l' },
-        k(['Espace'], 'Lecture / pause'), k(['Origine'], 'Retour au début'), k(['L'], 'Boucle on/off'), k(['M'], 'Métronome'),
-        k(['Ctrl', 'Z'], 'Annuler'), k(['Ctrl', 'Y'], 'Rétablir'), k(['Ctrl', 'S'], 'Sauvegarder'), k(['Ctrl', 'E'], 'Exporter'), k(['?'], 'Cette aide'))),
-      h('div', null, h('h4', null, 'Studio'), h('ul', { class: 'kbd-l' },
-        k(['S'], 'Couper à la tête de lecture'), k(['C'], 'Outil ciseaux'), k(['V'], 'Outil pointeur'), k(['Ctrl', 'D'], 'Dupliquer'), k(['Ctrl', 'C'], 'Copier'), k(['Ctrl', 'V'], 'Coller'),
-        k(['Suppr'], 'Supprimer'), k(['←', '→'], 'Décaler d\'un pas'), k(['+', '−'], 'Zoom'), k(['Ctrl', 'molette'], 'Zoom'), k(['Maj'], 'Glisser sans grille'), k(['Ctrl', 'glisser'], 'Copier en glissant'))),
-      h('div', null, h('h4', null, 'Pads'), h('p', null, 'Rangées 1-2-3-4 / A-Z-E-R / Q-S-D-F / W-X-C-V (AZERTY) pour jouer les 16 pads.'),
-        h('h4', null, 'Le saviez-tu ?'), h('ul', { class: 'puces' },
-          h('li', null, 'Glisse sur la règle pour créer une boucle, double-clic dessus pour l\'activer.'),
-          h('li', null, 'Coins du haut d\'un clip = fondus ; bords = rogner (en boucle, le clip se répète).'),
-          h('li', null, 'Bouton A d\'une piste : automation du volume, du filtre ou du mix d\'un effet.'),
-          h('li', null, 'Glisse tes fichiers audio n\'importe où sur la page.')))),
-      boutons: [{ t: '📚 Tous les tutos', fn: () => { setTimeout(() => SL.go('tutos'), 50); } }, { t: '▶ Revoir la visite', fn: () => { setTimeout(() => SL.Tutos.start('bienvenue'), 250); } }, { t: 'Fermer', cls: 'plein' }] });
-  }
+  /* ---------- aide (générée à partir des commandes, voir pro.js) ---------- */
+  function aide() { SL.Pro.aide(); }
 
   /* ---------- clavier ---------- */
   function editable(el) { return el && (el.tagName === 'INPUT' && !/range|checkbox|radio|button/.test(el.type) || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable); }
   document.addEventListener('keydown', e => {
-    if (document.querySelector('.modal')) return;
+    if (document.querySelector('.modal,.palette')) return;
+    const ctrl = e.ctrlKey || e.metaKey, k = e.key;
+    // palette de commandes : partout, même depuis un champ
+    if (ctrl && !e.shiftKey && (k === 'k' || k === 'K')) { e.preventDefault(); if (E.ctx) SL.Pro.palette(); return; }
     if (editable(e.target)) { if (e.key === 'Escape') e.target.blur(); return; }
     if (!E.ctx) return;
-    const ctrl = e.ctrlKey || e.metaKey, k = e.key;
+    if (e.target.closest && e.target.closest('.ctx-menu,.meter-pop')) return;
     if (SL.vue === 'decoupe' && SL.Sampler.key(e, true)) { e.preventDefault(); return; }
     if (SL.vue === 'live') { const r = SL.Live.key(e); if (r) { if (r !== 'natif') e.preventDefault(); return; } }
     if (k === ' ') { e.preventDefault(); E.resume(); E.toggle(); return; }
     if (ctrl && (k === 'z' || k === 'Z')) { e.preventDefault(); e.shiftKey ? SL.redo() : SL.undo(); return; }
     if (ctrl && (k === 'y' || k === 'Y')) { e.preventDefault(); SL.redo(); return; }
+    if (ctrl && e.shiftKey && (k === 's' || k === 'S')) { e.preventDefault(); SL.Projet.download(); return; }
     if (ctrl && (k === 's' || k === 'S')) { e.preventDefault(); SL.Projet.save(); return; }
+    if (ctrl && (k === 'o' || k === 'O')) { e.preventDefault(); SL.$('#fichier').click(); return; }
+    if (e.altKey && !ctrl && /^Digit[0-9]$/.test(e.code)) { e.preventDefault(); const d = +e.code.slice(5); const v = SL.Pro.VUES[d === 0 ? 9 : d - 1]; if (v) SL.go(v); return; }
     if (ctrl && (k === 'e' || k === 'E')) { e.preventDefault(); SL.Projet.exportDialog(); return; }
-    if (k === 'Home' || k === 'Enter') { E.seek(SL.P.loop.on ? SL.P.loop.a : 0); return; }
+    if (k === 'Home' || (k === 'Enter' && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName))) { E.seek(SL.P.loop.on ? SL.P.loop.a : 0); return; }
+    if (k === 'End') { E.seek(SL.projEnd()); return; }
     if (k === '?') { aide(); return; }
     if (SL.vue === 'studio' && SL.Studio.key(e)) { e.preventDefault(); return; }
     if (ctrl || e.altKey) return;
     if (k === 'l' || k === 'L') { toggleLoop(); return; }
-    if (k === 'm' || k === 'M') { SL.P.metro = !SL.P.metro; return; }
+    if (k === 'm' || k === 'M') { SL.P.metro = !SL.P.metro; SL.toast(SL.P.metro ? 'Métronome activé' : 'Métronome coupé'); return; }
+    if (k === 'i' || k === 'I') { SL.Pro.toggleMeter(); return; }
   });
   document.addEventListener('keyup', e => { if (SL.vue === 'decoupe' && !editable(e.target)) SL.Sampler.key(e, false); });
 
@@ -239,9 +236,16 @@
       }
     })();
   }
-  async function entrer() {
+  async function entrer(reprendre) {
     const acc = SL.$('#accueil');
     try { await E.init(); await E.resume(); } catch (e) { SL.toast('Audio indisponible : ' + e.message, 'warn', 5000); }
+    if (reprendre === true) {
+      acc.classList.add('sortie'); setTimeout(() => { acc.hidden = true; }, 450); document.body.classList.add('pret');
+      SL.go('studio');
+      if (!await SL.Projet.restoreAuto()) { if (!SL.P.tracks.length) await SL.loadDemo('A').catch(e => console.error(e)); }
+      SL.go('studio'); SL.Studio.fit();
+      return;
+    }
     acc.classList.add('sortie');
     setTimeout(() => { acc.hidden = true; }, 450);
     document.body.classList.add('pret');
@@ -257,8 +261,16 @@
     SL.Studio.init(); SL.Effets.init(); SL.Outils.initVitesse(); SL.Outils.initAnalyse(); SL.Outils.initKaraoke(); SL.Outils.initGlitch();
     SL.Mashup.init(); SL.DJ.init(); SL.Transition.init(); SL.Live.init(); SL.Sampler.init(); SL.Visu.init(); SL.Projet.init(); SL.Tutos.init();
     initTop();
+    SL.Pro.init();
+    // session sauvegardée automatiquement : proposer de la reprendre dès l'accueil
+    SL.Projet.autoInfo().then(info => {
+      if (!info) return;
+      const il = Date.now() - info.date, quand = il < 3600e3 ? 'il y a ' + Math.max(1, Math.round(il / 60e3)) + ' min' : new Date(info.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+      const b = SL.h('button', { class: 'btn-reprise', id: 'reprendre', onclick: () => entrer(true) }, SL.h('b', null, '↺ Reprendre « ' + info.nom + ' »'), SL.h('small', null, info.n + ' piste' + (info.n > 1 ? 's' : '') + ' · ' + quand));
+      SL.$('.acc-btns').appendChild(b);
+    });
     SL.$('#fichier').addEventListener('change', e => { if (e.target.files.length) SL.importFiles(e.target.files); e.target.value = ''; });
-    SL.$('#entrer').addEventListener('click', entrer);
+    SL.$('#entrer').addEventListener('click', () => entrer());
     accAnim();
     window.addEventListener('resize', () => { SL.Sampler.resize && SL.Sampler.resize(); });
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/test/.test(location.search)) navigator.serviceWorker.register('sw.js').catch(() => { });

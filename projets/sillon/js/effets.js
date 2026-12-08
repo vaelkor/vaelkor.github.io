@@ -59,7 +59,9 @@
       h('div', { class: 'fx-card-h' }, h('b', null, 'Sortie master')),
       h('div', { class: 'fx-params' },
         SL.knob({ nom: 'Volume', min: 0, max: 1.5, def: 0.85, val: P.master.vol, fmt: v => SL.gainToDb(v).toFixed(1) + ' dB', onInput: v => { SL.checkpoint('mvol'); P.master.vol = v; SL.E.applyAll(); } }),
-        h('label', { class: 'tog' }, h('input', { type: 'checkbox', checked: P.master.limit !== false, onchange: e => SL.mut('lim', () => { P.master.limit = e.target.checked; }) }), h('span', null, 'Limiteur anti-saturation'))));
+        h('label', { class: 'tog' }, h('input', { type: 'checkbox', checked: P.master.limit !== false, onchange: e => SL.mut('lim', () => { P.master.limit = e.target.checked; }) }), h('span', null, 'Limiteur (anticipation 3 ms)')),
+        h('label', { class: 'fx-sel' }, h('span', null, 'Plafond'), SL.select([['-0.3', '−0,3 dBTP'], ['-1', '−1 dBTP'], ['-2', '−2 dBTP']], String(P.master.ceil != null ? P.master.ceil : -1), v => SL.mut('plafond', () => { P.master.ceil = +v; }))),
+        h('button', { class: 'btn', onclick: () => SL.Pro.toggleMeter(true) }, '📈 Mesures (LUFS)')));
   }
   function card(st, i, c) {
     const def = SL.FX.DEFS[st.type];

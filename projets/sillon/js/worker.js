@@ -1,5 +1,5 @@
 /* Sillon — worker de calcul (étirement, analyse, séparation…) pour garder l'interface fluide */
-importScripts('dsp.js?v=5', 'demo.js?v=5');
+importScripts('dsp.js?v=6', 'demo.js?v=6', 'sonie.js?v=6');
 const D = self.SLDSP;
 
 function run(op, a, prog) {
@@ -24,6 +24,9 @@ function run(op, a, prog) {
     case 'generate': return { chs: D.generate(a.kind, a.sr, a.bpm, a.bars) };
     case 'domFreq': return { f: D.domFreq(a.x, a.sr) };
     case 'trAna': return D.transitionAna(D.mono(a.chs), a.sr, a.bpm, a.offset);
+    case 'measure': return D.measure(a.chs, a.sr);
+    case 'master': return D.master(a.chs, a.sr, a.o, prog);
+    case 'encode': return { wav: D.encodeWav(a.chs, a.sr, a.bits, a.dither) };
   }
   throw new Error('op inconnue ' + op);
 }
@@ -31,7 +34,8 @@ function transfers(r) {
   const t = [];
   const walk = v => {
     if (!v) return;
-    if (v instanceof Float32Array) { if (t.indexOf(v.buffer) < 0) t.push(v.buffer); }
+    if (v instanceof ArrayBuffer) { if (t.indexOf(v) < 0) t.push(v); }
+    else if (v instanceof Float32Array) { if (t.indexOf(v.buffer) < 0) t.push(v.buffer); }
     else if (Array.isArray(v)) v.forEach(walk);
     else if (typeof v === 'object') for (const k in v) walk(v[k]);
   };

@@ -51,13 +51,14 @@
   /* ---------- événements ---------- */
   const subs = {};
   SL.on = (ev, fn) => { (subs[ev] = subs[ev] || []).push(fn); };
+  SL.off = (ev, fn) => { if (subs[ev]) subs[ev] = subs[ev].filter(f => f !== fn); };
   SL.emit = (ev, d) => { (subs[ev] || []).slice().forEach(fn => { try { fn(d); } catch (e) { console.error(e); } }); };
 
   /* ---------- toasts, busy, modales ---------- */
   SL.toast = function (msg, type, ms) {
     let box = SL.$('#toasts');
     if (!box) { box = SL.h('div', { id: 'toasts', 'aria-live': 'polite' }); document.body.appendChild(box); }
-    const t = SL.h('div', { class: 'toast ' + (type || '') }, msg);
+    const t = SL.h('div', { class: 'toast ' + (type || ''), role: type === 'warn' ? 'alert' : 'status' }, msg);
     box.appendChild(t);
     while (box.children.length > 3) box.firstChild.remove();
     requestAnimationFrame(() => t.classList.add('in'));
@@ -80,11 +81,30 @@
   SL.modal = function (opts) {
     return new Promise(res => {
       const fond = SL.h('div', { class: 'modal' });
-      const fermer = v => { fond.classList.remove('in'); setTimeout(() => fond.remove(), 200); document.removeEventListener('keydown', kd, true); res(v); };
-      const kd = e => { if (e.key === 'Escape') { e.stopPropagation(); fermer(null); } };
+      const avant = document.activeElement;
+      let ferme = false;
+      const fermer = v => {
+        if (ferme) return; ferme = true;
+        fond.classList.remove('in'); setTimeout(() => fond.remove(), 200); document.removeEventListener('keydown', kd, true);
+        if (avant && avant.focus && document.contains(avant)) try { avant.focus({ preventScroll: true }); } catch (e) { }
+        res(v);
+      };
+      // Échap ferme ; Tab reste dans la fenêtre (piège de focus)
+      const kd = e => {
+        const ms = document.querySelectorAll('.modal'); if (ms[ms.length - 1] !== fond) return;
+        if (e.key === 'Escape') { e.stopPropagation(); fermer(null); return; }
+        if (e.key === 'Tab') {
+          const f = SL.$$('button:not([disabled]),input:not([disabled]),select,textarea,[tabindex="0"]', box).filter(x => x.offsetParent);
+          if (!f.length) return;
+          const i = f.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+          else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+        }
+      };
       const boutons = (opts.boutons || [{ t: 'OK', v: true, cls: 'plein' }]).map(b => SL.h('button', { class: 'btn ' + (b.cls || ''), onclick: () => { if (b.fn) { const r = b.fn(); if (r === false) return; } fermer(b.v !== undefined ? b.v : b.t); } }, b.t));
-      const box = SL.h('div', { class: 'modal-box' + (opts.large ? ' large' : ''), role: 'dialog', 'aria-modal': 'true' },
-        SL.h('div', { class: 'modal-h' }, SL.h('h3', null, opts.titre || ''), SL.h('button', { class: 'ib', 'aria-label': 'Fermer', onclick: () => fermer(null) }, '✕')),
+      const tid = SL.uid('mt');
+      const box = SL.h('div', { class: 'modal-box' + (opts.large ? ' large' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tid },
+        SL.h('div', { class: 'modal-h' }, SL.h('h3', { id: tid }, opts.titre || ''), SL.h('button', { class: 'ib', 'aria-label': 'Fermer', onclick: () => fermer(null) }, '✕')),
         SL.h('div', { class: 'modal-c' }, opts.corps || ''),
         boutons.length ? SL.h('div', { class: 'modal-b' }, boutons) : null);
       fond.appendChild(box);
@@ -92,7 +112,7 @@
       document.addEventListener('keydown', kd, true);
       document.body.appendChild(fond);
       requestAnimationFrame(() => fond.classList.add('in'));
-      const f = box.querySelector('input,select'); if (f) setTimeout(() => f.focus(), 50);
+      const f = box.querySelector('input:not([type=checkbox]),select') || box.querySelector('.modal-b .plein') || box.querySelector('.modal-b button'); if (f) setTimeout(() => f.focus(), 50);
     });
   };
   SL.confirm = (titre, texte, ok) => SL.modal({ titre, corps: SL.h('p', null, texte), boutons: [{ t: 'Annuler', v: false }, { t: ok || 'Confirmer', v: true, cls: 'plein' }] });
@@ -105,23 +125,8 @@
   };
 
   /* ---------- WAV ---------- */
-  SL.encodeWav = function (chs, sr, bits) {
-    bits = bits || 16;
-    const nc = chs.length, n = chs[0].length, bps = bits / 8;
-    const buf = new ArrayBuffer(44 + n * nc * bps), v = new DataView(buf);
-    const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-    ws(0, 'RIFF'); v.setUint32(4, 36 + n * nc * bps, true); ws(8, 'WAVE'); ws(12, 'fmt ');
-    v.setUint32(16, 16, true); v.setUint16(20, bits === 32 ? 3 : 1, true); v.setUint16(22, nc, true); v.setUint32(24, sr, true);
-    v.setUint32(28, sr * nc * bps, true); v.setUint16(32, nc * bps, true); v.setUint16(34, bits, true); ws(36, 'data'); v.setUint32(40, n * nc * bps, true);
-    let o = 44;
-    if (bits === 32) { for (let i = 0; i < n; i++) for (let c = 0; c < nc; c++) { v.setFloat32(o, chs[c][i], true); o += 4; } }
-    else {
-      const i16 = new Int16Array(buf, 44, n * nc);
-      let k = 0;
-      for (let i = 0; i < n; i++) for (let c = 0; c < nc; c++) { let s = chs[c][i]; s = s > 1 ? 1 : s < -1 ? -1 : s; i16[k++] = s < 0 ? s * 32768 : s * 32767; }
-    }
-    return buf;
-  };
+  // encodage WAV 16/24 bits (dither TPDF) ou 32 bits flottant — implémenté dans sonie.js (partagé avec le worker)
+  SL.encodeWav = (chs, sr, bits, dither) => window.SLDSP.encodeWav(chs, sr, bits || 16, dither);
   SL.bufChans = b => { const a = []; for (let c = 0; c < b.numberOfChannels; c++) a.push(b.getChannelData(c)); return a; };
   SL.wavBlob = (buf, bits) => new Blob([SL.encodeWav(SL.bufChans(buf), buf.sampleRate, bits)], { type: 'audio/wav' });
 
@@ -193,6 +198,8 @@
     draw();
     el.setVal = nv => { v = nv; draw(); };
     el.getVal = () => v;
+    el.setNorm = (n, commit) => set(fromN(n), commit); // pilotage externe (MIDI)
+    el.setAttribute('aria-valuemin', min); el.setAttribute('aria-valuemax', max);
     return el;
   };
 
