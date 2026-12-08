@@ -594,7 +594,7 @@ function toAbc(sg, perLine, opt = {}) {
       for (let k = b; k < Math.min(b + perLine, nb); k++) {
         const br = vo.bars[k];
         let txt = vo.body.slice(br.s, br.e);
-        if (!br.vis) txt = (txt.match(/\[[A-Z]:[^\]]*\]\s*/g) || []).join("") + split(br.u).map(u => "z" + (u > 1 ? u : "")).join("") + "| ";   // mesure vide : une pause
+        if (!br.vis && !txt.includes('"')) txt = (txt.match(/\[[A-Z]:[^\]]*\]\s*/g) || []).join("") + split(br.u).map(u => "z" + (u > 1 ? u : "")).join("") + "| ";   // mesure vide : une pause
         else { segs[v].push({ s: br.s, e: br.e, at: abc.length }); sy.push(...br.syl); }
         if (k === nb - 1) txt = txt.replace(/\|\s*$/, "|]");
         abc += txt;
