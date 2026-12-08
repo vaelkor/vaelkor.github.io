@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Partition Code</title>
-<meta name="claude:search" content="Appli où l'on écrit de la musique en code, en Python ou en JavaScript, avec des fonctions comme note, accord et silence. Le code devient une vraie partition sur une portée, qu'on peut écouter avec un petit synthétiseur et exporter en PDF ou en MIDI. Un éditeur de code à gauche, la partition gravée à droite, façon carnet de musique. Ressemble à un mélange d'éditeur de partition et d'outil de live coding musical.">
+<meta name="claude:search" content="Appli où l'on écrit de la musique en code, en Python ou en JavaScript, avec des fonctions comme note, accord et silence. Le code devient une vraie partition sur une portée, qu'on peut écouter avec un petit synthétiseur et exporter en PDF, en MIDI ou en MusicXML. Un éditeur de code à gauche, la partition gravée à droite, façon carnet de musique. Ressemble à un mélange d'éditeur de partition et d'outil de live coding musical.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Partition Code">
 <meta name="theme-color" content="#1640d6">
@@ -87,6 +87,7 @@ code{font:14px "IBM Plex Mono",monospace;overflow-wrap:anywhere;color:var(--blue
       <span class="grow"></span>
       <button class="b" id="pdf" disabled>PDF</button>
       <button class="b" id="midi" disabled>MIDI</button>
+      <button class="b" id="xml" disabled title="MusicXML : s'ouvre dans MuseScore, Finale, Sibelius…">XML</button>
     </div>
     <div id="score"><div class="vide">Lance ton code pour voir la partition ici.</div></div>
   </section>
@@ -453,7 +454,7 @@ async function run() {
     let beats = 0, secs = 0;
     walk(song, (ev, cur) => { if (!ev.ctl) { beats += ev.dur; secs += ev.dur * 60 / cur.bpm; } });
     out(`${nb} évènements, ${beats} temps, ${Math.round(secs)} s.`, "ok");
-    ["play", "pdf", "midi"].forEach(id => $(id).disabled = false);
+    ["play", "pdf", "midi", "xml"].forEach(id => $(id).disabled = false);
     ui();
   } catch (e) {
     out("Erreur : " + (e && e.message || e), "err");
@@ -651,6 +652,90 @@ async function exportMidi() {
   if (inClaude()) { await save(fname("zip"), zip1(fname("mid"), bytes)); out("(Le fichier .mid est dans le .zip.)"); }
   else await save(fname("mid"), bytes);
 }
+/* MusicXML (format standard des logiciels de partition) : 1 division = 1 double-croche */
+function musicXml(sg) {
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
+  const TYPES = { 16:["whole",0], 12:["half",1], 8:["half",0], 6:["quarter",1], 4:["quarter",0], 3:["eighth",1], 2:["eighth",0], 1:["16th",0] };
+  const ACC = { "-2":"flat-flat", "-1":"flat", "0":"natural", "1":"sharp", "2":"double-sharp" };
+  const keyX = k => `<key><fifths>${k.sig}</fifths><mode>${/m$/.test(k.abc) ? "minor" : "major"}</mode></key>`;
+  const timeX = ([n, d]) => `<time><beats>${n}</beats><beat-type>${d}</beat-type></time>`;
+  const clefX = c => c === "bass" ? "<clef><sign>F</sign><line>4</line></clef>" : "<clef><sign>G</sign><line>2</line></clef>";
+  const tempoX = b => `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${b}</per-minute></metronome></direction-type><sound tempo="${b}"/></direction>`;
+  const instrX = i => `<direction placement="above"><direction-type><words>${esc(LABELS[i])}</words></direction-type><sound><midi-instrument id="P1-I1"><midi-program>${INSTR[i] + 1}</midi-program></midi-instrument></sound></direction>`;
+  const typeX = u => `<type>${TYPES[u][0]}</type>` + (TYPES[u][1] ? "<dot/>" : "");
+  const measures = [];
+  let cur = "", pos = 0, unitsBar = sg.meter[0] * 16 / sg.meter[1], kacc = keyAccs(sg.key.sig), state = {};
+  let attrs = { div: 1, key: sg.key, time: sg.meter, clef: sg.clef };
+  let dirs = tempoX(sg.bpm) + (sg.events.some(e => e.ctl === "instr") ? instrX(sg.instr) : "");
+  const flush = () => {
+    if (attrs) cur += "<attributes>" + (attrs.div ? "<divisions>4</divisions>" : "") + (attrs.key ? keyX(attrs.key) : "") + (attrs.time ? timeX(attrs.time) : "") + (attrs.clef ? clefX(attrs.clef) : "") + "</attributes>";
+    cur += dirs; attrs = null; dirs = "";
+  };
+  const close = () => { measures.push(cur); cur = ""; pos = 0; state = {}; };
+  const fill = () => {                 // complète une mesure avec des silences invisibles
+    flush();
+    split(unitsBar - pos).forEach(u => { cur += `<note print-object="no"><rest/><duration>${u}</duration><voice>1</voice>${typeX(u)}</note>`; });
+    close();
+  };
+  for (const ev of sg.events) {
+    if (ev.ctl) {
+      if (ev.ctl === "bpm") dirs += tempoX(ev.value);
+      else if (ev.ctl === "instr") dirs += instrX(ev.value);
+      else {
+        if (ev.ctl === "meter" && pos) fill();
+        if (ev.ctl === "meter") unitsBar = ev.value[0] * 16 / ev.value[1];
+        if (ev.ctl === "key") { kacc = keyAccs(ev.value.sig); state = {}; }
+        attrs = attrs || {};
+        attrs[{ meter: "time", key: "key", clef: "clef" }[ev.ctl]] = ev.value;
+      }
+      continue;
+    }
+    let left = Math.round(ev.dur * 4), first = true;
+    while (left > 0) {
+      const take = Math.min(left, unitsBar - pos);
+      const parts = split(take);
+      parts.forEach((u, i) => {
+        flush();
+        const last = i === parts.length - 1 && take === left;
+        const tStop = !first && ev.pitches.length, tStart = !last && ev.pitches.length;
+        if (!ev.pitches.length) cur += `<note><rest/><duration>${u}</duration><voice>1</voice>${typeX(u)}</note>`;
+        else ev.pitches.forEach((p, k) => {
+          const id = p.letter + p.oct, shown = id in state ? state[id] : kacc[p.letter];
+          let acc = "";
+          if (p.acc !== shown) { if (!tStop) acc = `<accidental>${ACC[p.acc]}</accidental>`; state[id] = p.acc; }
+          cur += "<note>" + (k ? "<chord/>" : "") + `<pitch><step>${p.letter}</step>` + (p.acc ? `<alter>${p.acc}</alter>` : "") + `<octave>${p.oct}</octave></pitch>`
+            + `<duration>${u}</duration>` + (tStop ? '<tie type="stop"/>' : "") + (tStart ? '<tie type="start"/>' : "")
+            + "<voice>1</voice>" + typeX(u) + acc
+            + (tStop || tStart ? "<notations>" + (tStop ? '<tied type="stop"/>' : "") + (tStart ? '<tied type="start"/>' : "") + "</notations>" : "") + "</note>";
+        });
+        first = false; pos += u;
+      });
+      left -= take;
+      if (pos === unitsBar) close();
+    }
+  }
+  if (pos || !measures.length) fill();
+  measures[measures.length - 1] += '<barline location="right"><bar-style>light-heavy</bar-style></barline>';
+  const t = esc(sg.title), nm = esc(LABELS[sg.instr]);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0">
+<work><work-title>${t}</work-title></work>
+<movement-title>${t}</movement-title>
+<identification><encoding><software>Partition Code</software></encoding></identification>
+<part-list><score-part id="P1"><part-name>${nm}</part-name><score-instrument id="P1-I1"><instrument-name>${nm}</instrument-name></score-instrument><midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>${INSTR[sg.instr] + 1}</midi-program></midi-instrument></score-part></part-list>
+<part id="P1">
+${measures.map((m, i) => `<measure number="${i + 1}">${m}</measure>`).join("\n")}
+</part>
+</score-partwise>
+`;
+}
+async function exportXml() {
+  if (!lastSong) return;
+  const bytes = new TextEncoder().encode(musicXml(lastSong));
+  if (inClaude()) { await save(fname("zip"), zip1(fname("musicxml"), bytes)); out("(Le fichier .musicxml est dans le .zip.)"); }
+  else await save(fname("musicxml"), bytes);
+}
 async function exportPdf() {
   if (!lastSong) return;
   $("pdf").disabled = true;
@@ -713,6 +798,7 @@ document.addEventListener("keydown", e => {
 });
 $("pdf").onclick = exportPdf;
 $("midi").onclick = exportMidi;
+$("xml").onclick = exportXml;
 let saveT;
 $("code").addEventListener("input", () => { clearTimeout(saveT); saveT = setTimeout(() => store.set("pc-code-" + lang, $("code").value), 400); });
 $("code").addEventListener("keydown", e => {
