@@ -103,6 +103,7 @@ code{font:14px "IBM Plex Mono",monospace;overflow-wrap:anywhere;color:var(--blue
         <div><code>titre("Ma chanson")</code> · <code>tempo(120)</code></div>
         <div><code>mesure("3/4")</code> · <code>tonalite("sol")</code>, <code>tonalite("la mineur")</code></div>
         <div><code>cle("fa")</code> clé de fa (basse) · <code>cle("sol")</code></div>
+        <div><code>portees(2)</code> deux portées comme au piano (do4 et plus en haut, le reste en bas) · <code>portees(1)</code> une seule · automatique si ça va du très grave au très aigu</div>
         <div><code>instrument("guitare saturee")</code> : piano, piano electrique, clavecin, orgue, orgue eglise, guitare, guitare electrique, guitare saturee, basse, basse slap, contrebasse, basse synthe, violon, violoncelle, cordes, flute, clarinette, trompette, synthe, synthe pad, chiptune, marimba, cloche, choeur</div>
         <div>La liste <b>Son</b> du lecteur remplace le son du code pour écouter (choisir un son le fait entendre)</div>
         <div>Lecture : touche une note pour démarrer là · <code>⏮</code> <code>⏭</code> mesure avant / après · espace = pause</div>
@@ -218,7 +219,7 @@ const SOUNDS = {
 const INSTR = Object.fromEntries(Object.entries(SOUNDS).map(([k, v]) => [k, v[2]]));
 const ALIAS = { synthe_lead:"synthe", guitare_acoustique:"guitare", guitare_electrique_saturee:"guitare_saturee", saturee:"guitare_saturee", disto:"guitare_saturee", rhodes:"piano_electrique", pad:"synthe_pad", nappe:"synthe_pad", nappe_synthe:"synthe_pad", cordes_ensemble:"cordes", ensemble_de_cordes:"cordes", cloches:"cloche", choeur:"choeur", chiptune_8_bit:"chiptune", "8_bit":"chiptune", violoncelle:"violoncelle", celo:"violoncelle", cello:"violoncelle" };
 let song;
-function newSong() { song = { title: "Sans titre", bpm: 100, meter: [4, 4], key: { sig: 0, abc: "C" }, clef: "treble", instr: "piano", events: [] }; }
+function newSong() { song = { title: "Sans titre", bpm: 100, meter: [4, 4], key: { sig: 0, abc: "C" }, clef: "treble", instr: "piano", staves: "auto", events: [] }; }
 function dur(d) {
   const v = Number(d);
   if (!Number.isFinite(v) || v <= 0) throw new Error(`durée invalide : ${d}`);
@@ -259,6 +260,13 @@ const API = {
     else if (["fa","f","bass","basse"].includes(s)) setCtl("clef", "bass");
     else throw new Error(`clé inconnue « ${c} » ("sol" ou "fa")`);
   },
+  portees(n) {
+    const s = plain(n);
+    if (s === "1" || s === "simple") song.staves = 1;
+    else if (s === "2" || s === "double" || s === "piano") song.staves = 2;
+    else if (s === "auto") song.staves = "auto";
+    else throw new Error(`portees(${n}) : mets 1, 2 ou "auto"`);
+  },
   instrument(n) {
     let s = plain(n).replace(/œ/g, "oe").replace(/[\s'’-]+/g, "_");
     s = ALIAS[s] || s;
@@ -266,7 +274,7 @@ const API = {
     setCtl("instr", s);
   }
 };
-Object.assign(API, { rest: API.silence, chord: API.accord, title: API.titre, key: API.tonalite, clef: API.cle, time: API.mesure, tonalité: API.tonalite, clé: API.cle });
+Object.assign(API, { rest: API.silence, chord: API.accord, title: API.titre, key: API.tonalite, clef: API.cle, time: API.mesure, tonalité: API.tonalite, clé: API.cle, portées: API.portees, staves: API.portees });
 
 /* ---------- Conversion en ABC ---------- */
 const PIECES = [16, 12, 8, 6, 4, 3, 2, 1];
@@ -281,80 +289,115 @@ function abcPitch(pt, state, kacc) {
   else { s += pt.letter + ",".repeat(4 - o); }
   return s;
 }
+/* Double portée (comme au piano) : sol en haut, fa en bas. Automatique si les notes vont du grave à l'aigu. */
+const SPLIT = 60;                 // do4 et au-dessus : portée du haut
+function grandStaff(sg) {
+  if (sg.staves === 1) return false;
+  if (sg.staves === 2) return true;
+  let lo = 999, hi = -1;
+  for (const e of sg.events) if (e.pitches) for (const p of e.pitches) { lo = Math.min(lo, p.midi); hi = Math.max(hi, p.midi); }
+  return lo <= 52 && hi >= 67;    // sinon trop de lignes en plus sur une seule portée
+}
+const staffOf = (grand, ps, v) => grand ? ps.filter(p => (p.midi >= SPLIT) === (v === 0)) : ps;
 function toAbc(sg, perLine) {
-  const [num, den] = sg.meter;
-  let unitsBar = num * 16 / den;
+  const grand = grandStaff(sg), nv = grand ? 2 : 1;
   const beatOf = (n, d) => d === 8 && n % 3 === 0 ? 6 : 16 / Math.min(d, 4);
-  let beat = beatOf(num, den);
-  let kacc = keyAccs(sg.key.sig), key = sg.key, clef = sg.clef;
-  let body = "", pos = 0, bars = 0, state = {};
-  let label = sg.events.some(e => e.ctl === "instr") ? LABELS[sg.instr] : "";
   const clefTxt = c => c === "bass" ? " clef=bass" : " clef=treble";
-  // Pour la lecture : où commence chaque note (caractère dans l'ABC + seconde) et chaque mesure
-  const tl = [], barsT = [];
-  let sec = 0, bpm = sg.bpm;
-  for (const ev of sg.events) {
-    if (ev.ctl) {
-      if (ev.ctl === "bpm") { body += `[Q:1/4=${ev.value}] `; bpm = ev.value; }
-      else if (ev.ctl === "instr") label = LABELS[ev.value];
-      else if (ev.ctl === "meter") {
-        if (pos) {               // changement en plein milieu d'une mesure : on la complète
-          body += split(unitsBar - pos).map(u => "x" + (u > 1 ? u : "")).join("") + "| ";
-          bars++; pos = 0; state = {};
+  const V = [];
+  let barsT = [], total = 0;
+  for (let v = 0; v < nv; v++) {
+    const fixed = grand ? (v ? "bass" : "treble") : null;
+    let unitsBar = sg.meter[0] * 16 / sg.meter[1], beat = beatOf(...sg.meter);
+    let kacc = keyAccs(sg.key.sig), key = sg.key, clef = sg.clef;
+    let body = "", pos = 0, state = {}, vis = false, barStart = 0, sec = 0, bpm = sg.bpm;
+    let label = v === 0 && sg.events.some(e => e.ctl === "instr") ? LABELS[sg.instr] : "";
+    const bars = [], tl = [], bT = [];
+    const endBar = () => { body += "| "; bars.push({ s: barStart, e: body.length, vis, u: unitsBar }); barStart = body.length; pos = 0; state = {}; vis = false; };
+    const fill = () => { body += split(unitsBar - pos).map(u => "x" + (u > 1 ? u : "")).join(""); endBar(); };
+    for (const ev of sg.events) {
+      if (ev.ctl) {
+        if (ev.ctl === "bpm") { if (v === 0) body += `[Q:1/4=${ev.value}] `; bpm = ev.value; }
+        else if (ev.ctl === "instr") { if (v === 0) label = LABELS[ev.value]; }
+        else if (ev.ctl === "meter") {
+          if (pos) fill();               // changement en plein milieu d'une mesure : on la complète
+          const [n, d] = ev.value;
+          unitsBar = n * 16 / d; beat = beatOf(n, d);
+          body += `[M:${n}/${d}] `;
+        } else {
+          if (ev.ctl === "key") { key = ev.value; kacc = keyAccs(key.sig); state = {}; }
+          else if (fixed) continue;      // en double portée, chaque portée garde sa clé
+          else clef = ev.value;
+          body = body.replace(/\[K:[^\]]*\] $/, "");   // tonalité + clé d'affilée : un seul changement
+          body += `[K:${key.abc}${clefTxt(fixed || clef)}] `;
         }
-        const [n, d] = ev.value;
-        unitsBar = n * 16 / d; beat = beatOf(n, d);
-        body += `[M:${n}/${d}] `;
-      } else {
-        if (ev.ctl === "key") { key = ev.value; kacc = keyAccs(key.sig); state = {}; }
-        else clef = ev.value;
-        body = body.replace(/\[K:[^\]]*\] $/, "");   // tonalité + clé d'affilée : un seul changement
-        body += `[K:${key.abc}${clefTxt(clef)}] `;
+        continue;
       }
-      continue;
-    }
-    let left = Math.round(ev.dur * 4), first = true;
-    while (left > 0) {
-      const room = unitsBar - pos;
-      const take = Math.min(left, room);
-      const parts = split(take);
-      parts.forEach((u, i) => {
-        const last = i === parts.length - 1 && take === left;
-        if (pos === 0 && (!barsT.length || barsT[barsT.length - 1] < sec - 1e-6)) barsT.push(sec);
-        if (first) { tl.push({ ch: body.length, t: sec }); first = false; }
-        sec += u / 4 * 60 / bpm;
-        let tok = "";
-        if (label) { body += `"^${label}"`; label = ""; }
-        if (!ev.pitches.length) tok += "z";
-        else if (ev.pitches.length === 1) tok = abcPitch(ev.pitches[0], state, kacc);
-        else tok = "[" + ev.pitches.map(p => abcPitch(p, state, kacc)).join("") + "]";
-        body += tok + (u > 1 ? u : "") + (ev.pitches.length && !last ? "-" : "");
-        pos += u;
-        if (pos % beat === 0) body += " ";
-      });
-      left -= take;
-      if (pos === unitsBar) {
-        bars++; state = {}; pos = 0;
-        body += (bars % perLine === 0) ? "|\n" : "| ";
+      const ps = staffOf(grand, ev.pitches, v);
+      const rest = !ev.pitches.length && v === 0;      // un vrai silence s'écrit en haut
+      const show = ps.length > 0 || rest;
+      let left = Math.round(ev.dur * 4), first = true;
+      while (left > 0) {
+        const take = Math.min(left, unitsBar - pos);
+        const parts = split(take);
+        parts.forEach((u, i) => {
+          const last = i === parts.length - 1 && take === left;
+          if (pos === 0 && (!bT.length || bT[bT.length - 1] < sec - 1e-6)) bT.push(sec);
+          if (first) { tl.push({ ch: show ? body.length : -1, t: sec }); first = false; }
+          sec += u / 4 * 60 / bpm;
+          if (label) { body += `"^${label}"`; label = ""; }
+          let tok;
+          if (!ps.length) tok = rest ? "z" : "x";
+          else if (ps.length === 1) tok = abcPitch(ps[0], state, kacc);
+          else tok = "[" + ps.map(p => abcPitch(p, state, kacc)).join("") + "]";
+          if (show) vis = true;
+          body += tok + (u > 1 ? u : "") + (ps.length && !last ? "-" : "");
+          pos += u;
+          if (pos % beat === 0) body += " ";
+        });
+        left -= take;
+        if (pos === unitsBar) endBar();
       }
     }
+    if (pos) fill();
+    V.push({ body, bars, tl });
+    if (v === 0) { barsT = bT; total = sec; }
   }
-  if (pos) body += split(unitsBar - pos).map(u => "x" + (u > 1 ? u : "")).join("") + "|";
-  body = body.replace(/\|\s*$/, "|]");
+  // Assemblage ligne par ligne (les deux portées d'une même ligne l'une sous l'autre)
   const t = sg.title.replace(/[\r\n%]/g, " ");
-  const head = `X:1\nT:${t}\nM:${num}/${den}\nL:1/16\nQ:1/4=${sg.bpm}\nK:${sg.key.abc}${sg.clef === "bass" ? " clef=bass" : ""}\n`;
-  tl.forEach(e => e.ch += head.length);
-  return { abc: head + body + "\n", tl, barsT, total: sec };
+  let abc = `X:1\nT:${t}\nM:${sg.meter[0]}/${sg.meter[1]}\nL:1/16\nQ:1/4=${sg.bpm}\n`
+    + (grand ? `%%score {1 2}\nV:1 clef=treble\nV:2 clef=bass\nK:${sg.key.abc}\n` : `K:${sg.key.abc}${sg.clef === "bass" ? " clef=bass" : ""}\n`);
+  const segs = V.map(() => []), nb = V[0].bars.length;
+  for (let b = 0; b < nb; b += perLine) {
+    V.forEach((vo, v) => {
+      if (grand) abc += `[V:${v + 1}] `;
+      for (let k = b; k < Math.min(b + perLine, nb); k++) {
+        const br = vo.bars[k];
+        let txt = vo.body.slice(br.s, br.e);
+        if (!br.vis) txt = (txt.match(/\[[A-Z]:[^\]]*\]\s*/g) || []).join("") + split(br.u).map(u => "z" + (u > 1 ? u : "")).join("") + "| ";   // mesure vide : une pause
+        else segs[v].push({ s: br.s, e: br.e, at: abc.length });
+        if (k === nb - 1) txt = txt.replace(/\|\s*$/, "|]");
+        abc += txt;
+      }
+      abc += "\n";
+    });
+  }
+  const absCh = (v, o) => { if (o < 0) return -1; const g = segs[v].find(g => o >= g.s && o < g.e); return g ? g.at + o - g.s : -1; };
+  const tl = V[0].tl.map((e, i) => {
+    const chs = V.map((vo, v) => absCh(v, vo.tl[i].ch)).filter(c => c >= 0);
+    return { t: e.t, ch: chs.length ? Math.min(...chs) : -1, chs };
+  });
+  const click = tl.flatMap(e => e.chs.map(c => ({ ch: c, t: e.t }))).sort((a, b) => a.ch - b.ch);
+  return { abc, tl, click, barsT, total, grand };
 }
 
 /* ---------- Affichage ---------- */
 let rendered = null, lastAbc = "", lastSong = null;
-let TL = [], BARS = [0], TOTAL = 0, charEls = [];
+let TL = [], CLICK = [], CLICKMAP = new Map(), BARS = [0], TOTAL = 0, charEls = [];
 function draw() {
   if (!lastSong) return;
   const w = $("score").clientWidth;
   const r = toAbc(lastSong, w < 520 ? 2 : w < 900 ? 3 : 4);
-  lastAbc = r.abc; TL = r.tl; BARS = r.barsT.length ? r.barsT : [0]; TOTAL = r.total;
+  lastAbc = r.abc; TL = r.tl; CLICK = r.click; BARS = r.barsT.length ? r.barsT : [0]; TOTAL = r.total;
   rendered = ABCJS.renderAbc("score", lastAbc, {
     add_classes: true, responsive: "resize", paddingleft: 4, paddingright: 4,
     clickListener(el) { if (el && typeof el.startChar === "number") startAtChar(el.startChar); }
@@ -369,6 +412,10 @@ function draw() {
     }
     charEls.sort((a, b) => a.c - b.c);
   } catch {}
+  // abcjs fait parfois commencer une note un caractère avant (l'espace après la barre) : on prend l'élément le plus proche avant
+  const elAt = ch => { let lo = 0, hi = charEls.length - 1, b = null; while (lo <= hi) { const m = (lo + hi) >> 1; if (charEls[m].c <= ch) { b = charEls[m]; lo = m + 1; } else hi = m - 1; } return b; };
+  CLICKMAP = new Map();
+  for (const e of TL) { e.hits = e.chs.map(elAt).filter(Boolean); e.hits.forEach(h => CLICKMAP.has(h.c) || CLICKMAP.set(h.c, e.t)); }
   shown = -1;
   if (pos > TOTAL) pos = 0;
   if (pos > 0) highlightAt(pos);
@@ -404,10 +451,10 @@ def _mk(name):
             raise ValueError(msg) from None
     g.__name__ = name
     return g
-_NAMES = ["note","accord","silence","titre","tempo","mesure","tonalite","cle","instrument","rest","chord","title","key","clef","time"]
+_NAMES = ["note","accord","silence","titre","tempo","mesure","tonalite","cle","instrument","portees","staves","rest","chord","title","key","clef","time"]
 def _run(code):
     ns = {n: _mk(n) for n in _NAMES}
-    ns["tonalité"] = ns["tonalite"]; ns["clé"] = ns["cle"]; ns["__name__"] = "__main__"
+    ns["tonalité"] = ns["tonalite"]; ns["clé"] = ns["cle"]; ns["portées"] = ns["portees"]; ns["__name__"] = "__main__"
     try:
         exec(compile(code, "<ton code>", "exec"), ns)
         return ""
@@ -528,8 +575,7 @@ function highlightAt(p) {
   if (i === shown) return;
   shown = i; clearHl();
   if (i < 0) return;
-  const hit = charEls.find(e => e.c >= TL[i].ch);
-  if (hit) hit.els.forEach(e => e.classList.add("joue"));
+  for (const h of TL[i].hits || []) h.els.forEach(e => e.classList.add("joue"));
 }
 function silenceAll() {
   clearTimeout(endTimer); cancelAnimationFrame(raf);
@@ -584,9 +630,10 @@ function jump(dir) {
   else seek(p - BARS[i] > (playing ? 0.6 : 0.01) || i === 0 ? BARS[i] : BARS[i - 1]);
 }
 function startAtChar(c) {        // clic sur une note : la lecture démarre à cette note
+  if (CLICKMAP.has(c)) return play(CLICKMAP.get(c));
   let i = -1;
-  for (let k = 0; k < TL.length && TL[k].ch <= c; k++) i = k;
-  if (i >= 0) play(TL[i].t);
+  for (let k = 0; k < CLICK.length && CLICK[k].ch <= c; k++) i = k;
+  if (i >= 0) play(CLICK[i].t);
 }
 
 /* ---------- Export ---------- */
@@ -659,32 +706,42 @@ function musicXml(sg) {
   const ACC = { "-2":"flat-flat", "-1":"flat", "0":"natural", "1":"sharp", "2":"double-sharp" };
   const keyX = k => `<key><fifths>${k.sig}</fifths><mode>${/m$/.test(k.abc) ? "minor" : "major"}</mode></key>`;
   const timeX = ([n, d]) => `<time><beats>${n}</beats><beat-type>${d}</beat-type></time>`;
-  const clefX = c => c === "bass" ? "<clef><sign>F</sign><line>4</line></clef>" : "<clef><sign>G</sign><line>2</line></clef>";
   const tempoX = b => `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${b}</per-minute></metronome></direction-type><sound tempo="${b}"/></direction>`;
   const instrX = i => `<direction placement="above"><direction-type><words>${esc(LABELS[i])}</words></direction-type><sound><midi-instrument id="P1-I1"><midi-program>${INSTR[i] + 1}</midi-program></midi-instrument></sound></direction>`;
   const typeX = u => `<type>${TYPES[u][0]}</type>` + (TYPES[u][1] ? "<dot/>" : "");
+  const grand = grandStaff(sg), NS = grand ? 2 : 1;
+  const stf = n => grand ? `<staff>${n}</staff>` : "";
+  const vc = n => `<voice>${n === 2 ? 5 : 1}</voice>`;
+  const clefN = (c, n) => (c === "bass" ? "<clef%><sign>F</sign><line>4</line></clef>" : "<clef%><sign>G</sign><line>2</line></clef>").replace("%", grand ? ` number="${n}"` : "");
   const measures = [];
-  let cur = "", pos = 0, unitsBar = sg.meter[0] * 16 / sg.meter[1], kacc = keyAccs(sg.key.sig), state = {};
+  let cur = ["", ""], vis = [false, false], pos = 0, unitsBar = sg.meter[0] * 16 / sg.meter[1], kacc = keyAccs(sg.key.sig), state = [{}, {}];
   let attrs = { div: 1, key: sg.key, time: sg.meter, clef: sg.clef };
   let dirs = tempoX(sg.bpm) + (sg.events.some(e => e.ctl === "instr") ? instrX(sg.instr) : "");
   const flush = () => {
-    if (attrs) cur += "<attributes>" + (attrs.div ? "<divisions>4</divisions>" : "") + (attrs.key ? keyX(attrs.key) : "") + (attrs.time ? timeX(attrs.time) : "") + (attrs.clef ? clefX(attrs.clef) : "") + "</attributes>";
-    cur += dirs; attrs = null; dirs = "";
+    if (attrs) cur[0] += "<attributes>" + (attrs.div ? "<divisions>4</divisions>" : "") + (attrs.key ? keyX(attrs.key) : "") + (attrs.time ? timeX(attrs.time) : "")
+      + (attrs.div && grand ? "<staves>2</staves>" : "")
+      + (grand ? (attrs.div ? clefN("treble", 1) + clefN("bass", 2) : "") : (attrs.clef ? clefN(attrs.clef, 1) : "")) + "</attributes>";
+    cur[0] += dirs; attrs = null; dirs = "";
   };
-  const close = () => { measures.push(cur); cur = ""; pos = 0; state = {}; };
+  const hidden = (u, n) => `<note print-object="no"><rest/><duration>${u}</duration>${vc(n)}${typeX(u)}${stf(n)}</note>`;
+  const close = () => {
+    let m = cur[0];
+    if (grand) m += `<backup><duration>${pos}</duration></backup>` + (vis[1] ? cur[1] : `<note><rest measure="yes"/><duration>${pos}</duration>${vc(2)}${stf(2)}</note>`);
+    measures.push(m); cur = ["", ""]; vis = [false, false]; pos = 0; state = [{}, {}];
+  };
   const fill = () => {                 // complète une mesure avec des silences invisibles
     flush();
-    split(unitsBar - pos).forEach(u => { cur += `<note print-object="no"><rest/><duration>${u}</duration><voice>1</voice>${typeX(u)}</note>`; });
-    close();
+    split(unitsBar - pos).forEach(u => { for (let n = 1; n <= NS; n++) cur[n - 1] += hidden(u, n); });
+    pos = unitsBar; close();
   };
   for (const ev of sg.events) {
     if (ev.ctl) {
       if (ev.ctl === "bpm") dirs += tempoX(ev.value);
       else if (ev.ctl === "instr") dirs += instrX(ev.value);
-      else {
+      else if (!(grand && ev.ctl === "clef")) {
         if (ev.ctl === "meter" && pos) fill();
         if (ev.ctl === "meter") unitsBar = ev.value[0] * 16 / ev.value[1];
-        if (ev.ctl === "key") { kacc = keyAccs(ev.value.sig); state = {}; }
+        if (ev.ctl === "key") { kacc = keyAccs(ev.value.sig); state = [{}, {}]; }
         attrs = attrs || {};
         attrs[{ meter: "time", key: "key", clef: "clef" }[ev.ctl]] = ev.value;
       }
@@ -697,17 +754,25 @@ function musicXml(sg) {
       parts.forEach((u, i) => {
         flush();
         const last = i === parts.length - 1 && take === left;
-        const tStop = !first && ev.pitches.length, tStart = !last && ev.pitches.length;
-        if (!ev.pitches.length) cur += `<note><rest/><duration>${u}</duration><voice>1</voice>${typeX(u)}</note>`;
-        else ev.pitches.forEach((p, k) => {
-          const id = p.letter + p.oct, shown = id in state ? state[id] : kacc[p.letter];
-          let acc = "";
-          if (p.acc !== shown) { if (!tStop) acc = `<accidental>${ACC[p.acc]}</accidental>`; state[id] = p.acc; }
-          cur += "<note>" + (k ? "<chord/>" : "") + `<pitch><step>${p.letter}</step>` + (p.acc ? `<alter>${p.acc}</alter>` : "") + `<octave>${p.oct}</octave></pitch>`
-            + `<duration>${u}</duration>` + (tStop ? '<tie type="stop"/>' : "") + (tStart ? '<tie type="start"/>' : "")
-            + "<voice>1</voice>" + typeX(u) + acc
-            + (tStop || tStart ? "<notations>" + (tStop ? '<tied type="stop"/>' : "") + (tStart ? '<tied type="start"/>' : "") + "</notations>" : "") + "</note>";
-        });
+        for (let n = 1; n <= NS; n++) {
+          const ps = staffOf(grand, ev.pitches, n - 1), st = state[n - 1];
+          if (!ps.length) {
+            if (!ev.pitches.length && n === 1) { cur[0] += `<note><rest/><duration>${u}</duration>${vc(1)}${typeX(u)}${stf(1)}</note>`; vis[0] = true; }
+            else cur[n - 1] += hidden(u, n);
+            continue;
+          }
+          vis[n - 1] = true;
+          const tStop = !first, tStart = !last;
+          ps.forEach((p, k) => {
+            const id = p.letter + p.oct, shown = id in st ? st[id] : kacc[p.letter];
+            let acc = "";
+            if (p.acc !== shown) { if (!tStop) acc = `<accidental>${ACC[p.acc]}</accidental>`; st[id] = p.acc; }
+            cur[n - 1] += "<note>" + (k ? "<chord/>" : "") + `<pitch><step>${p.letter}</step>` + (p.acc ? `<alter>${p.acc}</alter>` : "") + `<octave>${p.oct}</octave></pitch>`
+              + `<duration>${u}</duration>` + (tStop ? '<tie type="stop"/>' : "") + (tStart ? '<tie type="start"/>' : "")
+              + vc(n) + typeX(u) + acc + stf(n)
+              + (tStop || tStart ? "<notations>" + (tStop ? '<tied type="stop"/>' : "") + (tStart ? '<tied type="start"/>' : "") + "</notations>" : "") + "</note>";
+          });
+        }
         first = false; pos += u;
       });
       left -= take;
