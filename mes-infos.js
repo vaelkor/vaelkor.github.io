@@ -83,7 +83,7 @@ const PROJETS = [
 
   {
     titre: "Sillon",
-    type: "Appli",
+    type: "Musique",
     statut: "Terminé",
     date: "2026",
     resume: "Un vrai studio de remix dans le navigateur : multipiste, effets, Nightcore/Slowed, mashups, platines DJ et pads.",
@@ -188,7 +188,7 @@ const PROJETS = [
 
   {
     titre: "BeatForge",
-    type: "Appli",
+    type: "Musique",
     statut: "Terminé",
     date: "2026",
     resume: "Ma boîte à rythmes : crée tes propres beats au doigt, directement sur ton téléphone.",
@@ -203,7 +203,7 @@ const PROJETS = [
 
   {
     titre: "Partition Code",
-    type: "Appli",
+    type: "Musique",
     statut: "Terminé",
     date: "2026",
     resume: "Écris de la musique en code (Python ou JavaScript) et elle devient une vraie partition.",

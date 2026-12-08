@@ -265,7 +265,7 @@ const liste = v => Array.isArray(v) ? v : (v ? [v] : []);
 const lienSur = u => /^https:\/\//i.test(u) || /^[\w\-./]+(\?[\w=&.\-]*)?$/.test(u);
 const classeStatut = s => ({"en cours": "encours", "terminé": "termine", "termine": "termine", "en ligne": "enligne", "prévu": "prevu", "prevu": "prevu", "bientôt fini": "bientot", "bientot fini": "bientot"})[String(s || "").toLowerCase()] || "encours";
 // les rubriques, dans l'ordre (un type inconnu va dans « Autres »)
-const RUBRIQUES = [["Jeu", "Mes jeux"], ["Collab", "Jeux en collaboration"], ["Appli", "Mes applis"], ["Bot", "Mes bots Discord"], ["Site", "Mes sites"]];
+const RUBRIQUES = [["Jeu", "Mes jeux"], ["Collab", "Jeux en collaboration"], ["Appli", "Mes applis"], ["Musique", "Mes applis de musique"], ["Bot", "Mes bots Discord"], ["Site", "Mes sites"]];
 let FAITS = [], PREVUS = [];
 
 function demarrer() {
@@ -320,7 +320,7 @@ function demarrer() {
     const g = el("div", "grille");
     projets.forEach(p => g.append(carte(p)));
     s.append(t, g); $("#sections").append(s);
-    if (type !== "__autres" && type !== "Collab") { const a = el("a", "", titre.replace("Mes ", "").replace(/^./, c => c.toUpperCase())); a.href = "#" + id; $("#liens-nav").append(a); }
+    if (type !== "__autres" && type !== "Collab") { const a = el("a", "", titre.replace("Mes applis de musique", "Musique").replace("Mes ", "").replace(/^./, c => c.toUpperCase())); a.href = "#" + id; $("#liens-nav").append(a); }
   });
   const ac = el("a", "contact-nav", "Contact"); ac.href = "#contact"; $("#liens-nav").append(ac);
 
