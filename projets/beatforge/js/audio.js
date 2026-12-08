@@ -40,6 +40,16 @@
     for (let i = 0; i < len; i++) { lp += 0.08 * ((Math.random() * 2 - 1) - lp); let v = lp * 0.25; if (Math.random() < 0.0004) v += (Math.random() * 2 - 1) * 0.9; d[i] = v; }
     return b;
   }
+  // écrêteur doux du limiteur : linéaire jusqu'à 0,85 puis tend vers 0,955 (≈ -0,4 dBFS).
+  // L'entrée est divisée par 2 avant le WaveShaper (qui n'accepte que [-1, 1]) : la courbe couvre donc ±2.
+  let ceilCv = null;
+  function ceilingCurve() {
+    if (ceilCv) return ceilCv;
+    const n = 8193, cv = new Float32Array(n), K = 0.85, R = 0.105;
+    for (let i = 0; i < n; i++) { const y = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(y); cv[i] = Math.sign(y) * (a <= K ? a : K + R * Math.tanh((a - K) / R)); }
+    return (ceilCv = cv);
+  }
+  BF.ceilingCurve = ceilingCurve;
   function filterFreqs(x, sr) {
     let lpF = 20000, hpF = 10;
     if (x < 0.48) lpF = 90 * Math.pow(20000 / 90, x / 0.48);
@@ -62,8 +72,22 @@
       this.comp = c.createDynamicsCompressor();
       this.comp.threshold.value = -9; this.comp.knee.value = 8; this.comp.ratio.value = 5; this.comp.attack.value = 0.003; this.comp.release.value = 0.18;
       this.out = c.createGain(); this.out.gain.value = 0.95;
+      // limiteur master : compresseur rapide (ratio 20, attaque 1 ms) + écrêteur doux de sécurité (plafond ≈ -0,4 dBFS)
+      this.lim = c.createDynamicsCompressor();
+      this.lim.threshold.value = -1.5; this.lim.knee.value = 0; this.lim.ratio.value = 20; this.lim.attack.value = 0.001; this.lim.release.value = 0.08;
+      // le compresseur Web Audio ajoute un gain de compensation automatique (spec : (1 / gain à 0 dBFS)^0,6) :
+      // on l'annule pour que le limiteur ne change pas le niveau sous le seuil (vérifié par les tests : écart < 0,05 dB)
+      const fullDb = -1.5 + 1.5 / 20, makeupDb = -0.6 * fullDb;
+      this.clipIn = this.gain(0.5 * Math.pow(10, -makeupDb / 20)); this.clip = c.createWaveShaper(); this.clip.curve = ceilingCurve(); this.clip.oversample = 'none';
+      this.post = c.createGain(); // sortie finale (mesures, enregistrement)
       this.analyser = c.createAnalyser(); this.analyser.fftSize = 2048; this.analyser.smoothingTimeConstant = 0.78;
-      this.mix.connect(this.color).connect(this.hp).connect(this.lp).connect(this.master).connect(this.sat).connect(this.comp).connect(this.out).connect(this.analyser).connect(c.destination);
+      this.mix.connect(this.color).connect(this.hp).connect(this.lp).connect(this.master).connect(this.sat).connect(this.comp).connect(this.out);
+      this.lim.connect(this.clipIn).connect(this.clip).connect(this.post);
+      this.limOn = null; this.setLimiter(true);
+      this.post.connect(this.analyser).connect(c.destination);
+      // nettoyage des voix (temps réel seulement) : chaque coup passe par un gain débranché après sa fin
+      this.rt = !(typeof OfflineAudioContext !== 'undefined' && c instanceof OfflineAudioContext);
+      this.live = []; this.lastSweep = 0;
       // réverb & écho
       this.revIn = c.createGain(); this.conv = c.createConvolver(); this.revOut = c.createGain();
       this.revIn.connect(this.conv).connect(this.revOut).connect(this.mix);
@@ -89,6 +113,40 @@
       this.kitId = null; this.liveFilter = false; this.autoOn = false;
     }
 
+    setLimiter(on) {
+      on = !!on; if (this.limOn === on) return;
+      try { this.out.disconnect(); } catch (e) { }
+      this.out.connect(on ? this.lim : this.post);
+      this.limOn = on;
+    }
+    // sortie d'un coup : en temps réel, un gain dédié débranché quand le son est fini (pas de fuite de nœuds)
+    hitOut(dest, t, dur) {
+      if (!this.rt) return dest;
+      const g = this.ctx.createGain(); g.connect(dest);
+      this.live.push({ at: t + dur + 0.25, n: g });
+      return g;
+    }
+    trash(n, at) { if (this.rt) this.live.push({ at: at + 0.25, n }); }
+    sweep(now, force) {
+      if (!force && now - this.lastSweep < 0.5) return 0;
+      this.lastSweep = now;
+      let k = 0;
+      const keep = [];
+      for (const x of this.live) { if (force || x.at <= now) { try { x.n.disconnect(); } catch (e) { } k++; } else keep.push(x); }
+      this.live = keep;
+      return k;
+    }
+    // vumètres par tranche (créés seulement quand le mixeur est affiché)
+    stripMeters() {
+      if (this.strips[0].an) return;
+      this.strips.forEach(s => { const a = this.ctx.createAnalyser(); a.fftSize = 512; a.smoothingTimeConstant = 0; (s.pan || s.g).connect(a); s.an = a; s.buf = new Float32Array(512); });
+    }
+    stripLevel(i) {
+      const s = this.strips[i]; if (!s.an) return 0;
+      s.an.getFloatTimeDomainData(s.buf); let p = 0;
+      for (let k = 0; k < s.buf.length; k++) { const a = Math.abs(s.buf[k]); if (a > p) p = a; }
+      return p;
+    }
     filt(type, f, q) { const n = this.ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q == null ? 0.7 : q; return n; }
     curve(drive) {
       const k = Math.round(drive * 20) / 20;
@@ -136,7 +194,7 @@
       if (kit.crackle && !this.crackleBuf) this.crackleBuf = makeCrackle(this.ctx);
       this.crackleG.gain.setValueAtTime(kit.crackle || 0, t);
     }
-    applyAll(st) { this.st = st; this.setKit(st.kit); this.applyMix(st); this.applyFx(st); this.setBpm(st.bpm); }
+    applyAll(st) { this.st = st; this.setKit(st.kit); this.applyMix(st); this.applyFx(st); this.setBpm(st.bpm); this.setLimiter(st.lim !== 0); }
     applyMix(st) {
       const t = this.ctx.currentTime, anySolo = st.mix.some(m => m.s), sends = this.kit.sends;
       st.mix.forEach((m, i) => {
@@ -181,11 +239,13 @@
 
     /* ---------- batterie ---------- */
     drum(i, t, vel, opt) {
-      const id = BF.TRACKS[i].id, p = this.vp[id], out = this.strips[i].in, m = this.st.mix[i];
+      const id = BF.TRACKS[i].id, p = this.vp[id], m = this.st.mix[i];
       let semis = m.p || 0;
       if (opt && opt.n8) semis += opt.n8;
       const k = Math.pow(2, semis / 12);
-      if (m.smp && this.sample(m.smp, t, vel, k, out, i)) return;
+      const S = m.smp && BF.SAMPLES[m.smp.id];
+      const out = this.hitOut(this.strips[i].in, t, S ? S.buf.duration / k : id === 'b808' ? p.dec + 0.5 : 2.5);
+      if (S && this.sample(m.smp, t, vel, k, out, i)) return;
       const v = vel * p.g;
       switch (id) {
         case 'kick': return this.kick(t, v, p, k, out);
@@ -373,6 +433,8 @@
       const ck = this.gain(1); ck.connect(out);
       const f = mtof(midi + 12 * (P.oct || 0));
       const h = P.kind === 'fm' ? this.voiceFM(P, f, t, dur, vel, ck) : P.kind === 'vox' ? this.voiceVox(P, f, t, dur, vel, ck) : this.voiceSub(P, f, t, dur, vel, ck, glideFrom);
+      if (h.end != null) this.trash(ck, h.end);
+      else { const r0 = h.release; h.release = tt => { const e = r0(tt); if (e != null) this.trash(ck, e); return e; }; }
       if (bass) { const bc = { g: ck, end: h.end == null ? Infinity : h.end, f }; this.bassChoke = bc; const r = h.release; h.release = tt => { const e = r(tt); bc.end = e; return e; }; }
       return h;
     }
@@ -455,7 +517,7 @@
 
     /* ---------- effets spéciaux des pads ---------- */
     crash(t, v) {
-      const out = this.strips[4].in;
+      const out = this.hitOut(this.strips[4].in, t, 2.4);
       const n = this.noiseSrc(t, 2.2), hp = this.filt('highpass', 5000, 0.7), g = this.gain(0);
       this.env(g, t, v * 0.5, 0.002, 0.02, 1.9); n.connect(hp).connect(g).connect(out);
       const ms = this.ctx.createBufferSource(); ms.buffer = this.metal; ms.loop = true; ms.playbackRate.value = 1.6;
@@ -463,14 +525,14 @@
       this.env(og, t, v * 0.5, 0.002, 0, 1.4); ms.connect(bp).connect(og).connect(out); ms.start(t); ms.stop(t + 1.5);
     }
     impact(t, v) {
-      const out = this.strips[9].in;
+      const out = this.hitOut(this.strips[9].in, t, 1.9);
       const o = this.osc('sine', 120), g = this.gain(0);
       o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.5);
       this.env(g, t, v, 0.002, 0.05, 1.6);
       o.connect(g).connect(this.shaper(3)).connect(out); o.start(t); o.stop(t + 1.8);
       const n = this.noiseSrc(t, 1.2), lp = this.filt('lowpass', 1200, 0.7), ng = this.gain(0);
       lp.frequency.setValueAtTime(4000, t); lp.frequency.exponentialRampToValueAtTime(200, t + 1);
-      this.env(ng, t, v * 0.6, 0.002, 0, 1); n.connect(lp).connect(ng).connect(this.strips[2].in);
+      this.env(ng, t, v * 0.6, 0.002, 0, 1); n.connect(lp).connect(ng).connect(this.hitOut(this.strips[2].in, t, 1.3));
     }
   }
   const clamp01 = x => (typeof x === 'number' && isFinite(x)) ? Math.max(0, Math.min(1, x)) : 0;
@@ -496,24 +558,28 @@
         E.autoOn = true;
       } else if (E.autoOn) { E.setFilterAt(t, st.fx.fx, st.fx.fy); E.autoOn = false; }
     }
+    // swing par piste : t contient déjà le swing global, on le remplace par celui de la piste
+    const g0 = BF.swingOffset(st, s, sd);
+    const tAt = i => { const sw = st.mix[i] && st.mix[i].sw; return sw == null ? t : t - g0 + swingOff(sw, s, sd); };
     for (let i = 0; i < 10; i++) {
       const v = P.d[i][s]; if (!v) continue;
-      if (P.q[i][s] && Math.random() >= BF.PROBA[P.q[i][s]]) continue;
+      if (P.q[i][s] && !E.allHits && Math.random() >= BF.PROBA[P.q[i][s]]) continue;
       const nr = (P.r[i][s] || 0) + 1, opt = i === 9 ? { n8: P.n8[s], glide: P.g8[s] } : null;
-      for (let k = 0; k < nr; k++) E.drum(i, t + k * sd / nr, BF.VEL[v] * (k ? 0.82 : 1), k && opt ? { n8: opt.n8 } : opt);
-      if (i === 0) E.pumpHit(t, sd);
+      const ti = tAt(i), vel = BF.velOf(P, i, s);
+      for (let k = 0; k < nr; k++) E.drum(i, ti + k * sd / nr, vel * (k ? 0.82 : 1), k && opt ? { n8: opt.n8 } : opt);
+      if (i === 0) E.pumpHit(ti, sd);
     }
     const acc = s % 4 === 0 ? 0.9 : 0.78;
     for (const which of ['m', 'b']) {
       const arr = P[which], tie = P[which + 't'], cur = arr[s]; if (!cur) continue;
-      const rows = BF.rowsFor(st, which);
-      if (which === 'm' && st.arp && st.arp.mode) { BF.arpStep(E, st, cur, rows, s, t, sd); continue; }
+      const rows = BF.rowsFor(st, which), tw = tAt(which === 'm' ? 10 : 11);
+      if (which === 'm' && st.arp && st.arp.mode) { BF.arpStep(E, st, cur, rows, s, tw, sd); continue; }
       const prev = s > 0 ? arr[s - 1] : 0;
       for (let r = 0; r < rows; r++) {
         if (!((cur >> r) & 1)) continue;
         if (((prev >> r) & 1) && ((tie[s] >> r) & 1)) continue; // suite d'une note tenue
         let L = 1; while (s + L < n && ((arr[s + L] >> r) & 1) && ((tie[s + L] >> r) & 1)) L++;
-        E.note(which === 'b' ? 'bass' : 'synth', BF.midiFor(st, which, r), t, L * sd - 0.012, acc);
+        E.note(which === 'b' ? 'bass' : 'synth', BF.midiFor(st, which, r), tw, L * sd - 0.012, acc);
       }
     }
   };
@@ -537,7 +603,11 @@
     }
   };
 
-  BF.swingOffset = (st, s, sd) => (s % 2 ? (st.swing / 100) * sd * 0.66 : 0);
+  const swingOff = (sw, s, sd) => (s % 2 ? (sw / 100) * sd * 0.66 : 0);
+  BF.swingOffset = (st, s, sd) => swingOff(st.swing, s, sd);
+  // vélocité d'un pas : fine (1-127) si réglée, sinon le niveau (fantôme / normal / accent)
+  BF.velOf = (P, i, s) => { const f = P.vl && P.vl[i] && P.vl[i][s]; return f ? f / 127 : BF.VEL[P.d[i][s]] || 0; };
+  BF.levelFor = v127 => v127 < 64 ? 1 : v127 < 112 ? 2 : 3;
 
   /* ---------- rendu hors-ligne (export WAV) ---------- */
   BF.renderSong = async function (st, opts) {
@@ -581,23 +651,148 @@
     return { peak, rms: Math.sqrt(sum / n) };
   };
 
-  BF.encodeWav = function (buf, gainNorm) {
-    const ch = buf.numberOfChannels, len = buf.length, sr = buf.sampleRate;
+  /* WAV : bits = 16 (PCM + dither TPDF), 24 (PCM) ou 32 (flottant IEEE).
+     gainNorm : gain appliqué ; null = baisse seulement si la crête dépasse 0,98 (formats entiers). */
+  BF.encodeWav = function (buf, gainNorm, bits) {
+    bits = bits === 24 || bits === 32 ? bits : 16;
+    const ch = buf.numberOfChannels, len = buf.length, sr = buf.sampleRate, flt = bits === 32, B = bits / 8;
     let norm = gainNorm;
-    if (norm == null) { const st = BF.stats(buf); norm = st.peak > 0.98 ? 0.98 / st.peak : 1; }
-    const ab = new ArrayBuffer(44 + len * ch * 2), dv = new DataView(ab);
+    if (norm == null) { if (flt) norm = 1; else { const st = BF.stats(buf); norm = st.peak > 0.98 ? 0.98 / st.peak : 1; } }
+    const head = flt ? 58 : 44, dataLen = len * ch * B;
+    const ab = new ArrayBuffer(head + dataLen), dv = new DataView(ab);
     const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
-    w(0, 'RIFF'); dv.setUint32(4, 36 + len * ch * 2, true); w(8, 'WAVE');
-    w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
-    dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * 2, true); dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true);
-    w(36, 'data'); dv.setUint32(40, len * ch * 2, true);
+    w(0, 'RIFF'); dv.setUint32(4, head - 8 + dataLen, true); w(8, 'WAVE');
+    w(12, 'fmt '); dv.setUint32(16, flt ? 18 : 16, true); dv.setUint16(20, flt ? 3 : 1, true); dv.setUint16(22, ch, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * B, true); dv.setUint16(32, ch * B, true); dv.setUint16(34, bits, true);
+    let o = 36;
+    if (flt) { dv.setUint16(36, 0, true); w(38, 'fact'); dv.setUint32(42, 4, true); dv.setUint32(46, len, true); o = 50; }
+    w(o, 'data'); dv.setUint32(o + 4, dataLen, true); o += 8;
     const chans = []; for (let c = 0; c < ch; c++) chans.push(buf.getChannelData(c));
-    let o = 44;
-    for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) {
-      let x = chans[c][i] * norm; x = x < -1 ? -1 : x > 1 ? 1 : x;
-      dv.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); o += 2;
+    if (flt) {
+      for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) { dv.setFloat32(o, chans[c][i] * norm, true); o += 4; }
+    } else if (bits === 24) {
+      for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) {
+        let x = chans[c][i] * norm; x = x < -1 ? -1 : x > 1 ? 1 : x;
+        let v = Math.round(x < 0 ? x * 0x800000 : x * 0x7fffff); if (v < 0) v += 0x1000000;
+        dv.setUint8(o, v & 255); dv.setUint8(o + 1, (v >> 8) & 255); dv.setUint8(o + 2, (v >> 16) & 255); o += 3;
+      }
+    } else {
+      for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) {
+        const x = chans[c][i] * norm;
+        let v = Math.round(x * 32767 + (x !== 0 ? Math.random() - Math.random() : 0)); // dither TPDF ±1 LSB (pas sur le silence numérique)
+        v = v < -32768 ? -32768 : v > 32767 ? 32767 : v;
+        dv.setInt16(o, v, true); o += 2;
+      }
     }
     return ab;
+  };
+
+  /* ---------- loudness (UIT-R BS.1770-4 / EBU R128) ---------- */
+  // coefficients du filtre de pondération K pour une fréquence d'échantillonnage donnée (formules de libebur128)
+  BF.kCoefs = function (fs) {
+    let f0 = 1681.974450955533, G = 3.999843853973347, Q = 0.7071752369554196;
+    let K = Math.tan(Math.PI * f0 / fs);
+    const Vh = Math.pow(10, G / 20), Vb = Math.pow(Vh, 0.4996667741545416), a0 = 1 + K / Q + K * K;
+    const s1 = { b: [(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0], a: [2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0] };
+    f0 = 38.13547087602444; Q = 0.5003270373238773; K = Math.tan(Math.PI * f0 / fs);
+    const d = 1 + K / Q + K * K;
+    const s2 = { b: [1, -2, 1], a: [2 * (K * K - 1) / d, (1 - K / Q + K * K) / d] };
+    return [s1, s2];
+  };
+  const dB = x => x > 0 ? 20 * Math.log10(x) : -Infinity;
+  BF.dB = dB;
+  // mesure d'un AudioBuffer : intégré (LUFS, avec portes absolue -70 et relative -10), court terme max, crête, RMS
+  BF.lufs = function (buf) {
+    const sr = buf.sampleRate, seg = Math.round(sr * 0.1), nSeg = Math.floor(buf.length / seg), [s1, s2] = BF.kCoefs(sr);
+    const segSum = new Float64Array(nSeg);
+    let peak = 0, sq = 0;
+    for (let c = 0; c < Math.min(2, buf.numberOfChannels); c++) {
+      const d = buf.getChannelData(c);
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0, z1 = 0, z2 = 0;
+      for (let i = 0; i < nSeg * seg; i++) {
+        const x = d[i], a = x < 0 ? -x : x; if (a > peak) peak = a; sq += x * x;
+        const y = s1.b[0] * x + s1.b[1] * x1 + s1.b[2] * x2 - s1.a[0] * y1 - s1.a[1] * y2;
+        x2 = x1; x1 = x;
+        const z = y - 2 * y1 + y2 - s2.a[0] * z1 - s2.a[1] * z2;
+        y2 = y1; y1 = y; z2 = z1; z1 = z;
+        segSum[(i / seg) | 0] += z * z;
+      }
+    }
+    return BF.loudnessFromSegments(segSum, seg, { peak, rms: Math.sqrt(sq / Math.max(1, nSeg * seg * Math.min(2, buf.numberOfChannels))) });
+  };
+  // segSum[k] = somme des carrés pondérés K (tous canaux) sur le segment k de 100 ms (seg échantillons)
+  BF.loudnessFromSegments = function (segSum, seg, extra) {
+    const L = ms => -0.691 + 10 * Math.log10(ms);
+    const blocks = [];
+    for (let k = 3; k < segSum.length; k++) blocks.push((segSum[k] + segSum[k - 1] + segSum[k - 2] + segSum[k - 3]) / (4 * seg));
+    let shortMax = -Infinity;
+    for (let k = 29; k < segSum.length; k++) { let s = 0; for (let j = k - 29; j <= k; j++) s += segSum[j]; shortMax = Math.max(shortMax, L(s / (30 * seg))); }
+    const abs = blocks.filter(z => L(z) > -70);
+    let integrated = -Infinity;
+    if (abs.length) {
+      const rel = L(abs.reduce((a, b) => a + b, 0) / abs.length) - 10;
+      const g = abs.filter(z => L(z) > rel);
+      if (g.length) integrated = L(g.reduce((a, b) => a + b, 0) / g.length);
+    }
+    return Object.assign({ integrated, shortMax, momentaryMax: blocks.length ? Math.max(...blocks.map(L)) : -Infinity }, extra || {});
+  };
+
+  /* ---------- export MIDI ----------
+     On rejoue l'ordonnanceur avec un faux moteur qui note les événements : rolls, notes tenues, arpèges,
+     swing (global et par piste) et vélocités sont identiques au rendu audio. Les pas « proba » sont tous exportés. */
+  BF.GM_DRUMS = [36, 38, 39, 42, 46, 45, 50, 37, 56]; // kick, caisse, clap, charley fermé/ouvert, toms, rim, cloche
+  BF.collectEvents = function (st, order) {
+    const sd = 60 / st.bpm / 4, ev = [];
+    const anySolo = st.mix.some(m => m.s), audible = i => !st.mix[i].m && (!anySolo || st.mix[i].s);
+    const M = {
+      liveFilter: true, allHits: true, autoOn: false, st,
+      drum(i, t, vel, opt) { if (audible(i)) ev.push({ k: i === 9 ? '808' : 'd', i, t, vel, n8: (opt && opt.n8) || 0 }); },
+      note(which, midi, t, dur, vel) { if (audible(which === 'bass' ? 11 : 10)) ev.push({ k: which, midi, t, dur, vel }); },
+      pumpHit() { }, setFilterAt() { }
+    };
+    let t = 0;
+    for (const pi of order) for (let s = 0; s < st.steps; s++) { BF.scheduleStep(M, st, pi, s, t + BF.swingOffset(st, s, sd), sd); t += sd; }
+    return { ev, len: t };
+  };
+  BF.makeMidi = function (st, order) {
+    const PPQ = 480, { ev, len } = BF.collectEvents(st, order), tk = t => Math.max(0, Math.round(t * st.bpm / 60 * PPQ));
+    const vel = v => Math.max(1, Math.min(127, Math.round(v * 127)));
+    const kitV = (BF.KITS[st.kit] && BF.KITS[st.kit].voices && BF.KITS[st.kit].voices.b808) || {}, dec808 = kitV.dec || BF.VOICES.b808.dec;
+    const synOct = (BF.SYNTHS[st.synth] && BF.SYNTHS[st.synth].oct) || 0, basOct = (BF.BASSES[st.bass] && BF.BASSES[st.bass].oct) || 0;
+    const tracks = { d: [], '808': [], synth: [], bass: [] };
+    const e808 = ev.filter(e => e.k === '808');
+    for (const e of ev) {
+      if (e.k === 'd') tracks.d.push([tk(e.t), BF.GM_DRUMS[e.i], vel(e.vel), 30]);
+      else if (e.k === '808') {
+        const nx = e808.find(x => x.t > e.t + 1e-6), dur = Math.min(nx ? nx.t - e.t : dec808, dec808);
+        tracks['808'].push([tk(e.t), Math.max(0, Math.min(127, 24 + st.key + (st.mix[9].p || 0) + e.n8)), vel(e.vel), Math.max(1, tk(e.t + dur) - tk(e.t) - 1)]);
+      } else {
+        const oct = e.k === 'bass' ? basOct : synOct;
+        tracks[e.k].push([tk(e.t), Math.max(0, Math.min(127, e.midi + 12 * oct)), vel(e.vel), Math.max(1, tk(e.t + e.dur) - tk(e.t))]);
+      }
+    }
+    const vlq = n => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
+    const txt = s => Array.from(new TextEncoder().encode(s));
+    const meta = (type, data) => [0xff, type].concat(vlq(data.length), data);
+    const chunk = (events, endTick) => { // events : [tick, octets…]
+      events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const out = []; let last = 0;
+      for (const e of events) { out.push(...vlq(e[0] - last), ...e[2]); last = e[0]; }
+      out.push(...vlq(Math.max(0, endTick - last)), 0xff, 0x2f, 0x00);
+      return [0x4d, 0x54, 0x72, 0x6b, (out.length >>> 24) & 255, (out.length >>> 16) & 255, (out.length >>> 8) & 255, out.length & 255].concat(out);
+    };
+    const end = tk(len), us = Math.round(60000000 / st.bpm);
+    const parts = [chunk([[0, 0, meta(0x03, txt(st.nom || 'BeatForge'))], [0, 0, meta(0x51, [(us >> 16) & 255, (us >> 8) & 255, us & 255])], [0, 0, meta(0x58, [4, 2, 24, 8])]], end)];
+    const defs = [['d', 'Batterie', 9, null], ['808', '808', 2, 38], ['synth', 'Synthé', 0, 80], ['bass', 'Basse', 1, 38]];
+    for (const [k, nom, ch, prog] of defs) {
+      if (!tracks[k].length) continue;
+      const evs = [[0, 0, meta(0x03, txt(nom))]];
+      if (prog != null) evs.push([0, 1, [0xc0 | ch, prog]]);
+      for (const [t0, n, v, d] of tracks[k]) { evs.push([t0, 3, [0x90 | ch, n, v]]); evs.push([t0 + d, 2, [0x80 | ch, n, 0]]); }
+      parts.push(chunk(evs, end));
+    }
+    const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, parts.length, PPQ >> 8, PPQ & 255];
+    return new Uint8Array(head.concat(...parts));
   };
 
   /* ---------- ZIP minimal (sans compression) pour les stems ---------- */

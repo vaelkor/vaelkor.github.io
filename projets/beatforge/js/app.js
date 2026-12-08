@@ -20,6 +20,7 @@
   function emptyPat() {
     return {
       d: Array.from({ length: 10 }, () => z32()), r: Array.from({ length: 10 }, () => z32()), q: Array.from({ length: 10 }, () => z32()),
+      vl: Array.from({ length: 10 }, () => z32()), // vélocité fine 1-127 (0 = selon le niveau du pas)
       n8: z32(), g8: z32(), m: z32(), mt: z32(), b: z32(), bt: z32(), fa: z32(-1), fy: z32(), h2: 0
     };
   }
@@ -27,10 +28,10 @@
     const kit = BF.KITS[kitId] || BF.KITS.trap;
     return {
       v: VERSION, nom: 'Mon beat', kit: kitId in BF.KITS ? kitId : 'trap', bpm: kit.bpm, swing: kit.swing, steps: 16, key: 0, scale: kit.gammes[0],
-      synth: kit.synth, bass: kit.bass, vol: 0.8,
+      synth: kit.synth, bass: kit.bass, vol: 0.8, lim: 1,
       fx: { rev: kit.fx.rev, del: kit.fx.del, pump: kit.fx.pump, fx: 0.5, fy: 0.15 },
       arp: { mode: 0, rate: 1, oct: 1 }, oct: { m: 0, b: 0 },
-      mix: Array.from({ length: 12 }, () => ({ v: 0.85, m: 0, s: 0, p: 0, pan: 0, rv: null, dl: null, smp: null })),
+      mix: Array.from({ length: 12 }, () => ({ v: 0.85, m: 0, s: 0, p: 0, pan: 0, rv: null, dl: null, sw: null, smp: null })),
       pats: Array.from({ length: NPAT }, emptyPat),
       chain: [{ p: 0, n: 2 }, { p: 1, n: 2 }], song: false, cur: 0, metro: 0, countIn: 1
     };
@@ -58,6 +59,7 @@
     P.d.forEach(r => { for (let s = 0; s < 16; s++) r[s + 16] = r[s]; });
     P.r.forEach(r => { for (let s = 0; s < 16; s++) r[s + 16] = r[s]; });
     P.q.forEach(r => { for (let s = 0; s < 16; s++) r[s + 16] = r[s]; });
+    if (P.vl) P.vl.forEach(r => { for (let s = 0; s < 16; s++) r[s + 16] = r[s]; });
     for (const k of HALF_KEYS) for (let s = 0; s < 16; s++) P[k][s + 16] = P[k][s];
   }
   function fromDef(def) {
@@ -95,14 +97,14 @@
     if (BF.SCALES[o.scale]) d.scale = o.scale;
     if (BF.SYNTHS[o.synth]) d.synth = o.synth;
     if (BF.BASSES[o.bass]) d.bass = o.bass;
-    d.vol = num(o.vol, 0, 1, d.vol);
+    d.vol = num(o.vol, 0, 1, d.vol); d.lim = o.lim === 0 ? 0 : 1;
     if (o.fx) for (const k of ['rev', 'del', 'pump', 'fx', 'fy']) d.fx[k] = num(o.fx[k], 0, 1, d.fx[k]);
     if (o.arp && typeof o.arp === 'object') { d.arp.mode = int(o.arp.mode, 0, 4, 0); d.arp.rate = [0.5, 1, 2].includes(o.arp.rate) ? o.arp.rate : 1; d.arp.oct = o.arp.oct === 2 ? 2 : 1; }
     if (o.oct && typeof o.oct === 'object') { d.oct.m = int(o.oct.m, -2, 2, 0); d.oct.b = int(o.oct.b, -2, 2, 0); }
     if (Array.isArray(o.mix)) o.mix.slice(0, 12).forEach((m, i) => {
       if (!m || typeof m !== 'object') return;
       const smp = m.smp && typeof m.smp === 'object' && typeof m.smp.id === 'string' ? { id: m.smp.id.slice(0, 40), nom: String(m.smp.nom || 'Son perso').slice(0, 30), a: num(m.smp.a, 0, 1, 0), b: num(m.smp.b, 0, 1, 1) } : null;
-      d.mix[i] = { v: num(m.v, 0, 1, 0.85), m: m.m ? 1 : 0, s: m.s ? 1 : 0, p: int(m.p, -12, 12, 0), pan: num(m.pan, -1, 1, 0), rv: m.rv == null ? null : num(m.rv, 0, 1, null), dl: m.dl == null ? null : num(m.dl, 0, 1, null), smp: i < 10 ? smp : null };
+      d.mix[i] = { v: num(m.v, 0, 1, 0.85), m: m.m ? 1 : 0, s: m.s ? 1 : 0, p: int(m.p, -12, 12, 0), pan: num(m.pan, -1, 1, 0), rv: m.rv == null ? null : num(m.rv, 0, 1, null), dl: m.dl == null ? null : num(m.dl, 0, 1, null), sw: m.sw == null ? null : num(m.sw, 0, 60, null), smp: i < 10 ? smp : null };
     });
     if (Array.isArray(o.pats)) o.pats.slice(0, NPAT).forEach((P, i) => {
       if (!P || typeof P !== 'object') return;
@@ -111,6 +113,7 @@
         Q.d[t][s] = int(P.d && P.d[t] && P.d[t][s], 0, 3, 0);
         Q.r[t][s] = int(P.r && P.r[t] && P.r[t][s], 0, 3, 0);
         Q.q[t][s] = int(P.q && P.q[t] && P.q[t][s], 0, 3, 0);
+        Q.vl[t][s] = Q.d[t][s] ? int(P.vl && P.vl[t] && P.vl[t][s], 0, 127, 0) : 0;
       }
       for (const k of ['m', 'mt', 'b', 'bt']) for (let s = 0; s < 32; s++) Q[k][s] = num(P[k] && P[k][s], 0, 65535, 0) | 0;
       for (let s = 0; s < 32; s++) {
@@ -131,7 +134,7 @@
   }
 
   let st = newState('trap');
-  const ui = { vue: 'batterie', inst: 'm', outil: 'note', page: 0, cols: 16, follow: true, dmode: 'notes', banque: 'bat', cible: 'm', rec: false, autoRec: false, followSong: true, tlSel: -1 };
+  const ui = { vue: 'batterie', inst: 'm', outil: 'note', page: 0, cols: 16, follow: true, dmode: 'notes', banque: 'bat', cible: 'm', rec: false, autoRec: false, followSong: true, tlSel: -1, selT: 0, kc: null, kr: null };
   Object.defineProperty(A, 'st', { get: () => st, set: v => { st = v; } });
   Object.assign(A, { ui, emptyPat, newState, fromDef, sanitize, chainFrom, expandChain, writeNotes, copyHalf });
 
@@ -155,8 +158,10 @@
       E = new BF.Engine(ctx); E.applyAll(st);
     }
     if (ctx.state === 'suspended') ctx.resume();
+    vizUntil = performance.now() + 3000; // le visualiseur se réveille dès qu'un son peut sortir
     return E;
   }
+  let vizUntil = 0;
   Object.defineProperty(A, 'ctx', { get: () => ctx });
   Object.defineProperty(A, 'E', { get: () => E });
   A.ensureAudio = ensureAudio;
@@ -183,10 +188,12 @@
     else { pl.ci = 0; pl.pat = st.cur; }
     pl.nextT = ctx.currentTime + 0.08;
     E.startCrackle(pl.nextT + pl.pre * 60 / st.bpm / 4);
+    for (const fn of transportHooks) fn('start', pl.nextT);
     tick(); timerGo();
     document.body.classList.add('joue', 'deja'); deja = true;
   }
   function stop() {
+    if (pl.on) for (const fn of transportHooks) fn('stop', ctx ? ctx.currentTime : 0);
     pl.on = false; timerStop();
     if (E) { E.stopCrackle(ctx.currentTime); E.autoOn = false; E.setFilter(st.fx.fx, st.fx.fy); }
     pl.q.length = 0; pl.queued = null; pl.curStep = -1; pl.curPat = -1; pl.pre = 0;
@@ -196,13 +203,18 @@
     if (ui.rec) { ui.rec = false; updRec(); }
   }
   function toggle() { pl.on ? stop() : start(); }
+  // crochets : transport (start/stop) et pas programmés (horloge MIDI sortante, etc.)
+  const transportHooks = [], schedHooks = [];
+  A.onTransport = fn => transportHooks.push(fn); A.onSchedule = fn => schedHooks.push(fn);
   Object.assign(A, { start, stop, toggle });
 
   function tick() {
     if (!pl.on) return;
+    E.sweep(ctx.currentTime);
     const sd = 60 / st.bpm / 4;
     if (pl.nextT < ctx.currentTime - 0.25) pl.nextT = ctx.currentTime + 0.05;
     while (pl.nextT < ctx.currentTime + 0.13) {
+      for (const fn of schedHooks) fn(pl.nextT, sd);
       if (pl.pre > 0) { // décompte : 4 temps de clics
         const k = 16 - pl.pre;
         if (k % 4 === 0) { E.click(pl.nextT, k === 0); pl.q.push({ t: pl.nextT, pre: 4 - k / 4 }); }
@@ -249,6 +261,7 @@
     ui.cols = computeCols();
     ui.page = clamp(ui.page, 0, st.steps / ui.cols - 1);
     renderTop(); buildDrum(); buildRoll(); buildPads(); renderMelHead(); renderFx(); renderProjet(); updUndo(); renderAutoLane();
+    if (A.afterRender) A.afterRender();
   }
   function renderPatternChange() { updPatButtons(); renderDrum(); renderRoll(); updChain(); renderAutoLane(); updVizInfo(); }
   A.renderAll = renderAll; A.renderPatternChange = renderPatternChange;
@@ -304,7 +317,7 @@
     const frag = document.createDocumentFragment();
     BF.TRACKS.forEach((tr, i) => {
       const row = document.createElement('div'); row.className = 'row'; row.style.setProperty('--c', tr.col);
-      row.innerHTML = `<button class="lbl" data-t="${i}"><i></i><span></span></button><div class="ms"><button class="m" data-t="${i}" title="Muet">M</button><button class="s" data-t="${i}" title="Solo">S</button></div><div class="cells"></div>`;
+      row.innerHTML = `<button class="lbl" data-t="${i}"><i></i><span></span></button><div class="ms"><button class="m" data-t="${i}" title="Muet" aria-label="Muet ${BF.TRACKS[i].nom}">M</button><button class="s" data-t="${i}" title="Solo" aria-label="Solo ${BF.TRACKS[i].nom}">S</button></div><div class="cells"></div>`;
       row.querySelector('.lbl span').textContent = trackName(i, false);
       if (st.mix[i].smp) row.classList.add('perso');
       const cells = row.querySelector('.cells'), arr = [];
@@ -317,7 +330,7 @@
       drumCells.push(arr); frag.appendChild(row);
     });
     gridD.appendChild(frag);
-    renderDrum();
+    renderDrum(); buildVelLane(); drawCursor();
   }
   function cellLabel(P, t, s) {
     const v = P.d[t][s]; if (!v) return '';
@@ -341,34 +354,38 @@
       const row = arr[0] && arr[0].closest('.row'), m = st.mix[i];
       if (row) {
         row.classList.toggle('muet', !!m.m || (anySolo && !m.s));
-        row.querySelector('.m').classList.toggle('on', !!m.m);
-        row.querySelector('.s').classList.toggle('on', !!m.s);
+        const mb = row.querySelector('.m'), sb = row.querySelector('.s');
+        mb.classList.toggle('on', !!m.m); sb.classList.toggle('on', !!m.s);
+        mb.setAttribute('aria-pressed', !!m.m); sb.setAttribute('aria-pressed', !!m.s);
       }
     });
-    updPatButtons();
+    updPatButtons(); renderVelLane();
+    const vh = $('#videD'); if (vh) vh.hidden = P.d.some(r => r.slice(0, st.steps).some(v => v));
   }
   function markEdit(P, s) { if (st.steps === 32 && s >= 16) P.h2 = 1; }
   function setDrum(t, s, v) {
     const P = curPat();
-    P.d[t][s] = v;
+    P.d[t][s] = v; P.vl[t][s] = 0;
     if (!v) { P.r[t][s] = 0; P.q[t][s] = 0; if (t === 9) { P.n8[s] = 0; P.g8[s] = 0; } }
     markEdit(P, s);
     refreshCell(t, s);
     scheduleSave();
   }
-  function refreshCell(t, s) { const c = s - ui.page * ui.cols; if (c >= 0 && c < ui.cols && drumCells[t]) paintCell(drumCells[t][c], curPat(), t, s); }
+  function refreshCell(t, s) { const c = s - ui.page * ui.cols; if (c >= 0 && c < ui.cols && drumCells[t]) paintCell(drumCells[t][c], curPat(), t, s); if (t === ui.selT) renderVelLane(); }
   function preview(i, vel, opt) { if (!ensureAudio()) return; E.drum(i, ctx.currentTime + 0.005, vel || 0.8, opt); flashPad('t' + i); }
   A.preview = preview; A.renderDrum = renderDrum;
 
   let dragD = null;
   gridD.addEventListener('pointerdown', e => {
     const lbl = e.target.closest('.lbl'), ms = e.target.closest('.ms button');
-    if (lbl) { const i = +lbl.dataset.t; preview(i); openTrackSheet(i); return; }
+    if (lbl) { const i = +lbl.dataset.t; ui.selT = i; renderVelLane(); preview(i); openTrackSheet(i); return; }
     if (ms) { const i = +ms.dataset.t; pushUndo(); const k = ms.classList.contains('m') ? 'm' : 's'; st.mix[i][k] = st.mix[i][k] ? 0 : 1; applyMix(); renderDrum(); return; }
     const cell = e.target.closest('.cell'); if (!cell) return;
     ensureAudio();
     const t = +cell.dataset.t, s = +cell.dataset.s, P = curPat(), v = P.d[t][s];
     pushUndo();
+    if (ui.selT !== t) { ui.selT = t; renderVelLane(); }
+    if (ui.kc) { ui.kc = { t, s }; drawCursor(); }
     const mode = ui.dmode;
     if (mode === 'roll' || mode === 'proba') {
       const key = mode === 'roll' ? 'r' : 'q';
@@ -389,7 +406,7 @@
       dragD.lp = setTimeout(() => { setDrum(t, s, 3); buzz(); dragD && (dragD.done = true); preview(t, 1); }, 380);
     } else {
       dragD.pending = true;
-      dragD.lp = setTimeout(() => { if (!dragD) return; const nv = { 2: 3, 3: 1, 1: 2 }[v]; P.d[t][s] = nv; refreshCell(t, s); scheduleSave(); dragD.done = true; buzz(); preview(t, BF.VEL[nv]); }, 380);
+      dragD.lp = setTimeout(() => { if (!dragD) return; const nv = { 2: 3, 3: 1, 1: 2 }[v]; P.d[t][s] = nv; P.vl[t][s] = 0; refreshCell(t, s); scheduleSave(); dragD.done = true; buzz(); preview(t, BF.VEL[nv]); }, 380);
     }
   });
   gridD.addEventListener('pointermove', e => {
@@ -438,7 +455,7 @@
       row.appendChild(lbl); row.appendChild(cells); frag.appendChild(row);
     }
     roll.appendChild(frag);
-    renderRoll(); buildClavier(); fitRoll();
+    renderRoll(); buildClavier(); fitRoll(); drawCursor();
   }
   function renderRoll() {
     const which = ui.inst, P = curPat(), arr = P[which], tie = P[which + 't'];
@@ -525,9 +542,9 @@
       el.appendChild(k);
     }
   }
-  function noteDown(id, which, r, el) {
+  function noteDown(id, which, r, el, vel) {
     if (!ensureAudio() || held.has(id)) return;
-    const h = E.noteOn(which === 'b' ? 'bass' : 'synth', BF.midiFor(st, which, r), ctx.currentTime + 0.003, 0.85);
+    const h = E.noteOn(which === 'b' ? 'bass' : 'synth', BF.midiFor(st, which, r), ctx.currentTime + 0.003, vel == null ? 0.85 : vel);
     const rec = ui.rec && pl.on && pl.pre === 0 ? recNoteStart(which, r) : null;
     held.set(id, { h, rec, el });
     if (el) el.classList.add('down');
@@ -569,9 +586,11 @@
     for (let s = rec.ev.s + 1; s < ev.s; s++) addNotes(rec.which, s, [rec.r], true, P);
     afterRec(ev);
   }
-  function recDrum(v) {
+  function recDrum(v, vel) {
     const ev = nearestEv(); if (!ev) return;
-    const P = st.pats[ev.p]; if (!P.d[v][ev.s]) P.d[v][ev.s] = 2;
+    const P = st.pats[ev.p];
+    if (vel != null) { const v127 = clamp(Math.round(vel * 127), 1, 127); P.d[v][ev.s] = BF.levelFor(v127); P.vl[v][ev.s] = v127; }
+    else if (!P.d[v][ev.s]) P.d[v][ev.s] = 2;
     markEdit(P, ev.s); afterRec(ev);
   }
   function afterRec(ev) { if (ev.p === st.cur) { renderDrum(); renderRoll(); } scheduleSave(); }
@@ -628,19 +647,28 @@
     if (ui.vue !== 'pads') return;
     for (const p of padEls) if (p.dataset.k === key) { p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit'); }
   }
-  function padDown(i, id) {
+  function padDown(i, id, vel) {
     if (!ensureAudio()) return;
     const t = ctx.currentTime + 0.003, el = padEls[i];
     if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
     if (ui.banque === 'bat') {
       const v = PAD_BAT[i];
-      if (v === 'crash') return E.crash(t, 0.9);
-      if (v === 'impact') return E.impact(t, 0.9);
-      E.drum(v, t, 0.9);
-      if (ui.rec && pl.on && pl.pre === 0) recDrum(v);
-    } else noteDown(id, ui.cible, padRow(i), el);
+      const vv = vel == null ? 0.9 : vel;
+      if (v === 'crash') return E.crash(t, vv);
+      if (v === 'impact') return E.impact(t, vv);
+      E.drum(v, t, vv);
+      if (ui.rec && pl.on && pl.pre === 0) recDrum(v, vel);
+    } else noteDown(id, ui.cible, padRow(i), el, vel);
   }
   function padUp(id) { noteUp(id); }
+  // joue une piste de batterie (MIDI, glisser-déposer…) et l'enregistre si ● Rec est actif
+  function hitTrack(v, vel) {
+    if (!ensureAudio()) return;
+    E.drum(v, ctx.currentTime + 0.003, vel == null ? 0.9 : vel);
+    flashPad('t' + v);
+    if (ui.rec && pl.on && pl.pre === 0) recDrum(v, vel);
+  }
+  A.hitTrack = hitTrack;
   A.padDown = padDown; A.padUp = padUp;
   padsEl.addEventListener('pointerdown', e => {
     const p = e.target.closest('.pad'); if (!p) return;
@@ -834,14 +862,15 @@
     b.addEventListener('wheel', e => { e.preventDefault(); setBpm(st.bpm - Math.sign(e.deltaY)); }, { passive: false });
   })();
   const taps = [];
-  $('#tap').addEventListener('pointerdown', e => {
-    e.preventDefault();
+  function tapTempo() {
     const now = performance.now();
     if (taps.length && now - taps[taps.length - 1] > 2000) taps.length = 0;
     taps.push(now); if (taps.length > 5) taps.shift();
     const b = $('#tap'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
     if (taps.length >= 2) setBpm(60000 / ((taps[taps.length - 1] - taps[0]) / (taps.length - 1)));
-  });
+  }
+  $('#tap').addEventListener('pointerdown', e => { e.preventDefault(); tapTempo(); });
+  A.setBpm = setBpm; A.tapTempo = tapTempo;
   $('#metro').onclick = () => { st.metro = st.metro ? 0 : 1; renderTop(); scheduleSave(); toast(st.metro ? 'Métronome activé (il n\'est pas dans les exports)' : 'Métronome coupé'); };
   $('#decompte').onclick = () => { st.countIn = st.countIn ? 0 : 1; renderTop(); scheduleSave(); toast(st.countIn ? 'Décompte de 4 temps avant d\'enregistrer' : 'Pas de décompte'); };
 
@@ -855,6 +884,7 @@
     if (deja) document.body.classList.add('deja');
     $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.vue === v));
     if (v === 'pads') buildPads();
+    if (A.onVue) A.onVue(v);
     resizeViz();
     if (v === 'melodie') requestAnimationFrame(fitRoll);
   }
@@ -864,7 +894,7 @@
   const patsEl = $('#pats');
   LETTRES.forEach((L, i) => {
     const b = document.createElement('button'); b.textContent = L; b.style.setProperty('--c', PAT_COL[i]);
-    b.title = 'Motif ' + L + ' (touche ' + (i + 1) + ')';
+    b.title = 'Motif ' + L + ' (touche ' + (i + 1) + ')'; b.setAttribute('aria-label', 'Motif ' + L);
     b.onclick = () => selectPat(i);
     patsEl.appendChild(b);
   });
@@ -918,7 +948,7 @@
     st.steps = n; ui.page = 0;
     renderAll(); scheduleSave();
   };
-  $('#effBat').onclick = () => { pushUndo(); const P = curPat(); P.d.forEach(r => r.fill(0)); P.r.forEach(r => r.fill(0)); P.q.forEach(r => r.fill(0)); P.n8.fill(0); P.g8.fill(0); renderDrum(); scheduleSave(); toast('Batterie effacée (Annuler ↶ pour revenir)'); };
+  $('#effBat').onclick = () => { pushUndo(); const P = curPat(); P.d.forEach(r => r.fill(0)); P.r.forEach(r => r.fill(0)); P.q.forEach(r => r.fill(0)); P.vl.forEach(r => r.fill(0)); P.n8.fill(0); P.g8.fill(0); renderDrum(); scheduleSave(); toast('Batterie effacée (Annuler ↶ pour revenir)'); };
 
   // mélodie : outils
   $('#instSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; ui.inst = b.dataset.i; renderMelHead(); buildRoll(); };
@@ -978,6 +1008,8 @@
   $('#sheetFermer').onclick = closeSheet;
   sheet.addEventListener('pointerdown', e => { if (e.target === sheet) closeSheet(); });
 
+  const swTxt = sw => sw == null ? 'Global' : sw + '%';
+  A.swTxt = swTxt;
   function sendVal(m, i, k) { return m[k] == null ? BF.KITS[st.kit].sends[i][k === 'rv' ? 0 : 1] : m[k]; }
   function openTrackSheet(i) {
     const tr = BF.TRACKS[i], m = st.mix[i];
@@ -989,6 +1021,7 @@
       <label class="slider"><span>Panoramique</span><input type="range" min="-1" max="1" step="0.05" value="${m.pan || 0}" data-a="pan"><b>${panTxt(m.pan || 0)}</b></label>
       <label class="slider"><span>Réverb</span><input type="range" min="0" max="1" step="0.01" value="${sendVal(m, i, 'rv')}" data-a="rv"><b>${Math.round(sendVal(m, i, 'rv') * 100)}%</b></label>
       <label class="slider"><span>Écho</span><input type="range" min="0" max="1" step="0.01" value="${sendVal(m, i, 'dl')}" data-a="dl"><b>${Math.round(sendVal(m, i, 'dl') * 100)}%</b></label>
+      <label class="slider" title="Tout à gauche : suit le swing global"><span>Swing</span><input type="range" min="-1" max="60" step="1" value="${m.sw == null ? -1 : m.sw}" data-a="sw"><b>${swTxt(m.sw)}</b></label>
       <div id="sampleZone"></div>
       <p class="petit">Remplir le motif ${LETTRES[st.cur]} :</p>
       <div class="rangee">
@@ -1005,12 +1038,13 @@
       if (a === 'muet' || a === 'solo') { touch(); const k = a === 'muet' ? 'm' : 's'; m[k] = m[k] ? 0 : 1; e.target.classList.toggle('on', !!m[k]); applyMix(); renderDrum(); return; }
       if (!['f4', 'f2', 'f1', 'hasard', 'decal', 'vider'].includes(a)) return;
       touch();
+      if (['f4', 'f2', 'f1', 'hasard'].includes(a)) P.vl[i].fill(0);
       if (a === 'f4' || a === 'f2' || a === 'f1') { const k = +a[1]; for (let s = 0; s < n; s++) row[s] = s % k === 0 ? ((k === 4 ? s % 16 === 0 : s % 4 === 0) ? 3 : 2) : 0; }
       if (a === 'hasard') for (let s = 0; s < n; s++) row[s] = chance(s % 4 === 0 ? 0.5 : s % 2 === 0 ? 0.3 : 0.15) ? (chance(0.2) ? 1 : 2) : 0;
-      if (a === 'decal') { for (const arr of [row, P.r[i], P.q[i]]) { const last = arr[n - 1]; for (let s = n - 1; s > 0; s--) arr[s] = arr[s - 1]; arr[0] = last; } }
-      if (a === 'vider') { row.fill(0); P.r[i].fill(0); P.q[i].fill(0); }
+      if (a === 'decal') { for (const arr of [row, P.r[i], P.q[i], P.vl[i]]) { const last = arr[n - 1]; for (let s = n - 1; s > 0; s--) arr[s] = arr[s - 1]; arr[0] = last; } }
+      if (a === 'vider') { row.fill(0); P.r[i].fill(0); P.q[i].fill(0); P.vl[i].fill(0); }
       if (n === 32) P.h2 = 1;
-      for (let s = 0; s < 32; s++) if (!row[s]) { P.r[i][s] = 0; P.q[i][s] = 0; }
+      for (let s = 0; s < 32; s++) if (!row[s]) { P.r[i][s] = 0; P.q[i][s] = 0; P.vl[i][s] = 0; }
       renderDrum(); scheduleSave();
     };
     c.oninput = e => {
@@ -1020,6 +1054,7 @@
       if (a === 'pitch') { m.p = val; out.textContent = (val > 0 ? '+' : '') + val; scheduleSave(); renderDrum(); }
       if (a === 'pan') { m.pan = Math.abs(val) < 0.05 ? 0 : val; out.textContent = panTxt(m.pan); applyMix(); }
       if (a === 'rv' || a === 'dl') { m[a] = val; out.textContent = Math.round(val * 100) + '%'; applyMix(); }
+      if (a === 'sw') { m.sw = val < 0 ? null : val; out.textContent = swTxt(m.sw); scheduleSave(); }
     };
     c.onchange = e => { if (e.target.dataset.a === 'pitch') preview(i, 0.8); };
   }
@@ -1143,8 +1178,13 @@
 
   function lsGet(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
-  let saveT = 0;
-  function scheduleSave() { clearTimeout(saveT); saveT = setTimeout(() => lsSet(LS_ETAT, st), 400); }
+  let saveT = 0, dirty = false;
+  function flushSave() { clearTimeout(saveT); if (!lsSet(LS_ETAT, st)) { if (A.onSaveFail) A.onSaveFail(st); } dirty = false; if (A.onSaved) A.onSaved(); }
+  function scheduleSave() { dirty = true; A.changes = (A.changes || 0) + 1; clearTimeout(saveT); saveT = setTimeout(flushSave, 400); }
+  // fermeture / mise en arrière-plan de l'onglet : on écrit tout de suite
+  window.addEventListener('pagehide', () => { if (dirty) flushSave(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) flushSave(); });
+  A.flushSave = flushSave;
   Object.assign(A, { lsGet, lsSet, scheduleSave });
   function renderListe() {
     const ul = $('#listeProjets'), list = lsGet(LS_PROJ, []);
@@ -1164,7 +1204,7 @@
     });
   }
   $('#nomProjet').oninput = e => { st.nom = e.target.value.slice(0, 40) || 'Mon beat'; updVizInfo(); scheduleSave(); };
-  $('#sauver').onclick = () => {
+  function saveProject() {
     const list = lsGet(LS_PROJ, []), nom = st.nom.trim() || 'Mon beat';
     const k = list.findIndex(p => p.nom === nom);
     const entry = { nom, date: Date.now(), etat: JSON.parse(JSON.stringify(st)) };
@@ -1172,7 +1212,9 @@
     if (list.length > 30) list.length = 30;
     toast(lsSet(LS_PROJ, list) ? '💾 « ' + nom + ' » sauvegardé' : 'Impossible de sauvegarder (stockage plein ou bloqué)');
     renderListe();
-  };
+  }
+  $('#sauver').onclick = saveProject;
+  A.saveProject = saveProject;
   $('#nouveau').onclick = () => {
     pushUndo(); if (pl.on) stop();
     const ns = newState(st.kit); ns.chain = [{ p: 0, n: 4 }]; ns.pats[0].d[0][0] = 3; ns.pats[0].d[0][8] = 2; ns.pats[0].d[1][4] = 2; ns.pats[0].d[1][12] = 2;
@@ -1189,18 +1231,18 @@
   const rows2s = R => R.map(r => r.join('')), s2rows = R => Array.isArray(R) ? R.map(r => String(r).split('').map(Number)) : [];
   function pack(s) {
     const o = Object.assign({}, s);
-    o.pats = s.pats.map(P => ({ d: rows2s(P.d), r: rows2s(P.r), q: rows2s(P.q), n8: jn(P.n8), g8: P.g8.join(''), m: j36(P.m), mt: j36(P.mt), b: j36(P.b), bt: j36(P.bt), fa: jn(P.fa), fy: jn(P.fy), h2: P.h2 }));
-    o.mix = s.mix.map(m => [m.v, m.m, m.s, m.p, m.pan, m.rv, m.dl]);
+    o.pats = s.pats.map(P => ({ d: rows2s(P.d), r: rows2s(P.r), q: rows2s(P.q), vl: (P.vl || []).map(r => r.some(x => x) ? j36(r) : ''), n8: jn(P.n8), g8: P.g8.join(''), m: j36(P.m), mt: j36(P.mt), b: j36(P.b), bt: j36(P.bt), fa: jn(P.fa), fy: jn(P.fy), h2: P.h2 }));
+    o.mix = s.mix.map(m => [m.v, m.m, m.s, m.p, m.pan, m.rv, m.dl, m.sw]);
     if (s.mix.some(m => m.smp)) o.smpOmis = 1;
     return o;
   }
   function unpack(o) {
     if (!o || typeof o !== 'object') return null;
     if (Array.isArray(o.pats)) o.pats = o.pats.map(P => P && ({
-      d: s2rows(P.d), r: s2rows(P.r), q: s2rows(P.q), n8: P.n8 != null ? sn(P.n8) : [], g8: String(P.g8 || '').split('').map(Number),
+      d: s2rows(P.d), r: s2rows(P.r), q: s2rows(P.q), vl: Array.isArray(P.vl) ? P.vl.map(s36) : [], n8: P.n8 != null ? sn(P.n8) : [], g8: String(P.g8 || '').split('').map(Number),
       m: s36(P.m), mt: s36(P.mt), b: s36(P.b), bt: s36(P.bt), fa: P.fa != null ? sn(P.fa) : [], fy: P.fy != null ? sn(P.fy) : [], h2: P.h2
     }));
-    if (Array.isArray(o.mix)) o.mix = o.mix.map(m => Array.isArray(m) ? { v: m[0], m: m[1], s: m[2], p: m[3], pan: m[4], rv: m[5], dl: m[6] } : m);
+    if (Array.isArray(o.mix)) o.mix = o.mix.map(m => Array.isArray(m) ? { v: m[0], m: m[1], s: m[2], p: m[3], pan: m[4], rv: m[5], dl: m[6], sw: m[7] } : m);
     const r = sanitize(o); r._smpOmis = !!o.smpOmis; return r;
   }
   async function encodeShare(s) {
@@ -1234,21 +1276,30 @@
   const exportOrder = s => s.song && s.chain.length ? expandChain(s) : [s.cur, s.cur, s.cur, s.cur];
   function setProg(f, txt) { const p = $('#progExport'); p.hidden = f == null; if (f != null) { p.style.setProperty('--f', f); $('#progTxt').textContent = txt || ''; } }
   let busy = false;
-  async function exportWav() {
-    if (busy) return; busy = true;
+  // opts : { sr: 44100|48000, bits: 16|24|32, scope: 'auto'|'motif' }
+  const fmtTxt = o => `${o.bits === 32 ? '32 bits flottant' : (o.bits || 16) + ' bits'} · ${((o.sr || 44100) / 1000).toFixed(1).replace('.0', '')} kHz`;
+  async function exportWav(opts) {
+    opts = opts || {};
+    if (busy) return null; busy = true;
+    let res = null;
     try {
-      const snap = JSON.parse(JSON.stringify(st));
+      const snap = JSON.parse(JSON.stringify(st)), order = opts.scope === 'motif' ? [snap.cur, snap.cur, snap.cur, snap.cur] : exportOrder(snap);
       setProg(0, 'Rendu de la chanson…');
-      const { buf, dur } = await BF.renderSong(snap, { order: exportOrder(snap), onProgress: f => setProg(f, 'Rendu de la chanson… ' + Math.round(f * 100) + '%') });
-      const blob = new Blob([BF.encodeWav(buf)], { type: 'audio/wav' });
-      download(blob, slug(st.nom) + '-beatforge.wav');
-      toast(`🎧 WAV exporté : ${Math.round(dur)} s, ${(blob.size / 1048576).toFixed(1)} Mo`);
+      const { buf, dur } = await BF.renderSong(snap, { order, sr: opts.sr, onProgress: f => setProg(f, 'Rendu… ' + Math.round(f * 100) + '%') });
+      setProg(1, 'Mesure du loudness…');
+      const L = BF.lufs(buf);
+      const blob = new Blob([BF.encodeWav(buf, null, opts.bits)], { type: 'audio/wav' });
+      download(blob, `${slug(st.nom)}-beatforge-${opts.bits || 16}b-${Math.round((opts.sr || 44100) / 100) / 10}k.wav`);
+      res = { dur, size: blob.size, lufs: L.integrated, peak: BF.dB(L.peak), shortMax: L.shortMax };
+      toast(`🎧 WAV exporté (${fmtTxt(opts)}) : ${Math.round(dur)} s · ${isFinite(res.lufs) ? res.lufs.toFixed(1) + ' LUFS' : ''} · crête ${res.peak.toFixed(1)} dBFS`);
     } catch (e) { console.error(e); toast('Export impossible sur ce navigateur 😢'); }
     setProg(null); busy = false;
+    return res;
   }
   // une piste = un fichier WAV, tout dans un ZIP
-  async function renderStems(s, onProg) {
-    const order = exportOrder(s), used = new Set(order), files = [];
+  async function renderStems(s, onProg, opts) {
+    opts = opts || {};
+    const order = opts.scope === 'motif' ? [s.cur, s.cur, s.cur, s.cur] : exportOrder(s), used = new Set(order), files = [];
     const has = i => [...used].some(p => i < 10 ? s.pats[p].d[i].slice(0, s.steps).some(v => v) : s.pats[p][i === 10 ? 'm' : 'b'].slice(0, s.steps).some(v => v));
     const list = []; for (let i = 0; i < 12; i++) if (has(i) && !s.mix[i].m) list.push(i);
     const names = i => i === 10 ? 'synthe' : i === 11 ? 'basse' : BF.TRACKS[i].id;
@@ -1256,24 +1307,30 @@
       const i = list[k], c = JSON.parse(JSON.stringify(s));
       c.mix.forEach((m, j) => { m.s = 0; m.m = j === i ? 0 : 1; });
       if (onProg) onProg(k / list.length, `Stem ${k + 1}/${list.length} : ${i < 10 ? BF.TRACKS[i].nom : names(i)}`);
-      const { buf } = await BF.renderSong(c, { order });
-      files.push({ name: `${String(k + 1).padStart(2, '0')}-${names(i)}.wav`, data: new Uint8Array(BF.encodeWav(buf, 1)) });
+      const { buf } = await BF.renderSong(c, { order, sr: opts.sr });
+      files.push({ name: `${String(k + 1).padStart(2, '0')}-${names(i)}.wav`, data: new Uint8Array(BF.encodeWav(buf, 1, opts.bits)) });
     }
     return BF.makeZip(files);
   }
   A.renderStems = renderStems;
-  async function exportStems() {
+  async function exportStems(opts) {
     if (busy) return; busy = true;
     try {
       const snap = JSON.parse(JSON.stringify(st));
-      const zip = await renderStems(snap, (f, t) => setProg(f, t));
+      const zip = await renderStems(snap, (f, t) => setProg(f, t), opts);
       download(zip, slug(st.nom) + '-stems.zip');
       toast(`📦 Stems exportés (${(zip.size / 1048576).toFixed(1)} Mo) : une piste par fichier WAV`);
     } catch (e) { console.error(e); toast('Export des stems impossible 😢'); }
     setProg(null); busy = false;
   }
-  $('#exporter').onclick = exportWav;
-  $('#exportStems').onclick = exportStems;
+  function exportMidi(opts) {
+    const order = opts && opts.scope === 'motif' ? [st.cur, st.cur, st.cur, st.cur] : exportOrder(st);
+    const bytes = BF.makeMidi(st, order);
+    download(new Blob([bytes], { type: 'audio/midi' }), slug(st.nom) + '-beatforge.mid');
+    toast('🎹 MIDI exporté : batterie (canal 10), 808, synthé, basse');
+    return bytes;
+  }
+  Object.assign(A, { exportWav, exportStems, exportMidi, fmtTxt });
 
   // enregistrement d'une performance en direct (MediaRecorder sur la sortie)
   let perf = null;
@@ -1281,7 +1338,7 @@
     const btn = $('#recPerf');
     if (perf) { perf.mr.stop(); return; }
     if (!window.MediaRecorder || !ensureAudio() || !ctx.createMediaStreamDestination) { toast('Ton navigateur ne peut pas enregistrer le son 😢'); return; }
-    if (!E.recDest) { E.recDest = ctx.createMediaStreamDestination(); E.out.connect(E.recDest); }
+    if (!E.recDest) { E.recDest = ctx.createMediaStreamDestination(); E.post.connect(E.recDest); }
     const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
     const type = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
     let mr;
@@ -1450,21 +1507,238 @@
     start();
   };
 
+  /* =================== CURSEUR CLAVIER (grilles) =================== */
+  const LEVELS = ['vide', 'fantôme', 'normal', 'accent'];
+  function announce(txt) { const el = $('#annonce'); if (el) el.textContent = txt; }
+  function cursorCell() {
+    if (ui.vue === 'batterie' && ui.kc) { const c = ui.kc.s - ui.page * ui.cols; return drumCells[ui.kc.t] && drumCells[ui.kc.t][c]; }
+    if (ui.vue === 'melodie' && ui.kr) { const c = ui.kr.s - ui.page * ui.cols; return rollCells[ui.kr.r] && rollCells[ui.kr.r][c]; }
+    return null;
+  }
+  function drawCursor() {
+    $$('.cell.kc').forEach(el => el.classList.remove('kc'));
+    const el = cursorCell(); if (el) el.classList.add('kc');
+  }
+  function describeCursor() {
+    const P = curPat();
+    if (ui.vue === 'batterie' && ui.kc) {
+      const { t, s } = ui.kc, v = P.d[t][s];
+      return `${trackName(t, true)}, pas ${s + 1} : ${LEVELS[v]}${v ? ', vélocité ' + Math.round(BF.velOf(P, t, s) * 127) : ''}${P.r[t][s] && v ? ', roll ×' + (P.r[t][s] + 1) : ''}`;
+    }
+    if (ui.vue === 'melodie' && ui.kr) {
+      const { r, s } = ui.kr, on = (P[ui.inst][s] >> r) & 1;
+      return `${noteName(BF.midiFor(st, ui.inst, r))}, pas ${s + 1} : ${on ? 'note' : 'vide'}`;
+    }
+    return '';
+  }
+  function showPageOf(s) {
+    const pg = Math.floor(s / ui.cols);
+    if (pg !== ui.page) { ui.page = pg; ui.follow = false; rebuildGrids(); } else drawCursor();
+  }
+  function moveCursor(dx, dy) {
+    if (ui.vue === 'batterie') {
+      if (!ui.kc) ui.kc = { t: ui.selT || 0, s: ui.page * ui.cols };
+      else { ui.kc.t = clamp(ui.kc.t + dy, 0, 9); ui.kc.s = (ui.kc.s + dx + st.steps) % st.steps; }
+      if (ui.selT !== ui.kc.t) { ui.selT = ui.kc.t; renderVelLane(); }
+      showPageOf(ui.kc.s);
+    } else if (ui.vue === 'melodie') {
+      const R = BF.rowsFor(st, ui.inst);
+      if (!ui.kr) ui.kr = { r: Math.min(R - 1, BF.SCALES[st.scale].n.length), s: ui.page * ui.cols };
+      else { ui.kr.r = clamp(ui.kr.r - dy, 0, R - 1); ui.kr.s = (ui.kr.s + dx + st.steps) % st.steps; }
+      showPageOf(ui.kr.s);
+    } else return false;
+    announce(describeCursor());
+    return true;
+  }
+  function cursorToggle(accent) {
+    const P = curPat();
+    if (ui.vue === 'batterie' && ui.kc) {
+      const { t, s } = ui.kc, v = P.d[t][s];
+      pushUndo();
+      const nv = accent ? (v === 3 ? 0 : 3) : (v ? 0 : 2);
+      setDrum(t, s, nv); if (nv) preview(t, BF.VEL[nv], t === 9 ? { n8: P.n8[s] } : null);
+      renderVelLane(); updPatButtons();
+    } else if (ui.vue === 'melodie' && ui.kr) {
+      const { r, s } = ui.kr, rows = chordRows(r), on = (P[ui.inst][s] >> r) & 1;
+      pushUndo();
+      if (on) delNotes(ui.inst, s, rows); else { addNotes(ui.inst, s, rows, false); previewNotes(ui.inst, rows); }
+      renderRoll(); scheduleSave(); updPatButtons();
+    } else return false;
+    drawCursor(); announce(describeCursor());
+    return true;
+  }
+  function cursorClear() {
+    if (ui.vue === 'batterie' && ui.kc) { if (curPat().d[ui.kc.t][ui.kc.s]) { pushUndo(); setDrum(ui.kc.t, ui.kc.s, 0); renderVelLane(); updPatButtons(); } }
+    else if (ui.vue === 'melodie' && ui.kr) { pushUndo(); delNotes(ui.inst, ui.kr.s, [ui.kr.r]); renderRoll(); scheduleSave(); updPatButtons(); }
+    else return false;
+    announce(describeCursor()); return true;
+  }
+  // Maj+↑/↓ : vélocité fine du pas sous le curseur
+  function cursorVel(d) {
+    if (ui.vue !== 'batterie' || !ui.kc) return false;
+    const P = curPat(), { t, s } = ui.kc; if (!P.d[t][s]) return true;
+    pushUndo();
+    setVel(P, t, s, Math.round(BF.velOf(P, t, s) * 127) + d);
+    preview(t, BF.velOf(P, t, s), t === 9 ? { n8: P.n8[s] } : null);
+    refreshCell(t, s); renderVelLane(); scheduleSave(); announce(describeCursor());
+    return true;
+  }
+  function setVel(P, t, s, v127) { v127 = clamp(Math.round(v127), 1, 127); P.vl[t][s] = v127; P.d[t][s] = BF.levelFor(v127); markEdit(P, s); }
+  // décale (fait tourner) une piste de batterie, ou la mélodie affichée, d'un pas
+  function rotateRow(dir) {
+    const P = curPat(), n = st.steps;
+    const rot = arr => { const a = arr.slice(0, n); for (let s = 0; s < n; s++) arr[(s + dir + n) % n] = a[s]; };
+    pushUndo();
+    if (ui.vue === 'batterie') { const t = ui.kc ? ui.kc.t : (ui.selT || 0); [P.d[t], P.r[t], P.q[t], P.vl[t]].forEach(rot); if (t === 9) { rot(P.n8); rot(P.g8); } if (ui.kc) ui.kc.s = (ui.kc.s + dir + n) % n; renderDrum(); renderVelLane(); toast(trackName(t, true) + ' décalé' + (dir > 0 ? ' →' : ' ←')); }
+    else if (ui.vue === 'melodie') { rot(P[ui.inst]); rot(P[ui.inst + 't']); P[ui.inst + 't'][0] = 0; if (ui.kr) ui.kr.s = (ui.kr.s + dir + n) % n; renderRoll(); toast((ui.inst === 'm' ? 'Synthé' : 'Basse') + ' décalé(e)' + (dir > 0 ? ' →' : ' ←')); }
+    else return false;
+    if (n === 32) P.h2 = 1;
+    drawCursor(); scheduleSave(); return true;
+  }
+  Object.assign(A, { moveCursor, cursorToggle, cursorClear, cursorVel, rotateRow, setVel, describeCursor });
+
+  /* =================== VÉLOCITÉ PAR PAS (piste choisie) =================== */
+  const velLane = $('#velLane');
+  function renderVelLane() {
+    if (!velLane) return;
+    const t = ui.selT || 0, P = curPat(), bars = velLane.querySelector('.vl-bars');
+    velLane.style.setProperty('--c', BF.TRACKS[t].col);
+    const sel = velLane.querySelector('select'); if (sel && +sel.value !== t) sel.value = t;
+    if (!bars) return;
+    if (bars.children.length !== ui.cols) { bars.style.setProperty('--n', ui.cols); bars.innerHTML = '<i><b></b></i>'.repeat(ui.cols); }
+    Array.from(bars.children).forEach((el, c) => {
+      const s = ui.page * ui.cols + c, on = !!P.d[t][s];
+      el.classList.toggle('off', !on); el.classList.toggle('fin', on && !!P.vl[t][s]);
+      el.firstChild.style.height = on ? Math.round(BF.velOf(P, t, s) * 100) + '%' : '0';
+    });
+  }
+  function buildVelLane() {
+    if (!velLane) return;
+    velLane.innerHTML = `<label class="vl-h"><span>Vélocité</span><select aria-label="Piste dont on règle la vélocité">${BF.TRACKS.map((tr, i) => `<option value="${i}">${trackName(i, true)}</option>`).join('')}</select></label><div class="vl-bars" role="group" aria-label="Vélocité de chaque pas : glisse verticalement"></div>`;
+    velLane.querySelector('select').onchange = e => { ui.selT = +e.target.value; renderVelLane(); e.target.blur(); };
+    renderVelLane();
+  }
+  let dragV = null;
+  if (velLane) {
+    const at = e => {
+      const bars = velLane.querySelector('.vl-bars'), r = bars.getBoundingClientRect();
+      const c = clamp(Math.floor((e.clientX - r.left) / r.width * ui.cols), 0, ui.cols - 1);
+      return { s: ui.page * ui.cols + c, v: clamp(Math.round((1 - (e.clientY - r.top) / r.height) * 127), 1, 127) };
+    };
+    const apply = (e, first) => {
+      const { s, v } = at(e), P = curPat(), t = ui.selT || 0;
+      if (!P.d[t][s]) return;
+      if (!dragV.pushed) { pushUndo(); dragV.pushed = true; }
+      setVel(P, t, s, v); refreshCell(t, s); renderVelLane();
+      if (first) preview(t, v / 127, t === 9 ? { n8: P.n8[s] } : null);
+    };
+    velLane.addEventListener('pointerdown', e => {
+      if (!e.target.closest('.vl-bars')) return;
+      e.preventDefault(); try { velLane.setPointerCapture(e.pointerId); } catch (er) { }
+      dragV = { id: e.pointerId, pushed: false }; apply(e, true);
+    });
+    velLane.addEventListener('pointermove', e => { if (dragV && e.pointerId === dragV.id) apply(e, false); });
+    const endV = e => { if (dragV && e.pointerId === dragV.id) { dragV = null; scheduleSave(); } };
+    velLane.addEventListener('pointerup', endV); velLane.addEventListener('pointercancel', endV);
+  }
+  // molette + Maj sur une case : vélocité fine
+  gridD.addEventListener('wheel', e => {
+    if (!e.shiftKey) return;
+    const cell = e.target.closest('.cell'); if (!cell) return;
+    const t = +cell.dataset.t, s = +cell.dataset.s, P = curPat(); if (!P.d[t][s]) return;
+    e.preventDefault();
+    pushUndo(); setVel(P, t, s, Math.round(BF.velOf(P, t, s) * 127) - Math.sign(e.deltaY || e.deltaX) * 6);
+    ui.selT = t; refreshCell(t, s); renderVelLane(); scheduleSave();
+  }, { passive: false });
+  A.renderVelLane = renderVelLane;
+
+  /* =================== PRESSE-PAPIERS DE MOTIFS =================== */
+  const LS_CLIP = 'beatforge.pressepapier';
+  function copyPattern(cut) {
+    lsSet(LS_CLIP, { kind: 'pat', data: curPat() });
+    if (cut) { pushUndo(); st.pats[st.cur] = emptyPat(); renderPatternChange(); renderVelLane(); scheduleSave(); }
+    toast(`Motif ${LETTRES[st.cur]} ${cut ? 'coupé' : 'copié'} (Ctrl+V pour le coller)`);
+  }
+  function copyRow() {
+    const P = curPat();
+    if (ui.vue === 'melodie') { lsSet(LS_CLIP, { kind: 'mel', which: ui.inst, a: P[ui.inst], t: P[ui.inst + 't'] }); toast((ui.inst === 'm' ? 'Synthé' : 'Basse') + ' copié(e)'); return; }
+    const t = ui.kc ? ui.kc.t : (ui.selT || 0);
+    lsSet(LS_CLIP, { kind: 'row', t, d: P.d[t], r: P.r[t], q: P.q[t], vl: P.vl[t], n8: P.n8, g8: P.g8 });
+    toast('Piste ' + trackName(t, true) + ' copiée');
+  }
+  function paste() {
+    const c = lsGet(LS_CLIP, null); if (!c) { toast('Rien à coller : copie d\'abord un motif (Ctrl+C)'); return; }
+    const P = curPat(), cl = (src, n, a, b) => { for (let s = 0; s < 32; s++) n[s] = clamp(Math.round(+(src && src[s]) || 0), a, b); };
+    pushUndo();
+    if (c.kind === 'pat') { st.pats[st.cur] = sanitize({ kit: st.kit, pats: [c.data] }).pats[0]; toast(`Motif collé dans ${LETTRES[st.cur]}`); }
+    else if (c.kind === 'row') {
+      const t = ui.kc ? ui.kc.t : (ui.selT != null ? ui.selT : c.t);
+      cl(c.d, P.d[t], 0, 3); cl(c.r, P.r[t], 0, 3); cl(c.q, P.q[t], 0, 3); cl(c.vl, P.vl[t], 0, 127);
+      if (t === 9 && c.t === 9) { cl(c.n8, P.n8, -12, 12); cl(c.g8, P.g8, 0, 1); }
+      toast('Piste collée sur ' + trackName(t, true));
+    } else if (c.kind === 'mel') {
+      const w = ui.vue === 'melodie' ? ui.inst : c.which;
+      cl(c.a, P[w], 0, 65535); cl(c.t, P[w + 't'], 0, 65535);
+      toast((w === 'm' ? 'Synthé' : 'Basse') + ' collé(e)');
+    }
+    P.h2 = st.steps === 32 ? 1 : P.h2;
+    renderPatternChange(); renderVelLane(); scheduleSave();
+  }
+  function duplicatePattern() {
+    let to = -1;
+    for (let k = 1; k < NPAT; k++) { const i = (st.cur + k) % NPAT; if (patEmpty(st.pats[i])) { to = i; break; } }
+    if (to < 0) { toast('Pas de motif libre : vide un motif d\'abord'); return; }
+    pushUndo(); st.pats[to] = JSON.parse(JSON.stringify(curPat()));
+    toast(`Motif ${LETTRES[st.cur]} dupliqué vers ${LETTRES[to]}`);
+    selectPat(to);
+  }
+  Object.assign(A, { copyPattern, copyRow, paste, duplicatePattern });
+
   /* =================== CLAVIER DE L'ORDINATEUR =================== */
+  const VUES = ['batterie', 'melodie', 'pads', 'mixeur', 'projet', 'effets'];
+  const isField = el => { const tag = (el && el.tagName || '').toLowerCase(); return tag === 'input' || tag === 'select' || tag === 'textarea' || (el && el.isContentEditable); };
+  const onControl = () => { const a = document.activeElement; return a && a !== document.body && a !== gridD && a !== roll && /^(button|a|summary)$/i.test(a.tagName); };
   document.addEventListener('keydown', e => {
-    const tag = (e.target.tagName || '').toLowerCase();
     if (e.key === 'Escape') { if (A.onEscape && A.onEscape()) return; closeSheet(); return; }
-    if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+    const k = (e.key || '').toLowerCase(), mod = (e.ctrlKey || e.metaKey) && !e.altKey;
+    if (mod && k === 's') { e.preventDefault(); A.saveProject(); return; }
+    if (isField(e.target)) return;
     if (!$('#accueil').hidden && (e.key === 'Enter' || e.code === 'Space')) { e.preventDefault(); $('#commencer').click(); return; }
-    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-      const k = e.key.toLowerCase();
+    if (mod) {
       if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
       else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+      else if (k === 'c' && !(window.getSelection && String(window.getSelection()))) { e.preventDefault(); e.shiftKey ? copyRow() : copyPattern(false); }
+      else if (k === 'x') { e.preventDefault(); copyPattern(true); }
+      else if (k === 'v') { e.preventDefault(); paste(); }
+      else if (k === 'd') { e.preventDefault(); duplicatePattern(); }
+      else if (k === 'e') { e.preventDefault(); if (A.openExport) A.openExport(); }
+      else if (k === 'o') { e.preventDefault(); if (A.importFile) A.importFile(); }
+      return;
+    }
+    if (e.altKey && !e.ctrlKey) {
+      const d = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'].indexOf(e.code);
+      if (d >= 0) { e.preventDefault(); setVue(VUES[d]); }
       return;
     }
     if (e.altKey) return;
+    if (e.key === '?' || e.key === 'F1') { e.preventDefault(); if (A.openShortcuts) A.openShortcuts(); return; }
     if (e.code === 'Space') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); toggle(); return; }
+    // flèches : curseur dans la grille (Maj : vélocité / décalage), Entrée : poser, Suppr : effacer
+    const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (arrows[e.key] && (ui.vue === 'batterie' || ui.vue === 'melodie')) {
+      const [dx, dy] = arrows[e.key];
+      if (e.shiftKey) { if (dy) cursorVel(-dy * 8); else rotateRow(dx); }
+      else moveCursor(dx, dy);
+      e.preventDefault(); return;
+    }
+    if ((e.key === 'Enter' || e.key === 'Delete' || e.key === 'Backspace') && !onControl()) {
+      if (e.key === 'Enter' ? cursorToggle(e.shiftKey) : cursorClear()) e.preventDefault();
+      return;
+    }
+    if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); selectPat((st.cur + (e.key === 'PageDown' ? 1 : NPAT - 1)) % NPAT); return; }
+    if (e.code === 'NumpadAdd' || e.code === 'NumpadSubtract') { e.preventDefault(); setBpm(st.bpm + (e.code === 'NumpadAdd' ? 1 : -1) * (e.shiftKey ? 10 : 1)); toast(st.bpm + ' BPM'); return; }
     if (e.repeat) { if (KB_CODES.includes(e.code) || PAD_CODES.includes(e.code)) e.preventDefault(); return; }
+    if (e.code === 'KeyT') { tapTempo(); return; }
     const d = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8'].indexOf(e.code);
     if (d >= 0) { selectPat(d); return; }
     if (ui.vue === 'melodie') {
@@ -1485,7 +1759,7 @@
   function resizeViz() {
     const r = viz.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     VW = Math.max(1, Math.round(r.width * dpr)); VH = Math.max(1, Math.round(r.height * dpr));
-    if (viz.width !== VW || viz.height !== VH) { viz.width = VW; viz.height = VH; }
+    if (viz.width !== VW || viz.height !== VH) { viz.width = VW; viz.height = VH; vizStatic = false; }
   }
   A.getAudioData = () => {
     if (!(E && ctx && ctx.state === 'running')) return null;
@@ -1494,6 +1768,15 @@
     an.getByteFrequencyData(freq); an.getByteTimeDomainData(wave);
     return { freq, wave, sr: ctx.sampleRate };
   };
+  // le visualiseur ne se redessine que s'il y a du son (lecture, note tenue, son récent) : rien à l'arrêt
+  let vizStatic = false;
+  function vizNeeded(now) {
+    if (A.concertOn || document.hidden || !viz.offsetParent) return false;
+    if (fakeViz || pl.on || held.size || now < vizUntil) { vizStatic = false; return true; }
+    if (bars.some(b => b > 0.03)) return true;
+    if (!vizStatic) { vizStatic = true; return true; } // une dernière image calme, puis plus rien
+    return false;
+  }
   function drawViz(now) {
     const W = VW, H = VH; if (!W || H < 2) return;
     vg.clearRect(0, 0, W, H);
@@ -1509,7 +1792,7 @@
         let m = 0; for (let k = a; k < b && k < bins; k++) if (data.freq[k] > m) m = data.freq[k];
         v = Math.pow(m / 255, 1.6) * (1 + i / N * 0.6);
       } else if (fakeViz) { const x = i / N; v = 0.82 * Math.exp(-x * 1.6) * (0.75 + 0.25 * Math.sin(i * 1.7) * Math.cos(i * 0.6)) + 0.12; }
-      else v = 0.05 + 0.04 * (1 + Math.sin(t * 1.6 + i * 0.35)) + 0.03 * (1 + Math.sin(t * 2.3 - i * 0.21));
+      else v = 0.02 + 0.03 * (1 + Math.sin(i * 0.35)) * 0.5;
       bars[i] = Math.max(v, bars[i] * 0.86);
     }
     const mid = H * 0.62, bw = W / N;
@@ -1527,7 +1810,7 @@
     vg.beginPath();
     const M = 160;
     for (let i = 0; i <= M; i++) {
-      const y = live ? (data.wave[Math.floor(i / M * (data.wave.length - 1))] - 128) / 128 : (fakeViz ? 0.35 : 0.08) * Math.sin(i / M * Math.PI * 6 + t * 3) * Math.sin(i / M * Math.PI);
+      const y = live ? (data.wave[Math.floor(i / M * (data.wave.length - 1))] - 128) / 128 : (fakeViz ? 0.35 * Math.sin(i / M * Math.PI * 6 + t * 3) * Math.sin(i / M * Math.PI) : 0);
       const px = i / M * W, py = mid - H * 0.18 + y * H * 0.32;
       i ? vg.lineTo(px, py) : vg.moveTo(px, py);
     }
@@ -1546,7 +1829,7 @@
       const t = ctx.currentTime - (ctx.outputLatency || 0);
       while (pl.q.length && pl.q[0].t <= t) { const ev = pl.q.shift(); if (!ev.pre) { pl.past.push(ev); if (pl.past.length > 8) pl.past.shift(); } showStep(ev); }
     }
-    if (!A.concertOn) drawViz(now);
+    if (vizNeeded(now)) drawViz(now);
     for (const fn of frameHooks) fn(now);
     if (pulse > 0.01) { document.documentElement.style.setProperty('--pulse', pulse.toFixed(3)); pulse *= 0.88; }
     else if (pulse) { pulse = 0; document.documentElement.style.setProperty('--pulse', 0); }
@@ -1557,13 +1840,20 @@
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
   function buzz() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) { } }
   A.toast = toast;
-  window.addEventListener('error', e => { console.log('BFSELF ERREUR ' + e.message + ' @' + e.lineno); if (params.has('test') || params.has('selftest') || params.has('debug')) { const d = document.createElement('div'); d.className = 'err'; d.textContent = 'ERREUR JS : ' + e.message + ' @' + (e.lineno || '?'); document.body.appendChild(d); } });
+  // ?report=1 (tests automatiques) : chaque ligne de résultat est envoyée au serveur de test
+  A.report = s => { if (params.has('report')) try { fetch('/result', { method: 'POST', body: String(s) }).catch(() => { }); } catch (e) { } };
+  const showErr = msg => {
+    console.log('BFSELF ERREUR ' + msg); A.report('ERREUR JS ' + msg);
+    if (params.has('test') || params.has('selftest') || params.has('debug')) { const d = document.createElement('div'); d.className = 'err'; d.textContent = 'ERREUR JS : ' + msg; document.body.appendChild(d); }
+  };
+  window.addEventListener('error', e => showErr(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + (e.lineno || '?')));
+  window.addEventListener('unhandledrejection', e => showErr('promesse rejetée : ' + (e.reason && e.reason.message || e.reason)));
 
   let rzT = 0;
   window.addEventListener('resize', () => {
     clearTimeout(rzT);
     rzT = setTimeout(() => {
-      const c = computeCols(); resizeViz();
+      const c = computeCols(); resizeViz(); vizStatic = false;
       if (c !== ui.cols) { ui.cols = c; ui.page = clamp(Math.floor((ui.page * ui.cols) / c) || 0, 0, st.steps / c - 1); rebuildGrids(); }
       else fitRoll();
       if (ui.vue === 'effets' && isDesk()) setVue('batterie');
@@ -1598,7 +1888,7 @@
       } catch (e) { console.warn('lien invalide', e); }
     }
     if (!loaded && params.has('demo')) { st = fromDef(BF.DEMOS[clamp(+params.get('demo') || 0, 0, BF.DEMOS.length - 1)]); loaded = true; }
-    if (!loaded) { const saved = lsGet(LS_ETAT, null); if (saved) { st = sanitize(saved); loaded = true; } }
+    if (!loaded) { const saved = lsGet(LS_ETAT, null); if (saved) { st = sanitize(saved); loaded = true; A.restored = true; } }
     if (!loaded) st = fromDef(BF.DEMOS[0]);
     if (params.has('inspire')) { if (params.get('kit') && BF.KITS[params.get('kit')]) st.kit = params.get('kit'); st = inspire(); }
     if (params.has('pas32')) { st.steps = 32; }
@@ -1624,5 +1914,5 @@
     if (params.has('test') || params.has('selftest')) { const sc = document.createElement('script'); sc.src = 'js/tests.js'; document.body.appendChild(sc); }
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
   };
-  Object.assign(A, { showStep, tick, setDrum, addNotes, delNotes, markEdit, fitRoll, nearestEv, exportOrder, slug, download, isDesk, renderMelHead, buildPads, renderTop });
+  Object.assign(A, { showStep, tick, setDrum, addNotes, delNotes, markEdit, fitRoll, nearestEv, exportOrder, slug, download, isDesk, renderMelHead, buildPads, renderTop, renderPatternChange, padDown, padUp, noteDown, noteUp, ensureAudio, patEmpty, sendVal, openTrackSheet, renderProjet, NPAT, PAD_DEG, PAD_BAT, flashPad, drawCursor });
 })();

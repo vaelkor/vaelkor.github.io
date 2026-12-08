@@ -4,15 +4,19 @@
   const BF = window.BF, A = BF.A, { $, $$, clamp } = A;
 
   /* =================== SONS PERSO =================== */
-  const DBN = 'beatforge', STORE = 'sons', mem = {};
+  const DBN = 'beatforge', STORE = 'sons', AUTO = 'auto', mem = {};
   let dbP = null;
   function db() {
     if (dbP) return dbP;
     dbP = new Promise((res, rej) => {
       try {
         if (!window.indexedDB) return rej(new Error('pas d\'IndexedDB'));
-        const r = indexedDB.open(DBN, 1);
-        r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' });
+        const r = indexedDB.open(DBN, 2);
+        r.onupgradeneeded = () => {
+          const d = r.result;
+          if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
+          if (!d.objectStoreNames.contains(AUTO)) d.createObjectStore(AUTO, { keyPath: 'id' }); // sauvegardes automatiques
+        };
         r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
       } catch (e) { rej(e); }
     });
@@ -20,6 +24,11 @@
   }
   async function idbPut(rec) { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(rec); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
   async function idbGet(id) { if (mem[id]) return { data: mem[id] }; const d = await db(); return new Promise((res, rej) => { const r = d.transaction(STORE).objectStore(STORE).get(id); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  // sauvegardes automatiques (historique) : { id: date, nom, etat }
+  async function autoPut(rec) { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction(AUTO, 'readwrite'); tx.objectStore(AUTO).put(rec); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+  async function autoList() { const d = await db(); return new Promise((res, rej) => { const r = d.transaction(AUTO).objectStore(AUTO).getAll(); r.onsuccess = () => res((r.result || []).sort((a, b) => b.id - a.id)); r.onerror = () => rej(r.error); }); }
+  async function autoDel(id) { const d = await db(); return new Promise((res, rej) => { const tx = d.transaction(AUTO, 'readwrite'); tx.objectStore(AUTO).delete(id); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+  A.idbAuto = { put: autoPut, list: autoList, del: autoDel };
   async function decode(ab) {
     const c = A.ctx || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
     return await c.decodeAudioData(ab.slice(0));
@@ -329,14 +338,23 @@
           <li>Onglet Projet : la <b>frise</b> se réordonne en glissant ; touche un bloc pour régler ses répétitions.</li>
           <li>Exporte en <b>WAV</b>, en <b>stems</b> (une piste par fichier, en ZIP), ou enregistre ta <b>perf live</b>.</li>
           <li><b>Copier le lien</b> : tes potes ouvrent exactement ton beat.</li></ul></section>
+        <section><h4>🎚️ Mixeur & pro</h4><ul>
+          <li>Onglet <b>Mixeur</b> : volume, panoramique, muet/solo, envois réverb/écho, <b>swing par piste</b> et vumètre pour chaque piste.</li>
+          <li>Vumètre master : crête, RMS et <b>loudness LUFS</b> (instantané, court terme, intégré). Touche-le pour remettre à zéro.</li>
+          <li><b>Vélocité</b> : la bande sous la grille règle la force de chaque pas (glisse de haut en bas).</li>
+          <li><b>MIDI</b> : branche un clavier ou des pads (onglet Projet), exporte ton beat en fichier .mid.</li>
+          <li><b>Glisse un fichier audio</b> sur une ligne de la batterie pour remplacer son son.</li></ul></section>
         <section><h4>⌨️ Raccourcis</h4><ul>
-          <li><kbd>Espace</kbd> lecture/stop · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>Ctrl</kbd>+<kbd>Y</kbd> rétablir · <kbd>Échap</kbd> fermer.</li></ul></section>
+          <li><kbd>Espace</kbd> lecture/stop · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd> annuler / rétablir · <kbd>Ctrl</kbd>+<kbd>S</kbd> sauvegarder.</li>
+          <li><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> copier / coller le motif · <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> se déplacer dans la grille, <kbd>Entrée</kbd> poser.</li>
+          <li><kbd>?</kbd> affiche <b>tous les raccourcis</b>.</li></ul></section>
       </div>
-      <div class="rangee"><button class="chip plein" data-a="tuto">Revoir le tutoriel</button><button class="chip" data-a="concert">✨ Mode concert</button></div>`, true);
+      <div class="rangee"><button class="chip plein" data-a="tuto">Revoir le tutoriel</button><button class="chip" data-a="raccourcis">⌨️ Tous les raccourcis</button><button class="chip" data-a="concert">✨ Mode concert</button></div>`, true);
     c.onclick = e => {
       const a = e.target.dataset && e.target.dataset.a;
       if (a === 'tuto') { A.closeSheet(); A.lsSet('beatforge.tuto', 0); setTimeout(() => showTuto(0), 200); }
       if (a === 'concert') { A.closeSheet(); openConcert(); }
+      if (a === 'raccourcis' && A.openShortcuts) A.openShortcuts();
     };
   }
   A.openAide = openAide;
@@ -348,4 +366,3 @@
     if (A.params.has('aide')) openAide();
   };
 })();
-BF.A.init();

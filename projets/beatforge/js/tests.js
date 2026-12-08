@@ -8,11 +8,12 @@
   /* ---------- tests audio ---------- */
   async function runTests() {
     const out = [], pre = document.createElement('pre'); pre.id = 'testOut'; pre.className = 'test-out'; document.body.appendChild(pre);
-    const log = s => { console.log('BFTEST ' + s); out.push(s); pre.textContent = out.join('\n'); };
+    const log = s => { console.log('BFTEST ' + s); A.report(s); out.push(s); pre.textContent = out.join('\n'); };
     const bad = [];
     const check = (c, m) => { if (!c) bad.push(m); };
     const one = async (s, opts) => BF.stats((await BF.renderSong(s, Object.assign({ order: [0], tail: 0.6 }, opts || {}))).buf);
     try {
+      if (A.params.get('test') !== 'pro') { // ?test=pro : seulement les tests des fonctions pro (plus rapide)
       for (const kid of BF.KIT_ORDER) {
         const parts = [];
         for (let i = 0; i < 10; i++) {
@@ -97,19 +98,126 @@
       const old = await A.decodeShare('j' + btoa(unescape(encodeURIComponent(JSON.stringify(v1)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
       const okV1 = old.pats.length === 8 && old.chain.length === 3 && old.chain[0].n === 2 && old.pats[0].d[0][4] === 2 && old.pats[0].r[0][4] === 0 && old.v === 2;
       log(`[lien v1] motifs ${old.pats.length}, chaîne ${JSON.stringify(old.chain)}, ok : ${okV1}`); check(okV1, 'lien v1');
+      }
+      await proTests(log, check);
       log(bad.length ? 'PROBLÈMES : ' + bad.join(' ; ') : 'TOUT EST OK');
       log('TEST TERMINÉ');
       document.title = bad.length ? 'TEST PROBLÈMES' : 'TEST OK';
     } catch (e) { log('ÉCHEC : ' + e.message + '\n' + e.stack); document.title = 'TEST ÉCHEC'; }
   }
 
+  /* ---------- tests des fonctions pro (v3) ---------- */
+  async function proTests(log, check) {
+    const near = (a, b, e) => Math.abs(a - b) <= e;
+    // --- WAV 16 / 24 / 32 bits ---
+    const oc0 = new OfflineAudioContext(2, 1000, 48000), tb = oc0.createBuffer(2, 1000, 48000);
+    for (let c = 0; c < 2; c++) { const d = tb.getChannelData(c); for (let i = 0; i < 1000; i++) d[i] = 0.8 * Math.sin(i / 7 + c); }
+    const L0 = tb.getChannelData(0), R0 = tb.getChannelData(1);
+    const w24 = new DataView(BF.encodeWav(tb, 1, 24));
+    const s24 = o => { let v = w24.getUint8(o) | (w24.getUint8(o + 1) << 8) | (w24.getUint8(o + 2) << 16); if (v & 0x800000) v -= 0x1000000; return v; };
+    const e24 = Math.max(...[0, 10, 500, 999].map(i => Math.abs(s24(44 + i * 6) / (s24(44 + i * 6) < 0 ? 0x800000 : 0x7fffff) - L0[i])));
+    const ok24 = w24.getUint16(20, true) === 1 && w24.getUint16(34, true) === 24 && w24.getUint16(32, true) === 6 && w24.getUint32(24, true) === 48000 && w24.getUint32(40, true) === 6000 && w24.byteLength === 6044 && e24 < 2e-7;
+    log(`[wav 24 bits] format ${w24.getUint16(20, true)}, ${w24.getUint16(34, true)} bits, bloc ${w24.getUint16(32, true)}, erreur max ${e24.toExponential(1)}`); check(ok24, 'wav 24 bits');
+    const w32 = new DataView(BF.encodeWav(tb, null, 32)), tag = o => String.fromCharCode(...[0, 1, 2, 3].map(i => w32.getUint8(o + i)));
+    const ok32 = w32.getUint16(20, true) === 3 && w32.getUint32(16, true) === 18 && tag(38) === 'fact' && w32.getUint32(46, true) === 1000 && tag(50) === 'data' && w32.getUint32(54, true) === 8000 && w32.getFloat32(58, true) === Math.fround(L0[0]) && w32.getFloat32(58 + 4 * 1999 + 4 - 4, true) === Math.fround(R0[999]) && w32.getUint32(4, true) === w32.byteLength - 8;
+    log(`[wav 32 bits flottant] format ${w32.getUint16(20, true)}, fmt ${w32.getUint32(16, true)} octets, ${tag(38)}/${tag(50)}, ${w32.byteLength} octets, échantillons exacts : ${ok32}`); check(ok32, 'wav 32 bits');
+    const w16 = new DataView(BF.encodeWav(tb, 1, 16));
+    let e16 = 0; for (let i = 0; i < 1000; i++) e16 = Math.max(e16, Math.abs(w16.getInt16(44 + i * 4, true) - L0[i] * 32767));
+    log(`[wav 16 bits + dither] écart max ${e16.toFixed(2)} LSB`); check(w16.getUint16(34, true) === 16 && e16 <= 1.6, 'wav 16 bits dither');
+    // --- loudness BS.1770 ---
+    const sine = (sr, sec, amp, chans) => { const o = new OfflineAudioContext(2, sr * sec, sr), b = o.createBuffer(2, sr * sec, sr); for (const c of chans) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = amp * Math.sin(2 * Math.PI * 997 * i / sr); } return b; };
+    const l1 = BF.lufs(sine(48000, 5, 0.1, [0, 1])), l2 = BF.lufs(sine(44100, 5, 0.1, [0])), l3 = BF.lufs(sine(48000, 5, 1, [0]));
+    log(`[LUFS] sinus 997 Hz −20 dBFS stéréo ${l1.integrated.toFixed(2)} (attendu −20,0) · mono G ${l2.integrated.toFixed(2)} (−23,0) · 0 dBFS mono ${l3.integrated.toFixed(2)} (−3,0)`);
+    check(near(l1.integrated, -20, 0.1) && near(l2.integrated, -23, 0.1) && near(l3.integrated, -3.01, 0.1), 'LUFS');
+    const sil = BF.lufs(sine(48000, 2, 0, [0, 1])); check(sil.integrated === -Infinity, 'LUFS silence = −∞');
+    // --- vumètre AudioWorklet hors-ligne == mesure JS ---
+    if (A.makeMeterNode) {
+      const sr = 48000, oc = new OfflineAudioContext(2, sr * 3, sr), msgs = [];
+      const node = await A.makeMeterNode(oc, m => msgs.push(m));
+      if (node) {
+        const o = oc.createOscillator(), g = oc.createGain(); o.frequency.value = 997; g.gain.value = 0.1;
+        o.connect(g); g.connect(node); g.connect(oc.destination); node.connect(oc.destination); o.start();
+        const buf = await oc.startRendering(); await wait(400);
+        const segs = []; for (let i = 0; i + 3 < msgs.length; i += 4) segs.push(msgs[i].k + msgs[i + 1].k + msgs[i + 2].k + msgs[i + 3].k);
+        const wl = BF.loudnessFromSegments(segs, node.sub * 4).integrated, js = BF.lufs(buf).integrated, pk = Math.max(...msgs.map(m => m.pk[0]));
+        log(`[vumètre worklet] ${msgs.length} mesures, intégré ${wl.toFixed(2)} LUFS / calcul JS ${js.toFixed(2)} LUFS, crête ${pk.toFixed(3)}`);
+        check(msgs.length > 100 && near(wl, js, 0.15) && near(wl, -20, 0.2) && near(pk, 0.1, 0.002), 'vumètre worklet');
+      } else log('[vumètre worklet] AudioWorklet indisponible ici (secours analyseur)');
+    }
+    // --- limiteur master ---
+    const loud = lim => { const s = A.newState('phonk'); s.vol = 1; s.lim = lim; s.fx.rev = 0.5; for (let i = 0; i < 12; i++) s.mix[i].v = 1; for (let k = 0; k < 16; k++) { s.pats[0].d[0][k] = 3; s.pats[0].d[9][k] = 3; s.pats[0].d[2][k] = 3; s.pats[0].d[3][k] = 3; } s.pats[0].b.fill(1); return s; };
+    const pOn = BF.stats((await BF.renderSong(loud(1), { order: [0], tail: 0.5 })).buf).peak, pOff = BF.stats((await BF.renderSong(loud(0), { order: [0], tail: 0.5 })).buf).peak;
+    const cv = BF.ceilingCurve(), at = x => cv[Math.round((x / 2 + 1) / 2 * (cv.length - 1))];
+    log(`[limiteur] crête avec ${pOn.toFixed(3)} (${BF.dB(pOn).toFixed(2)} dBFS) / sans ${pOff.toFixed(3)} · courbe : 0,5→${at(0.5).toFixed(3)} 1,5→${at(1.5).toFixed(3)} 2→${at(2).toFixed(3)}`);
+    const hot = async on => { // sinus à +6 dBFS injecté juste avant le limiteur
+      const oc = new OfflineAudioContext(2, 24000, 48000), E = new BF.Engine(oc); E.applyAll(Object.assign(A.newState('trap'), { lim: on ? 1 : 0 }));
+      const o = oc.createOscillator(), g = oc.createGain(); o.frequency.value = 440; g.gain.value = 2; o.connect(g).connect(E.out); o.start();
+      const b = await oc.startRendering(); return BF.stats(b).peak;
+    };
+    const hOn = await hot(true), hOff = await hot(false);
+    log(`[limiteur] sinus +6 dBFS : sortie ${BF.dB(hOn).toFixed(2)} dBFS avec limiteur / ${BF.dB(hOff).toFixed(2)} dBFS sans`);
+    check(hOn <= 0.956 && hOff > 1.5, 'limiteur : plafond');
+    const qb = new OfflineAudioContext(1, 22050, 44100).createBuffer(1, 22050, 44100), qd = qb.getChannelData(0);
+    for (let i = 0; i < qd.length; i++) qd[i] = 0.5 * Math.sin(2 * Math.PI * 220 * i / 44100);
+    A.registerSample('limtest', qb);
+    const quiet = async lim => { const q = A.newState('trap'); q.lim = lim; q.vol = 0.3; q.fx.rev = 0; q.fx.del = 0; q.pats[0].d[1][0] = 2; q.mix[1].smp = { id: 'limtest', nom: 'x', a: 0, b: 1 }; q.mix[1].rv = 0; q.mix[1].dl = 0; return BF.stats((await BF.renderSong(q, { order: [0], tail: 0.3 })).buf).rms; };
+    const qOn = await quiet(1), qOff = await quiet(0);
+    log(`[limiteur] signal faible (RMS) : avec ${BF.dB(qOn).toFixed(2)} dBFS / sans ${BF.dB(qOff).toFixed(2)} dBFS (doit être identique)`);
+    check(pOn <= 0.956 && near(at(0.5), 0.5, 1e-6) && at(2) < 0.956 && at(1.5) > 0.9 && Math.abs(BF.dB(qOn) - BF.dB(qOff)) < 0.05, 'limiteur');
+    // --- nettoyage des voix (pas de fuite de nœuds) ---
+    const E = new BF.Engine(new OfflineAudioContext(2, 48000, 48000)); E.applyAll(A.newState('trap')); E.rt = true;
+    E.drum(0, 0.1, 1); E.drum(9, 0.2, 1); E.note('synth', 60, 0.3, 0.2, 0.8); const h = E.noteOn('bass', 40, 0.3, 0.8);
+    const n0 = E.live.length; E.lastSweep = -1; const k1 = E.sweep(1.0), drumsKept = E.live.length; h.release(1.0); E.lastSweep = -1; const k2 = E.sweep(4.0); E.lastSweep = -1; const k3 = E.sweep(9);
+    log(`[nettoyage] ${n0} voix suivies, débranchées à 1 s : ${k1} (encore actives : ${drumsKept}), à 4 s : ${k2}, à 9 s : ${k3}, restantes ${E.live.length}`);
+    check(n0 === 3 && k1 === 0 && drumsKept === 3 && k1 + k2 + k3 === 4 && E.live.length === 0, 'nettoyage des voix');
+    // --- swing par piste & vélocité fine (via l'ordonnanceur) ---
+    const sw = A.newState('trap'); sw.bpm = 120; sw.swing = 0; for (let k = 0; k < 16; k++) { sw.pats[0].d[3][k] = 2; sw.pats[0].d[0][k] = k % 2 ? 2 : 0; } sw.pats[0].d[0][1] = 2; sw.mix[3].sw = 50;
+    sw.pats[0].vl[0][1] = 20;
+    const evs = BF.collectEvents(sw, [0]).ev, sd = 60 / 120 / 4;
+    const hat1 = evs.find(e => e.k === 'd' && e.i === 3 && e.t > sd * 0.99 && e.t < sd * 1.9), kick1 = evs.find(e => e.k === 'd' && e.i === 0 && near(e.t, sd, 0.01));
+    log(`[swing par piste] charley pas 2 à ${(hat1.t * 1000).toFixed(1)} ms (attendu ${((sd + 0.5 * sd * 0.66) * 1000).toFixed(1)}), kick pas 2 à ${(kick1.t * 1000).toFixed(1)} ms (sans swing) · vélocité fine ${Math.round(kick1.vel * 127)}/127`);
+    check(near(hat1.t, sd + 0.5 * sd * 0.66, 1e-6) && near(kick1.t, sd, 1e-9) && Math.round(kick1.vel * 127) === 20, 'swing par piste + vélocité fine');
+    const vA = A.newState('trap'), vB = A.newState('trap'); [vA, vB].forEach(s => { s.fx.rev = 0; s.fx.del = 0; s.pats[0].d[1][0] = 3; }); vB.pats[0].vl[1][0] = 25;
+    const rA = BF.stats((await BF.renderSong(vA, { order: [0], tail: 0.5 })).buf), rB = BF.stats((await BF.renderSong(vB, { order: [0], tail: 0.5 })).buf);
+    log(`[vélocité fine] caisse accent crête ${rA.peak.toFixed(3)} / vélocité 25 crête ${rB.peak.toFixed(3)}`); check(rB.peak < rA.peak * 0.4, 'vélocité fine audible');
+    // --- export MIDI ---
+    const sm = A.fromDef(BF.DEMOS[0]), order = A.expandChain(sm), mid = BF.makeMidi(sm, order), dv = new DataView(mid.buffer);
+    const str4 = o => String.fromCharCode(mid[o], mid[o + 1], mid[o + 2], mid[o + 3]);
+    let o = 14, ntr = dv.getUint16(10), on = { 9: 0, 2: 0, 0: 0, 1: 0 }, tempo = 0, okTr = true, notesBal = 0;
+    for (let k = 0; k < ntr; k++) {
+      if (str4(o) !== 'MTrk') { okTr = false; break; }
+      const len = dv.getUint32(o + 4), end = o + 8 + len; let p = o + 8, run = 0;
+      const vlq = () => { let v = 0, b; do { b = mid[p++]; v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
+      while (p < end) {
+        vlq(); let st0 = mid[p];
+        if (st0 === 0xff) { const ty = mid[p + 1]; p += 2; const l = vlq(); if (ty === 0x51) tempo = (mid[p] << 16) | (mid[p + 1] << 8) | mid[p + 2]; p += l; continue; }
+        if (st0 & 0x80) { run = st0; p++; } else st0 = run;
+        const cmd = run & 0xf0, ch = run & 15;
+        if (cmd === 0x90 || cmd === 0x80) { const vel = mid[p + 1]; p += 2; if (cmd === 0x90 && vel > 0) { on[ch] = (on[ch] || 0) + 1; notesBal++; } else notesBal--; }
+        else if (cmd === 0xc0 || cmd === 0xd0) p += 1; else p += 2;
+      }
+      o = end;
+    }
+    const ce = BF.collectEvents(sm, order).ev, nd = ce.filter(e => e.k === 'd').length;
+    log(`[MIDI] ${str4(0)} format ${dv.getUint16(8)}, ${ntr} pistes, ${dv.getUint16(12)} PPQ, tempo ${Math.round(60000000 / tempo)} BPM, notes batterie ${on[9]} (attendu ${nd}), 808 ${on[2]}, synthé ${on[0]}, basse ${on[1]}, notes ouvertes ${notesBal}`);
+    check(str4(0) === 'MThd' && okTr && ntr >= 3 && dv.getUint16(12) === 480 && Math.round(60000000 / tempo) === sm.bpm && on[9] === nd && on[0] > 0 && notesBal === 0, 'export MIDI');
+    // --- partage : vélocité fine, swing par piste, limiteur ---
+    const s0 = A.fromDef(BF.DEMOS[2]); s0.pats[1].vl[0][0] = s0.pats[1].d[0][0] ? 77 : 0; s0.pats[1].d[3][5] = 2; s0.pats[1].vl[3][5] = 99; s0.mix[3].sw = 35; s0.lim = 0;
+    const back = await A.decodeShare(await A.encodeShare(s0)); delete back._smpOmis;
+    const same = JSON.stringify(back) === JSON.stringify(A.sanitize(s0));
+    log(`[partage v3] vélocité ${back.pats[1].vl[3][5]}, swing piste ${back.mix[3].sw}, limiteur ${back.lim}, identique : ${same}`); check(same && back.pats[1].vl[3][5] === 99 && back.mix[3].sw === 35 && back.lim === 0, 'partage v3');
+    const oldSt = JSON.parse(JSON.stringify(A.newState('house'))); oldSt.pats.forEach(P => delete P.vl); oldSt.mix.forEach(m => delete m.sw); delete oldSt.lim; oldSt.pats[0].d[0][0] = 2;
+    const san = A.sanitize(oldSt); check(san.pats[0].vl[0].length === 32 && san.mix[0].sw === null && san.lim === 1 && BF.velOf(san.pats[0], 0, 0) === BF.VEL[2], 'ancien projet sans vélocité fine');
+  }
+
   /* ---------- auto-test de l'interface ---------- */
   async function selfTest() {
-    const L = m => console.log('BFSELF ' + m);
+    const L = m => { console.log('BFSELF ' + m); A.report('BFSELF ' + m); };
     const ptr = (el, type, x, y) => { const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'mouse', clientX: x != null ? x : r.left + r.width / 2, clientY: y != null ? y : r.top + r.height / 2, button: 0, buttons: 1 })); };
     const tap = el => { ptr(el, 'pointerdown'); ptr(el, 'pointerup'); };
     const center = el => { el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-    const ok = (c, m) => L((c ? 'OK   ' : 'FAIL ') + m);
+    let fails = 0;
+    const ok = (c, m) => { if (!c) fails++; L((c ? 'OK   ' : 'FAIL ') + m); };
     const key = (type, code) => document.dispatchEvent(new KeyboardEvent(type, { code, key: code.replace('Key', '').toLowerCase(), bubbles: true }));
     const st = () => A.st, P = () => A.curPat();
     try {
@@ -173,8 +281,9 @@
       ok(cnt >= 2, `note jouée en live enregistrée et tenue (${cnt} pas)`);
       A.stop(); ok(!A.ui.rec, 'stop arrête l\'enregistrement');
       // décompte
-      st().countIn = 1; A.toggleRec(); ok(A.pl.pre > 0, 'décompte avant enregistrement'); await wait(150);
-      ok(!$('#decompteAff').hidden, 'décompte affiché (' + $('#decompteAff').textContent + ')'); A.stop();
+      st().countIn = 1; A.toggleRec(); ok(A.pl.pre > 0, 'décompte avant enregistrement');
+      const tD = performance.now(); while ($('#decompteAff').hidden && performance.now() - tD < 1500) await wait(20);
+      ok(!$('#decompteAff').hidden, `décompte affiché (${$('#decompteAff').textContent}) après ${Math.round(performance.now() - tD)} ms · latence sortie ${Math.round((A.ctx.outputLatency || 0) * 1000)} ms, base ${Math.round((A.ctx.baseLatency || 0) * 1000)} ms`); A.stop();
       // automation du filtre
       A.setVue(innerWidth >= 1000 ? 'batterie' : 'effets'); P().fa.fill(-1);
       $('#autoRec').click(); ok(A.pl.on, 'Auto lance la lecture');
@@ -221,8 +330,116 @@
       // démos
       for (let i = 0; i < BF.DEMOS.length; i++) A.loadDemo(i, false);
       ok(st().nom === BF.DEMOS[BF.DEMOS.length - 1].nom, 'chargement des ' + BF.DEMOS.length + ' démos');
-      L('FIN');
+      await proSelfTest(ok, ptr, key);
+      L('FIN · ' + fails + ' échec(s)');
     } catch (e) { L('EXCEPTION ' + e.message + ' ' + e.stack); }
+  }
+
+  /* ---------- auto-test des fonctions pro (interface) ---------- */
+  async function proSelfTest(ok, ptr, key) {
+    const st = () => A.st, P = () => A.curPat();
+    const kd = (k, o) => document.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: k, code: o && o.code || '', bubbles: true, cancelable: true }, o || {})));
+    A.closeSheet(); A.stop(); A.loadDemo(0, false);
+    document.activeElement && document.activeElement.blur && document.activeElement.blur();
+    // curseur clavier
+    A.setVue('batterie'); A.selectPat(0); A.ui.kc = null; A.ui.selT = 0; A.ui.page = 0;
+    const cleanRow = 7; P().d[cleanRow].fill(0); P().vl[cleanRow].fill(0); A.renderDrum();
+    kd('ArrowRight'); ok(A.ui.kc && !!$('#gridD .cell.kc'), 'flèche : curseur affiché dans la grille');
+    for (let k = 0; k < 7; k++) kd('ArrowDown');
+    ok(A.ui.kc.t === cleanRow + 0 || A.ui.kc.t === 7, 'flèches ↓ : piste ' + A.ui.kc.t);
+    A.ui.kc = { t: cleanRow, s: 2 }; A.drawCursor();
+    kd('Enter'); ok(P().d[cleanRow][2] === 2, 'Entrée pose un son');
+    const v0 = Math.round(BF.velOf(P(), cleanRow, 2) * 127);
+    kd('ArrowUp', { shiftKey: true }); kd('ArrowUp', { shiftKey: true });
+    const v1 = P().vl[cleanRow][2]; ok(v1 === Math.min(127, v0 + 16), `Maj+↑ : vélocité ${v0} → ${v1}`);
+    ok(($('#annonce').textContent || '').includes('pas 3'), 'annonce pour lecteur d\'écran : « ' + $('#annonce').textContent + ' »');
+    kd('Enter', { shiftKey: true }); ok(P().d[cleanRow][2] === 3 && !P().vl[cleanRow][2], 'Maj+Entrée = accent');
+    kd('ArrowRight', { shiftKey: true }); ok(P().d[cleanRow][3] === 3 && !P().d[cleanRow][2], 'Maj+→ décale la piste');
+    kd('Delete'); ok(P().d[cleanRow][3] === 0, 'Suppr efface le pas');
+    A.undo(); ok(P().d[cleanRow][3] === 3, 'annuler après Suppr');
+    // bande de vélocité
+    A.ui.selT = cleanRow; A.renderVelLane();
+    const bars = $('#velLane .vl-bars'), br = bars.getBoundingClientRect(), colW = br.width / A.ui.cols;
+    bars.scrollIntoView({ block: 'center' });
+    const br2 = bars.getBoundingClientRect();
+    ptr(bars, 'pointerdown', br2.left + colW * 3.5, br2.top + 2); ptr(bars, 'pointerup', br2.left + colW * 3.5, br2.top + 2);
+    const vTop = P().vl[cleanRow][3];
+    ptr(bars, 'pointerdown', br2.left + colW * 3.5, br2.bottom - 3); ptr(bars, 'pointerup', br2.left + colW * 3.5, br2.bottom - 3);
+    const vBot = P().vl[cleanRow][3];
+    ok(vTop >= 120 && vBot <= 12 && P().d[cleanRow][3] === 1, `bande de vélocité : haut ${vTop}, bas ${vBot} (niveau ${P().d[cleanRow][3]})`);
+    // copier / coller / dupliquer
+    const ref = JSON.stringify(P());
+    kd('c', { ctrlKey: true }); A.selectPat(7); st().pats[7] = A.emptyPat(); A.renderPatternChange();
+    kd('v', { ctrlKey: true }); ok(JSON.stringify(st().pats[7]) === ref, 'Ctrl+C / Ctrl+V : motif A collé dans H');
+    A.selectPat(0); A.ui.kc = { t: 0, s: 0 };
+    kd('C', { ctrlKey: true, shiftKey: true }); A.ui.kc = { t: cleanRow, s: 0 }; kd('v', { ctrlKey: true });
+    ok(P().d[cleanRow].join('') === P().d[0].join(''), 'Ctrl+Maj+C : piste kick copiée sur ' + A.trackName(cleanRow, true));
+    for (let k = 4; k < 7; k++) st().pats[k] = A.emptyPat();
+    A.selectPat(3); kd('d', { ctrlKey: true }); ok(st().cur === 4 && JSON.stringify(st().pats[4]) === JSON.stringify(st().pats[3]), 'Ctrl+D duplique vers le motif libre suivant (E)');
+    kd('PageDown'); ok(st().cur === 5, 'Page↓ = motif suivant');
+    A.selectPat(0); A.ui.kc = null;
+    // état vide
+    A.selectPat(6); ok(!$('#videD').hidden, 'motif vide : message d\'aide affiché'); A.selectPat(0); ok($('#videD').hidden, 'motif rempli : message caché');
+    // Ctrl+S, ?, Ctrl+E
+    const nList = (A.lsGet('beatforge.projets', []) || []).length; st().nom = 'Test raccourci ' + Date.now();
+    kd('s', { ctrlKey: true }); ok((A.lsGet('beatforge.projets', []) || []).length === nList + 1, 'Ctrl+S sauvegarde le projet');
+    kd('?'); ok(!$('#sheet').hidden && $('#sheetTitre').textContent.includes('Raccourcis') && $$('#sheetCorps kbd').length > 30, 'touche ? : aide des raccourcis (' + $$('#sheetCorps tr').length + ' lignes)');
+    kd('Escape'); ok($('#sheet').hidden, 'Échap ferme l\'aide');
+    kd('e', { ctrlKey: true }); ok(!$('#sheet').hidden && $$('#sheetCorps input[name="bits"]').length === 3 && $$('#sheetCorps input[name="sr"]').length === 2, 'Ctrl+E : fenêtre d\'export (formats et fréquences)');
+    const r24 = $('#sheetCorps input[name="bits"][value="32"]'); r24.checked = true; r24.dispatchEvent(new Event('change', { bubbles: true }));
+    ok(A.expOpts.bits === 32 && A.lsGet('beatforge.export', {}).bits === 32, 'choix 32 bits mémorisé');
+    A.closeSheet();
+    // Alt+4 = mixeur
+    kd('4', { altKey: true, code: 'Digit4' }); ok(A.ui.vue === 'mixeur' && $$('#mixer .mx-strip').length === 13, 'Alt+4 : mixeur (12 pistes + master)');
+    const fader = $('#mixer .mx-strip[data-i="2"] .mx-fader'); fader.value = 0.5; fader.dispatchEvent(new Event('input', { bubbles: true }));
+    ok(st().mix[2].v === 0.5 && $('#mixer .mx-strip[data-i="2"] .mx-db').textContent.includes('-6.0'), 'fader du mixeur (−6,0 dB)');
+    const swSel = $('#mixer .mx-strip[data-i="3"] select[data-a="sw"]'); swSel.value = '30'; swSel.dispatchEvent(new Event('change', { bubbles: true }));
+    ok(st().mix[3].sw === 30, 'swing par piste depuis le mixeur');
+    $('#mixer .mx-strip[data-i="1"] [data-a="m"]').click(); ok(st().mix[1].m === 1 && $('#mixer .mx-strip[data-i="1"] [data-a="m"]').getAttribute('aria-pressed') === 'true', 'muet depuis le mixeur');
+    $('#mixer .mx-strip[data-i="1"] [data-a="m"]').click();
+    const limBox = $('#mixer [data-a="lim"]'); limBox.checked = false; limBox.dispatchEvent(new Event('change', { bubbles: true }));
+    ok(st().lim === 0 && (!A.E || A.E.limOn === false), 'limiteur master coupé'); limBox.checked = true; limBox.dispatchEvent(new Event('change', { bubbles: true }));
+    ok(st().lim === 1 && (!A.E || A.E.limOn === true), 'limiteur master remis');
+    ok(!!A.meter.mode, 'vumètre master branché (' + A.meter.mode + ')');
+    // MIDI simulé
+    A.ensureAudio();
+    const hits = []; const od = A.E.drum.bind(A.E); A.E.drum = (i, t, v, o) => { hits.push([i, v]); return od(i, t, v, o); };
+    A.setVue('batterie');
+    A.midiMessage([0x99, 38, 127]); A.midiMessage([0x90, 36, 64]); A.midiMessage([0x80, 36, 0]);
+    ok(hits.length === 2 && hits[0][0] === 1 && hits[0][1] === 1 && hits[1][0] === 0 && Math.abs(hits[1][1] - 64 / 127) < 1e-6, 'MIDI : canal 10 GM (caisse) + note 36 = pad kick, avec vélocité');
+    A.E.drum = od;
+    A.setVue('melodie'); A.midiMessage([0x90, 64, 100]); ok(A.held.size === 1, 'MIDI : note jouée sur la mélodie (dans la gamme)');
+    A.midiMessage([0x90, 64, 0]); ok(A.held.size === 0, 'MIDI : note relâchée (vélocité 0)');
+    A.midi.follow = true; A.setBpm(120);
+    for (let k = 0; k < 49; k++) A.midiMessage([0xf8], 1000 + k * 25); // 25 ms entre impulsions = 100 BPM
+    ok(st().bpm === 100, 'horloge MIDI : tempo suivi (' + st().bpm + ' BPM)');
+    A.midiMessage([0xfa]); ok(A.pl.on, 'MIDI Start lance la lecture'); A.midiMessage([0xfc]); ok(!A.pl.on, 'MIDI Stop arrête');
+    A.midi.follow = false;
+    A.midiMessage([0xb0, 1, 0]); ok(st().fx.fx === 0, 'CC1 pilote le filtre DJ'); st().fx.fx = 0.5; A.placePuck(); if (A.E) A.E.setFilter(0.5, st().fx.fy);
+    // glisser-déposer d'un son sur une ligne
+    A.setVue('batterie'); st().mix[6].smp = null; A.renderDrum();
+    const sr = 44100, oc = new OfflineAudioContext(1, sr / 4, sr), b = oc.createBuffer(1, sr / 4, sr), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.sin(i / 9) * Math.exp(-i / 3000) * 0.6;
+    const file = new File([BF.encodeWav(b, 1, 16)], 'Mon clap.wav', { type: 'audio/wav' });
+    const rowCell = $('#gridD .cell[data-t="6"][data-s="1"]'); rowCell.scrollIntoView({ block: 'center' });
+    const rr = rowCell.getBoundingClientRect(), dt = new DataTransfer(); dt.items.add(file);
+    document.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: rr.left + 3, clientY: rr.top + 3 }));
+    ok(!$('#depot').hidden, 'glisser : zone de dépôt affichée');
+    rowCell.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientX: rr.left + 3, clientY: rr.top + 3 }));
+    for (let k = 0; k < 30 && !st().mix[6].smp; k++) await wait(100);
+    ok(st().mix[6].smp && st().mix[6].smp.nom === 'Mon clap' && $('#depot').hidden, 'déposer un WAV sur la ligne ' + BF.TRACKS[6].nom + ' remplace son son');
+    // fichier projet
+    const proj = new File([JSON.stringify({ app: 'BeatForge', format: 1, etat: Object.assign(A.newState('lofi'), { nom: 'Projet fichier' }) })], 'x.beatforge.json', { type: 'application/json' });
+    await A.openProjectFile(proj); ok(st().nom === 'Projet fichier' && st().kit === 'lofi', 'ouvrir un projet .json');
+    // sauvegardes automatiques
+    const okSnap = await A.autoSnapshot(true), list = await A.idbAuto.list();
+    ok(okSnap && list.length >= 1 && list[0].nom === 'Projet fichier', 'sauvegarde automatique dans IndexedDB (' + list.length + ')');
+    A.setVue('projet'); await wait(150); st().nom = 'Modifié';
+    const rb = $('#listeAuto button'); rb && rb.click(); ok(st().nom === 'Projet fichier', 'restaurer une sauvegarde automatique');
+    ok(!!$('#midiBox button, #midiBox select'), 'carte MIDI affichée');
+    // export MIDI depuis l'interface
+    const bytes = A.exportMidi(); ok(bytes && bytes[0] === 0x4d && bytes[1] === 0x54, 'bouton export MIDI (' + bytes.length + ' octets)');
+    A.setVue('batterie');
   }
 
   if (A.params.has('test')) runTests();
