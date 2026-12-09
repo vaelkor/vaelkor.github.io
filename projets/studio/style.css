@@ -74,6 +74,12 @@ main{padding:0 clamp(14px,3vw,34px)}
 @keyframes reflet{from{background-position:120% 0}to{background-position:-120% 0}}
 .demo-titre{font-size:clamp(38px,5.2vw,64px);font-weight:900;letter-spacing:-.045em;line-height:1;margin:8px 0 12px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 28px rgba(236,72,153,.3))}
 .demo-txt{color:#d9d1ef;font-size:15.5px;max-width:470px}
+.choix-morceau{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;position:relative;z-index:1}
+.chip{padding:7px 14px;border-radius:999px;border:1px solid var(--ligne2);background:rgba(255,255,255,.03);color:var(--doux);font-size:13.5px;font-weight:700;cursor:pointer;transition:color .15s,border-color .15s,background .15s}
+.chip:hover:not(:disabled){color:var(--texte);border-color:var(--bord2)}
+.chip[aria-pressed="true"]{color:#fff;border-color:transparent;background:var(--grad2)}
+.chip:disabled{opacity:.5;cursor:default}
+.chip:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 .demo-btns{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 12px;position:relative;z-index:1}
 .bt-geant{position:relative;display:inline-flex;align-items:center;gap:12px;padding:16px 28px 16px 18px;border-radius:999px;font-size:19px;font-weight:800;color:#fff;background:var(--grad2);box-shadow:0 12px 40px -6px rgba(236,72,153,.6),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .15s,box-shadow .2s;text-shadow:0 1px 3px rgba(0,0,0,.3)}
 .bt-geant::before{content:"";position:absolute;inset:-3px;border-radius:inherit;background:var(--grad);z-index:-1;filter:blur(14px);opacity:.55;animation:respire 2.6s ease-in-out infinite}

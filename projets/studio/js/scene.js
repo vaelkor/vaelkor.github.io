@@ -91,6 +91,13 @@ export function monterScene({ surArrivee } = {}) {
     e.attente.classList.remove("parti");
     e.iframe.src = adresse(app);
   }
+  function ouvrirColis(app, id) {   // recharge l'appli en lui donnant un colis du Pont
+    const e = P[app];
+    e.charge = false; e.chargeA = Date.now();
+    e.attente.classList.remove("parti");
+    e.iframe.src = adresse(app) + "&pont=" + encodeURIComponent(id);
+    majVoyants();
+  }
   function recharger(app) {
     const e = P[app];
     e.charge = false; e.chargeA = Date.now();
@@ -344,5 +351,5 @@ export function monterScene({ surArrivee } = {}) {
   }
   requestAnimationFrame(dessiner);
 
-  return { particule, mettreEnAvant, marquerErreur, progres, recharger, majVoyants, placer, etat: app => P[app] };
+  return { particule, mettreEnAvant, marquerErreur, progres, recharger, ouvrirColis, majVoyants, placer, etat: app => P[app] };
 }

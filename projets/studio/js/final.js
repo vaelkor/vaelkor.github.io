@@ -27,6 +27,9 @@ export function monterFinal() {
     if (urlWav) URL.revokeObjectURL(urlWav);
     urlWav = URL.createObjectURL(Pont.wav(donnees));
     lien.href = urlWav;
+    const nomWav = (colis.titre || "Brise-Tempête") + ".wav";
+    lien.download = nomWav;
+    lien.lastChild.textContent = " Télécharger " + nomWav;
     sec.hidden = false;
     majTemps(0);
     requestAnimationFrame(() => sec.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
@@ -131,11 +134,16 @@ export function monterFinal() {
       g.fillStyle = "#fff"; g.shadowColor = "#fbbf24"; g.shadowBlur = 10;
       g.fillRect(lim - 1, h - hOnde - 6, 2, hOnde + 6);
       g.shadowBlur = 0;
-      // repères des parties (mesures 1, 5, 13, 21, 25, 33, 41 à 160 BPM)
+      // repères des parties, selon le morceau
+      const calme = /Calme/.test($("#finalTitre").textContent);
+      const parties = calme
+        ? [["Calme", 0], ["Montée", 8], ["Riff", 12], ["Refrain", 20], ["Break", 28], ["Refrain", 32], ["Fin", 40]]
+        : [["Intro", 0], ["Riff", 4], ["Refrain", 12], ["Break", 20], ["Solo", 24], ["Refrain", 32], ["Fin", 40]];
+      const sMes = 240 / (calme ? 150 : 160);
       g.font = "600 10.5px 'Segoe UI',system-ui,sans-serif"; g.fillStyle = "rgba(255,255,255,.45)"; g.textAlign = "left";
       let finTexte = -1;
-      [["Intro", 0], ["Riff", 4], ["Refrain", 12], ["Break", 20], ["Solo", 24], ["Refrain", 32], ["Fin", 40]].forEach(([nom, mes]) => {
-        const s = mes * 1.5;
+      parties.forEach(([nom, mes]) => {
+        const s = mes * sMes;
         if (s >= duree) return;
         const x = (s / duree) * w;
         g.fillRect(x, h - hOnde - 6, 1, 6);
