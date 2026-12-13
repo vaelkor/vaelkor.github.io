@@ -1,0 +1,16 @@
+{
+  "name": "Orchestre · joue de 13 instruments",
+  "short_name": "Orchestre",
+  "description": "Piano, guitare, basse, violon, batterie, flûte, trompette, synthés… joue, enregistre tes pistes et regarde-les jouer avec la partition.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05060d",
+  "theme_color": "#05060d",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

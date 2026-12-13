@@ -10,6 +10,8 @@ Chargement depuis une appli : `<script src="../commun/pont.js"></script>` **avan
 | `partition` | `projets/partition-code/` | Partition Code |
 | `beatforge` | `projets/beatforge/` | BeatForge |
 | `sillon` | `projets/sillon/` | Sillon |
+| `orchestre` | `projets/orchestre/` | Orchestre (instruments jouables au clavier/souris, enregistrement) |
+| `pulsar` | `projets/pulsar/` | Pulsar (jeu de rythme sur les morceaux) |
 | `studio` | `projets/studio/` | Studio (la page qui réunit tout) |
 
 ## Colis (IndexedDB partagée + BroadcastChannel)

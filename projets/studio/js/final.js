@@ -1,5 +1,6 @@
-// Studio — le lecteur du morceau final : spectre + forme d'onde animés, sonie, téléchargement
-import { $, fmtTemps, fmtNombre, pics, creteDb, lufsIntegre, preparerToile } from "./outils.js";
+// Studio — le lecteur du morceau final : spectre + forme d'onde animés, sonie, téléchargement,
+// ajout de l'enregistrement d'Orchestre (rendu → Sillon assemble → master), spectacle synchronisé, Pulsar
+import { $, fmtTemps, fmtNombre, pics, creteDb, lufsIntegre, preparerToile, nomApp } from "./outils.js";
 import * as audio from "./audio.js";
 
 const CLE = "final";
@@ -8,11 +9,14 @@ export function monterFinal() {
   const Pont = window.Pont;
   const sec = $("#final"), cv = $("#visu"), bJouer = $("#fJouer"), temps = $("#fTemps"), curseur = $("#fPos"), lien = $("#fTelecharger");
   let donnees = null, duree = 0, onde = null, urlWav = null, glisse = false;
+  let colisFinal = null, avecOrchestre = false, scene = null, morceau = () => null, occupe = false;
   const barres = new Float32Array(72), sommets = new Float32Array(72);
 
-  function afficher(colis, mesures) {
+  function afficher(colis, mesures, opts) {
     audio.arreter();
     audio.oublier(CLE);
+    colisFinal = colis;
+    avecOrchestre = !!(opts && opts.orchestre);
     donnees = colis.donnees;
     duree = donnees.canaux[0].length / donnees.sampleRate;
     onde = pics(donnees, 900);
@@ -22,7 +26,7 @@ export function monterFinal() {
     $("#fCrete").textContent = fmtNombre(crete, 1);
     $("#fDuree").textContent = fmtTemps(duree);
     $("#finalTitre").textContent = colis.titre || "Brise-Tempête";
-    $("#finalInfo").textContent = "Mixé par Sillon · " + (colis.bpm ? Math.round(colis.bpm) + " BPM · " : "") +
+    $("#finalInfo").textContent = "Mixé par Sillon" + (avecOrchestre ? " avec ton enregistrement d'Orchestre" : "") + " · " + (colis.bpm ? Math.round(colis.bpm) + " BPM · " : "") +
       (donnees.canaux.length > 1 ? "stéréo" : "mono") + " · " + String(Math.round(donnees.sampleRate / 100) / 10).replace(".", ",") + " kHz";
     if (urlWav) URL.revokeObjectURL(urlWav);
     urlWav = URL.createObjectURL(Pont.wav(donnees));
@@ -31,17 +35,25 @@ export function monterFinal() {
     lien.download = nomWav;
     lien.lastChild.textContent = " Télécharger " + nomWav;
     sec.hidden = false;
+    $("#orchTempo").textContent = colis.bpm ? Math.round(colis.bpm) + " BPM" : "son tempo";
     majTemps(0);
     requestAnimationFrame(() => sec.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
   }
 
+  // si Orchestre a des pistes, il joue en même temps : on voit ses instruments jouer (spectacle).
+  // Quand le mix contient déjà l'enregistrement, Orchestre ne fait que les animations (muet).
+  const RETARD = 0.15;
+  function orchestrePret() { const i = Pont.presents().orchestre; return !!(i && i.pistes > 0); }
   function lire(depuis) {
     if (!donnees) return;
-    audio.jouer(CLE, donnees, depuis != null ? depuis : 0);
+    const p = depuis != null ? depuis : 0, avec = orchestrePret();
+    audio.jouer(CLE, donnees, p, avec ? RETARD : 0);
+    if (avec) Pont.commander("orchestre", "jouer", { depuis: p, quand: Date.now() + RETARD * 1000, muet: avecOrchestre, accomp: false }, 5000).catch(() => { });
   }
+  function stopOrchestre() { if (Pont.presents().orchestre) Pont.commander("orchestre", "stop", {}, 4000).catch(() => { }); }
   bJouer.addEventListener("click", () => {
     if (!donnees) return;
-    if (audio.enCours() === CLE) { audio.arreter(); return; }
+    if (audio.enCours() === CLE) { audio.arreter(); stopOrchestre(); return; }
     let p = (curseur.value / 1000) * duree;
     if (p >= duree - 0.05) p = 0;
     lire(p);
@@ -61,6 +73,79 @@ export function monterFinal() {
     if (!donnees) return;
     const r = cv.getBoundingClientRect(), u = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
     if (audio.enCours() === CLE) lire(u * duree); else { majTemps(u * duree); lire(u * duree); }
+  });
+
+  // ---------------------------------------------------------------- Orchestre : jouer par-dessus, ajouter l'enregistrement, Pulsar
+  const bEnvoyer = $("#orchEnvoyer"), bAjouter = $("#orchAjouter"), lPulsar = $("#pulsarLien"), etat = $("#orchEtat");
+  function dire(t, genre) { etat.textContent = t; etat.dataset.genre = genre || ""; }
+  function occuper(v) { occupe = v; bEnvoyer.disabled = v; bAjouter.disabled = v; lPulsar.classList.toggle("off", v); }
+  function voirOrchestre() {
+    const e = scene && scene.etat("orchestre");
+    if (e) e.panneau.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  }
+  bEnvoyer.addEventListener("click", async () => {
+    if (!colisFinal || occupe) return;
+    occuper(true);
+    try {
+      dire("Envoi du morceau à Orchestre…");
+      const id = await Pont.envoyer({ type: "audio", de: "studio", vers: "orchestre", titre: colisFinal.titre || "Morceau", bpm: colisFinal.bpm, tonalite: colisFinal.tonalite, donnees });
+      try { await Pont.commander("orchestre", "charger-audio", { id }, 8000); }
+      catch (e) { if (scene) scene.ouvrirColis("orchestre", id); }        // Orchestre pas encore prête : on la recharge avec le colis
+      dire("C'est dans Orchestre : choisis un instrument, appuie sur ⏺ et joue par-dessus (le métronome suit le morceau). Ensuite, reviens cliquer sur « Ajouter mon enregistrement ».", "ok");
+      voirOrchestre();
+    } catch (e) { dire("Envoi impossible : " + e.message, "erreur"); }
+    occuper(false);
+  });
+  bAjouter.addEventListener("click", async () => {
+    if (occupe) return;
+    const m = morceau();
+    if (!m) { dire("Crée d'abord le morceau avec le grand bouton, puis enregistre-toi dans Orchestre.", "erreur"); return; }
+    occuper(true);
+    audio.arreter(); stopOrchestre();
+    let app = "orchestre";
+    try {
+      const [g, b] = await Promise.all([Pont.prendre(m.idG), Pont.prendre(m.idB)]);
+      if (!g || !b) throw new Error("les pistes du morceau ne sont plus dans la Boîte : recrée le morceau avec le grand bouton.");
+      dire("On demande à Orchestre où il en est…");
+      let e;
+      try { e = await Pont.commander("orchestre", "etat", {}, 6000); }
+      catch (er) { throw new Error("Orchestre ne répond pas : attends que son voyant soit vert, puis réessaie."); }
+      if (!e || !e.pistes) throw new Error("Orchestre n'a pas encore d'enregistrement : choisis un instrument et joue quelque chose avec ⏺.");
+      const decale = e.bpm && Math.abs(e.bpm - m.bpm) > 0.5;
+      scene.mettreEnAvant("orchestre", ["orchestre", "sillon"]);
+      dire("🎹 Orchestre rend ton enregistrement (sans son) et l'envoie à Sillon…");
+      const r1 = await Pont.commander("orchestre", "rendre-et-envoyer", { type: "audio", vers: "sillon" }, 5 * 60000);
+      if (!r1 || !r1.id) throw new Error("Orchestre n'a pas renvoyé l'identifiant du colis.");
+      app = "sillon";
+      scene.mettreEnAvant("sillon", null);
+      dire("💿 Sillon pose les 3 pistes et les mixe…");
+      await Pont.commander("sillon", "assembler", { ids: [m.idG, m.idB, r1.id], titre: m.titre + " (avec toi)", bpm: m.bpm, noms: m.noms.concat("Ton jeu (Orchestre)") }, 5 * 60000);
+      scene.mettreEnAvant("sillon", ["sillon", "studio"]);
+      dire("💿 Sillon fait le master et l'envoie à Studio…");
+      const r3 = await Pont.commander("sillon", "exporter", { vers: "studio" }, 5 * 60000);
+      const colis = r3 && r3.id && await Pont.prendre(r3.id);
+      if (!colis || colis.type !== "audio") throw new Error("le nouveau mix est introuvable dans la Boîte.");
+      scene.mettreEnAvant(null);
+      afficher(colis, r3, { orchestre: true });
+      dire("C'est mixé ! Ton enregistrement fait maintenant partie du morceau. Appuie sur ▶ : tes instruments jouent dans Orchestre en même temps." +
+        (decale ? " (Attention : ton enregistrement est à " + Math.round(e.bpm) + " BPM et le morceau à " + Math.round(m.bpm) + " BPM, ça peut ne pas tomber juste.)" : ""), "ok");
+    } catch (er) {
+      if (scene) { scene.mettreEnAvant(null); scene.marquerErreur(app); }
+      dire(nomApp(app) + " : " + er.message, "erreur");
+    }
+    occuper(false);
+  });
+  lPulsar.addEventListener("click", async ev => {
+    ev.preventDefault();
+    if (!colisFinal || occupe) return;
+    const onglet = window.open("", "_blank");               // ouvert tout de suite (sinon le navigateur bloque la fenêtre)
+    try {
+      const id = await Pont.envoyer({ type: "audio", de: "studio", vers: "pulsar", titre: colisFinal.titre || "Morceau", bpm: colisFinal.bpm, donnees });
+      const url = Pont.urlApp("pulsar", { pont: id });
+      if (onglet) { try { onglet.opener = null; } catch (e) { } onglet.location.href = url; }
+      else { lPulsar.href = url; lPulsar.target = "_blank"; dire("Ton navigateur a bloqué l'onglet : clique encore une fois sur le lien Pulsar.", "erreur"); return; }
+      dire("🎯 Le morceau est parti dans Pulsar (nouvel onglet).", "ok");
+    } catch (e) { if (onglet) onglet.close(); dire("Envoi à Pulsar impossible : " + e.message, "erreur"); }
   });
   function majTemps(p, sansCurseur) {
     temps.textContent = fmtTemps(p) + " / " + fmtTemps(duree);
@@ -153,5 +238,9 @@ export function monterFinal() {
   }
   requestAnimationFrame(dessiner);
 
-  return { afficher, cacher: () => { audio.arreter(); sec.hidden = true; } };
+  return {
+    afficher,
+    cacher: () => { audio.arreter(); sec.hidden = true; colisFinal = null; avecOrchestre = false; dire(""); },
+    brancher(o) { scene = o.scene; morceau = o.morceau; },
+  };
 }

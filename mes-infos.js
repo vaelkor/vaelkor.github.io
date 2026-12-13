@@ -86,13 +86,28 @@ const PROJETS = [
     type: "Musique",
     statut: "Terminé",
     date: "2026",
-    resume: "Mes 3 applis de musique réunies sur une seule page : elles s'échangent des sons et fabriquent un morceau ensemble.",
-    description: "Studio met Partition Code, BeatForge et Sillon côte à côte, en direct, et les relie grâce au « Pont » : les applis s'envoient des colis (un son, des notes ou du code) et des câbles lumineux s'allument quand un colis passe de l'une à l'autre. Un seul bouton, « Créer Brise-Tempête », fait fabriquer un morceau de métal de 66 secondes devant toi : Partition Code joue les guitares et la basse, BeatForge la batterie, puis Sillon mixe le tout et renvoie le résultat. On suit chaque étape sur une frise, puis on écoute le morceau avec un spectre animé, on voit sa sonie (LUFS) et sa crête, et on le télécharge en WAV. La Boîte garde tous les colis échangés : on peut les écouter, voir les notes ou le code, les télécharger ou les renvoyer vers une autre appli. Lecture et stop partagés, une appli peut passer en plein écran, et sur téléphone on passe de l'une à l'autre avec des onglets. Tout reste dans le navigateur.",
+    resume: "Mes 4 applis de musique réunies sur une seule page : elles s'échangent des sons et fabriquent un morceau ensemble.",
+    description: "Studio met Partition Code, BeatForge, Sillon et Orchestre côte à côte, en direct, et les relie grâce au « Pont » : les applis s'envoient des colis (un son, des notes ou du code) et des câbles lumineux s'allument quand un colis passe de l'une à l'autre. Un seul bouton, « Créer Brise-Tempête », fait fabriquer un morceau de métal de 66 secondes devant toi : Partition Code joue les guitares et la basse, BeatForge la batterie, puis Sillon mixe le tout et renvoie le résultat. On suit chaque étape sur une frise, puis on écoute le morceau avec un spectre animé, on voit sa sonie (LUFS) et sa crête, et on le télécharge en WAV. La Boîte garde tous les colis échangés : on peut les écouter, voir les notes ou le code, les télécharger ou les renvoyer vers une autre appli. Lecture et stop partagés, une appli peut passer en plein écran, et sur téléphone on passe de l'une à l'autre avec des onglets. Tout reste dans le navigateur.",
     images: ["images/studio.jpg"],
     emoji: "🎛️",
     outils: ["HTML / CSS / JS", "Web Audio", "BroadcastChannel", "IndexedDB", "Canvas"],
     liens: [
       { texte: "Ouvrir Studio", url: "projets/studio/" },
+    ],
+  },
+
+  {
+    titre: "Orchestre",
+    type: "Musique",
+    statut: "Terminé",
+    date: "2026",
+    resume: "13 instruments à jouer au clavier, à la souris ou au doigt, avec la partition qui défile.",
+    description: "Piano, guitare saturée, basse, violon, batterie, flûte, trompette, synthés, marimba, harpe… Orchestre réunit 13 instruments jouables directement dans le navigateur. On s'enregistre piste par piste, on superpose ses prises, puis le mode Spectacle montre les instruments qui jouent tout seuls pendant que la partition défile dessous. Trois morceaux de démo pour commencer. Orchestre est aussi relié à Studio : on peut jouer par-dessus un morceau et y ajouter son enregistrement.",
+    images: ["images/orchestre.jpg"],
+    emoji: "🎹",
+    outils: ["HTML / CSS / JS", "Web Audio", "PWA"],
+    liens: [
+      { texte: "Ouvrir Orchestre", url: "projets/orchestre/" },
     ],
   },
 
@@ -123,6 +138,21 @@ const PROJETS = [
     outils: ["HTML / CSS / JS", "WebGL", "WebCodecs", "PWA"],
     liens: [
       { texte: "Ouvrir Bobine", url: "projets/bobine/" },
+    ],
+  },
+
+  {
+    titre: "Pulsar",
+    type: "Jeu",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Un jeu de rythme néon : les notes foncent vers toi, tape en rythme sur la musique.",
+    description: "Les notes arrivent sur des pistes lumineuses et il faut taper pile au bon moment, au clavier, à la souris ou au doigt. Quatre de mes morceaux sont inclus, avec 4 difficultés chacun (Facile, Normal, Difficile, Expert). Les niveaux sont fabriqués automatiquement à partir du son : on peut donc importer son propre morceau et y jouer tout de suite.",
+    images: ["images/pulsar.jpg"],
+    emoji: "🎯",
+    outils: ["HTML / CSS / JS", "Canvas", "Web Audio", "PWA"],
+    liens: [
+      { texte: "Jouer à Pulsar", url: "projets/pulsar/" },
     ],
   },
 

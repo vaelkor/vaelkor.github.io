@@ -1,5 +1,5 @@
 // Studio — « Créer le morceau » : pilote les 3 applis étape par étape (Brise-Tempête ou Le Calme et la Foudre)
-import { $, el, LES3, nomApp, iconeApp, couleurApp, attendre } from "./outils.js";
+import { $, el, LES3, LES4, nomApp, iconeApp, couleurApp, attendre } from "./outils.js";
 import * as Calme from "./calme.js";
 
 const MIN = 60000;
@@ -287,7 +287,7 @@ export function monterBrise({ scene, final }) {
     jeton++;
     clearInterval(minChrono);
     scene.mettreEnAvant(null);
-    LES3.forEach(a => scene.progres(a, null));
+    LES4.forEach(a => scene.progres(a, null));
     ETAPES.forEach(e => { if (li[e.id].l.classList.contains("encours")) marquer(e, null, "Arrêté"); });
     bCreer.disabled = false; bTxt.textContent = "Créer " + M.titre; bStop.hidden = true; choix.forEach(b => { b.disabled = false; });
     ecrire("Fabrication arrêtée. (Une appli peut finir sa tâche en cours de son côté.)");
@@ -311,5 +311,10 @@ export function monterBrise({ scene, final }) {
     ecrire(esc(nomApp(echec.app)) + " se recharge. Clique sur « Réessayer » quand elle est prête (le voyant passe au vert).");
   });
 
-  return { lancer };
+  // le morceau terminé : les colis de ses pistes (pour y ajouter l'enregistrement d'Orchestre), ou null
+  function morceau() {
+    if (!C || !C.idG || !C.idB || !C.master) return null;
+    return { idG: C.idG, idB: C.idB, titre: M.titre, bpm: M.bpm, noms: M.noms.slice(), master: C.master };
+  }
+  return { lancer, morceau };
 }

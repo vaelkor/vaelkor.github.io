@@ -1,7 +1,7 @@
 {
-  "name": "Studio · Partition Code + BeatForge + Sillon",
+  "name": "Studio · Partition Code + BeatForge + Sillon + Orchestre",
   "short_name": "Studio",
-  "description": "Mes 3 applis de musique sur une seule page, reliées par le Pont.",
+  "description": "Mes 4 applis de musique sur une seule page, reliées par le Pont.",
   "lang": "fr",
   "start_url": "./index.html",
   "scope": "./",

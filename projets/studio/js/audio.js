@@ -32,16 +32,18 @@ function buffer(cle, donnees) {
 export function oublier(cle) { buffers.delete(cle); }
 
 // joue un son à partir de `decalage` secondes ; cle = identifiant de ce qui joue
-export function jouer(cle, donnees, decalage = 0) {
+// retard (s) : départ un peu différé, pour démarrer en même temps qu'une autre appli (Orchestre)
+export function jouer(cle, donnees, decalage = 0, retard = 0) {
   arreter(true);
   const c = contexte(), b = buffer(cle, donnees);
   const src = c.createBufferSource();
   src.buffer = b;
   src.connect(gain);
   decalage = Math.max(0, Math.min(b.duration - 0.01, decalage));
-  const moi = { source: src, debut: c.currentTime, decalage, duree: b.duration, cle };
+  const debut = c.currentTime + Math.max(0, retard || 0);
+  const moi = { source: src, debut, decalage, duree: b.duration, cle };
   src.onended = () => { if (courant === moi) { courant = null; prevenir(); } };
-  src.start(0, decalage);
+  src.start(debut, decalage);
   courant = moi;
   prevenir();
 }
@@ -56,5 +58,5 @@ export const enCours = () => (courant ? courant.cle : null);
 // position (s) de ce qui joue pour cette cle, ou null
 export function position(cle) {
   if (!courant || courant.cle !== cle || !ctx) return null;
-  return Math.min(courant.duree, courant.decalage + (ctx.currentTime - courant.debut));
+  return Math.min(courant.duree, courant.decalage + Math.max(0, ctx.currentTime - courant.debut));
 }

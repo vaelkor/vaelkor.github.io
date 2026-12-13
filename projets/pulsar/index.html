@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05030d">
+<title>Pulsar · jeu de rythme néon</title>
+<meta name="description" content="Pulsar : un jeu de rythme néon dans le navigateur. Les notes arrivent sur des pistes, tape en rythme sur la musique ! Les niveaux sont fabriqués automatiquement à partir du son, même avec ton propre morceau. Clavier, souris ou écran tactile. Par vaelkor.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<!-- barre du haut (menus) -->
+<header id="barre" class="barre" hidden>
+  <button id="bRetour" class="b-icone" type="button" aria-label="Retour" title="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="barre-logo" aria-hidden="true">PULSAR</div>
+  <div class="barre-d">
+    <span id="zonePont"></span>
+    <button id="bReglages" class="b-icone" type="button" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+  </div>
+</header>
+
+<main id="ecrans">
+  <!-- ================= accueil ================= -->
+  <section id="e-accueil" class="ecran accueil" aria-labelledby="titreJeu">
+    <div class="acc-centre">
+      <h1 id="titreJeu" class="logo" data-texte="PULSAR">PULSAR</h1>
+      <p class="acc-sous">Les notes foncent vers toi. <b>Tape en rythme</b> sur la musique.</p>
+      <button id="bJouer" class="b-geant" type="button"><span>Jouer</span></button>
+      <div class="acc-liens">
+        <button id="bAide" class="b-fin" type="button">Comment jouer ?</button>
+        <button id="bReglagesAcc" class="b-fin" type="button">Réglages</button>
+        <a class="b-fin" href="../../">← Mes projets</a>
+      </div>
+      <p class="acc-touches"><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> ou les flèches · tactile et souris aussi · <span class="acc-son">monte le son 🔊</span></p>
+    </div>
+  </section>
+
+  <!-- ================= aide ================= -->
+  <section id="e-aide" class="ecran panneau-ecran" aria-labelledby="titreAide" hidden>
+    <div class="panneau">
+      <h2 id="titreAide">Comment jouer</h2>
+      <ol class="aide-liste">
+        <li><b>Les notes descendent</b> sur 4 pistes. Quand une note touche la ligne lumineuse en bas, appuie sur la touche de sa piste : <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> (ou <kbd>←</kbd> <kbd>↓</kbd> <kbd>↑</kbd> <kbd>→</kbd>). Sur téléphone, touche la piste.</li>
+        <li><b>Notes longues</b> : garde la touche enfoncée jusqu'au bout de la traînée.</li>
+        <li><b>Accords</b> : deux notes reliées par un trait blanc, appuie sur les deux en même temps.</li>
+        <li><b>Combo</b> : enchaîne sans rater. Tous les 10 coups, ton multiplicateur monte (jusqu'à ×4).</li>
+        <li><b>Énergie</b> : elle baisse quand tu rates. Si elle tombe à zéro, c'est perdu… sauf en mode sans échec.</li>
+        <li><kbd>Échap</kbd> met en pause.</li>
+      </ol>
+      <h3>Précision</h3>
+      <table class="fenetres">
+        <tr><th scope="row" class="j-parfait">PARFAIT</th><td>à 45 millièmes de seconde près</td></tr>
+        <tr><th scope="row" class="j-super">SUPER</th><td>à 90 millièmes près</td></tr>
+        <tr><th scope="row" class="j-bien">BIEN</th><td>à 135 millièmes près</td></tr>
+        <tr><th scope="row" class="j-rate">RATÉ</th><td>plus loin, ou pas appuyé</td></tr>
+      </table>
+      <p class="petit">Les niveaux sont fabriqués <b>automatiquement</b> en écoutant le morceau : le jeu repère les coups de batterie, les basses et les sons tenus. Tu peux même importer ta propre musique !</p>
+      <button class="b-plein" type="button" data-fermer>J'ai compris</button>
+    </div>
+  </section>
+
+  <!-- ================= choix du morceau ================= -->
+  <section id="e-morceaux" class="ecran liste-ecran" aria-labelledby="titreMorceaux" hidden>
+    <h2 id="titreMorceaux" class="titre-ecran">Choisis ton morceau</h2>
+    <div id="cartes" class="cartes" role="list"></div>
+    <input id="fichier" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" hidden>
+  </section>
+
+  <!-- ================= choix de la difficulté ================= -->
+  <section id="e-difficulte" class="ecran liste-ecran" aria-labelledby="dTitre" hidden>
+    <div class="diff-tete">
+      <p id="dInfo" class="surtitre"></p>
+      <h2 id="dTitre" class="titre-ecran"></h2>
+    </div>
+    <div id="diffs" class="diffs" role="radiogroup" aria-label="Difficulté"></div>
+    <div class="diff-options">
+      <div class="opt" id="optPistes">
+        <span>Pistes en Expert</span>
+        <div class="seg" role="radiogroup" aria-label="Nombre de pistes en Expert">
+          <button type="button" data-pistes="4" role="radio">4</button>
+          <button type="button" data-pistes="5" role="radio">5</button>
+          <button type="button" data-pistes="6" role="radio">6</button>
+        </div>
+      </div>
+      <label class="opt interrupteur"><input id="optSansEchec" type="checkbox"><span class="int"></span><span>Mode sans échec <small>(l'énergie peut tomber à zéro, tu continues)</small></span></label>
+    </div>
+    <button id="bLancer" class="b-geant" type="button"><span>C'est parti</span></button>
+  </section>
+
+  <!-- ================= chargement ================= -->
+  <section id="e-chargement" class="ecran" aria-live="polite" hidden>
+    <div class="charge">
+      <div class="charge-anneau" aria-hidden="true"></div>
+      <p id="chTexte">Je prépare le morceau…</p>
+      <div class="charge-barre"><span id="chBarre"></span></div>
+      <p id="chErreur" class="erreur" hidden></p>
+      <button id="chRetour" class="b-fin" type="button" hidden>Retour</button>
+    </div>
+  </section>
+
+  <!-- ================= pause ================= -->
+  <section id="e-pause" class="ecran voile" aria-labelledby="titrePause" hidden>
+    <div class="panneau petit-panneau">
+      <h2 id="titrePause">Pause</h2>
+      <button id="pReprendre" class="b-plein" type="button">Reprendre</button>
+      <button id="pRecommencer" class="b-ligne" type="button">Recommencer</button>
+      <button id="pQuitter" class="b-ligne" type="button">Quitter le morceau</button>
+    </div>
+  </section>
+
+  <!-- ================= résultats ================= -->
+  <section id="e-resultats" class="ecran liste-ecran" aria-labelledby="rTitre" hidden>
+    <div class="res">
+      <div class="res-g">
+        <p id="rInfo" class="surtitre"></p>
+        <h2 id="rTitre" class="titre-ecran"></h2>
+        <div class="res-note"><span id="rNote" class="note-geante">S</span><span id="rRecord" class="record" hidden>Nouveau record !</span></div>
+        <p id="rScore" class="res-score">0</p>
+        <p id="rMessage" class="res-msg"></p>
+      </div>
+      <div class="res-d">
+        <dl class="stats">
+          <div><dt class="j-parfait">Parfait</dt><dd id="sParfait">0</dd></div>
+          <div><dt class="j-super">Super</dt><dd id="sSuper">0</dd></div>
+          <div><dt class="j-bien">Bien</dt><dd id="sBien">0</dd></div>
+          <div><dt class="j-rate">Raté</dt><dd id="sRate">0</dd></div>
+          <div><dt>Précision</dt><dd id="sPrecision">0 %</dd></div>
+          <div><dt>Combo max</dt><dd id="sCombo">0</dd></div>
+          <div><dt>Notes longues</dt><dd id="sTenues">0</dd></div>
+          <div><dt>Écart moyen</dt><dd id="sEcart">0 ms</dd></div>
+        </dl>
+        <figure class="graphe">
+          <figcaption>Ta précision pendant le morceau <small>(points : tes frappes · ligne rose : précision · traits rouges : ratés)</small></figcaption>
+          <canvas id="rGraphe" role="img" aria-label="Graphique de précision dans le temps"></canvas>
+        </figure>
+        <div class="res-btns">
+          <button id="rRejouer" class="b-plein" type="button">Rejouer</button>
+          <button id="rDiff" class="b-ligne" type="button">Autre difficulté</button>
+          <button id="rMorceaux" class="b-ligne" type="button">Autre morceau</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= réglages ================= -->
+  <section id="e-reglages" class="ecran liste-ecran" aria-labelledby="titreReglages" hidden>
+    <h2 id="titreReglages" class="titre-ecran">Réglages</h2>
+    <div class="reglages">
+      <div class="bloc">
+        <h3>Jeu</h3>
+        <label class="ligne-reg"><span>Vitesse de défilement <b id="vVitesse"></b></span><input id="rVitesse" type="range" min="0.5" max="2.5" step="0.1"></label>
+        <label class="ligne-reg"><span>Volume de la musique <b id="vMusique"></b></span><input id="rMusique" type="range" min="0" max="1" step="0.05"></label>
+        <label class="ligne-reg"><span>Bruit des frappes <b id="vEffets"></b></span><input id="rEffets" type="range" min="0" max="1" step="0.05"></label>
+        <label class="opt interrupteur"><input id="rReduits" type="checkbox"><span class="int"></span><span>Effets réduits <small>(moins de particules, pas de secousse ni d'éclair)</small></span></label>
+      </div>
+      <div class="bloc">
+        <h3>Latence</h3>
+        <p class="petit">Si tes frappes sont toujours un peu en avance ou en retard, règle ça ici. Le plus simple : lance un test.</p>
+        <label class="ligne-reg"><span>Décalage du son <b id="vDecA"></b></span><input id="rDecA" type="range" min="-250" max="250" step="1"></label>
+        <label class="ligne-reg"><span>Décalage de l'image <b id="vDecV"></b></span><input id="rDecV" type="range" min="-250" max="250" step="1"></label>
+        <div class="btns-ligne">
+          <button id="bCalibV" class="b-ligne" type="button">Test sans son (visuel)</button>
+          <button id="bCalibA" class="b-ligne" type="button">Test avec métronome 🔊</button>
+        </div>
+      </div>
+      <div class="bloc">
+        <h3>Touches</h3>
+        <p class="petit">Clique sur une touche puis appuie sur celle que tu veux.</p>
+        <div id="touches"></div>
+        <button id="bTouchesDefaut" class="b-fin" type="button">Remettre les touches d'origine</button>
+      </div>
+      <div class="bloc">
+        <h3>Sauvegarde</h3>
+        <p class="petit">Tes records et tes réglages restent dans ce navigateur.</p>
+        <button id="bEffacer" class="b-ligne danger" type="button">Effacer mes records</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= calibrage ================= -->
+  <section id="e-calibrage" class="ecran" aria-labelledby="cTitre" hidden>
+    <div class="panneau calib">
+      <h2 id="cTitre">Test de latence</h2>
+      <p id="cConsigne"></p>
+      <button id="cCible" class="calib-cible" type="button" aria-label="Tape ici en rythme"><span></span></button>
+      <p id="cResultat" class="calib-res" aria-live="polite">Appuie sur <kbd>Espace</kbd> ou touche le cercle.</p>
+      <div class="btns-ligne">
+        <button id="cGarder" class="b-plein" type="button" disabled>Garder ce réglage</button>
+        <button id="cAnnuler" class="b-ligne" type="button">Annuler</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- pendant le jeu -->
+<button id="bPause" class="b-pause" type="button" aria-label="Pause" title="Pause (Échap)" hidden><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+<p id="annonce" class="visuellement-cache" aria-live="polite"></p>
+
+<script src="../commun/pont.js"></script>
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>

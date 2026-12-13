@@ -26,6 +26,8 @@
     partition: { nom: "Partition Code", dossier: "partition-code", icone: "🎼", couleur: "#3b82f6" },
     beatforge: { nom: "BeatForge", dossier: "beatforge", icone: "🥁", couleur: "#c026d3" },
     sillon: { nom: "Sillon", dossier: "sillon", icone: "💿", couleur: "#a855f7" },
+    orchestre: { nom: "Orchestre", dossier: "orchestre", icone: "🎹", couleur: "#22d3ee" },
+    pulsar: { nom: "Pulsar", dossier: "pulsar", icone: "🎯", couleur: "#ec4899" },
     studio: { nom: "Studio", dossier: "studio", icone: "🎛️", couleur: "#f59e0b" },
   };
   const TYPES = { audio: "Son", notes: "Notes", code: "Code" };

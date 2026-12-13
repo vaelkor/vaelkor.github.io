@@ -1,4 +1,4 @@
-/* Studio — réunit Partition Code, BeatForge et Sillon · thème nuit violet / rose / ambre */
+/* Studio — réunit Partition Code, BeatForge, Sillon et Orchestre · thème nuit violet / rose / ambre */
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
   --fond:#07050c;--fond2:#0c0816;--panel:#110c1c;--panel2:#171027;--panel3:#1e1533;
@@ -148,12 +148,30 @@ main{padding:0 clamp(14px,3vw,34px)}
 .bt-dl:hover{transform:translateY(-2px)}
 .bt-dl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
+/* ---------- Orchestre : jouer par-dessus ---------- */
+.orch{margin-top:16px;padding:14px 16px;border-radius:18px;border:1px solid rgba(34,211,238,.35);background:linear-gradient(135deg,rgba(34,211,238,.1),rgba(167,139,250,.06) 60%,transparent)}
+.orch-tete{display:flex;gap:12px;align-items:flex-start}
+.orch-ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:rgba(34,211,238,.16);box-shadow:0 0 22px -6px #22d3ee}
+.orch h3{font-size:16px;margin-bottom:2px}
+.orch-txt{color:#d4def5;font-size:14px;max-width:860px}
+.orch-txt b{color:#67e8f9}
+.orch-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.orch-btns .bt.plein{background:linear-gradient(135deg,#0891b2,#7c3aed 60%,#db2777)}
+.bt-pulsar{border-color:rgba(236,72,153,.5)}
+.bt-pulsar:hover{background:rgba(236,72,153,.15)!important}
+.bt.off{opacity:.4;pointer-events:none}
+.orch-etat{margin-top:10px;font-size:13.5px;color:var(--doux);min-height:1.2em}
+.orch-etat:empty{display:none}
+.orch-etat[data-genre="ok"]{color:#a7f3d0}
+.orch-etat[data-genre="erreur"]{color:#fecdd3}
+
 /* ---------- les applis en direct ---------- */
 .scene{margin:30px 0 10px;outline:none}
 .onglets{display:none}
 .baie{position:relative;height:92px;margin-bottom:-1px}
 .baie canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (min-width:1640px){.grille{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .panneau{--c:#a78bfa;position:relative;display:flex;flex-direction:column;border-radius:var(--rayon);border:1px solid var(--ligne2);background:var(--panel);box-shadow:var(--ombre);transition:opacity .35s,transform .35s,box-shadow .35s,border-color .35s;min-width:0}
 .panneau.repos{opacity:.55;transform:scale(.985)}
 .panneau.actif{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 50px -6px var(--c),var(--ombre)}

@@ -8,7 +8,10 @@ export function el(tag, cls, txt) {
   return e;
 }
 export const P = () => window.Pont;
+// les 3 applis qui fabriquent les morceaux démo (le « Réveil » n'attend qu'elles)
 export const LES3 = ["partition", "beatforge", "sillon"];
+// toutes les applis de la scène (Orchestre en 4e : instruments jouables, enregistrement)
+export const LES4 = ["partition", "beatforge", "sillon", "orchestre"];
 export const attendre = ms => new Promise(r => setTimeout(r, ms));
 export const nomApp = a => (window.Pont && window.Pont.APPS[a] ? window.Pont.APPS[a].nom : a);
 export const iconeApp = a => (window.Pont && window.Pont.APPS[a] ? window.Pont.APPS[a].icone : "•");

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060d">
+<title>Orchestre · joue de 13 instruments dans ton navigateur</title>
+<meta name="description" content="Orchestre : piano, guitare saturée, basse, violon, batterie, flûte, trompette, synthés, marimba, harpe… joue au clavier, à la souris ou au doigt, enregistre tes pistes et regarde tes instruments jouer avec la partition qui défile. Par vaelkor.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg?v=1" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<a class="saut" href="#estrade">Aller à l'instrument</a>
+
+<!-- ======================= écran d'accueil ======================= -->
+<div id="accueil" class="accueil" hidden>
+  <div class="acc-boite" role="dialog" aria-modal="true" aria-labelledby="accTitre">
+    <img class="acc-ic" src="icon.svg?v=1" alt="" width="76" height="76">
+    <h1 id="accTitre" class="acc-logo">Orchestre</h1>
+    <p class="acc-sous">13 instruments à jouer au clavier, à la souris ou au doigt. Enregistre-toi, superpose tes pistes, et regarde tes instruments jouer avec la partition qui défile.</p>
+    <div class="acc-demos" id="accDemos"></div>
+    <button id="accGo" class="bt-geant" type="button"><span aria-hidden="true">🎹</span> Commencer à jouer</button>
+    <p class="acc-astuce">Touches <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>… pour les notes · <kbd>W</kbd> <kbd>X</kbd> pour l'octave · <kbd>Espace</kbd> pour le sustain</p>
+  </div>
+</div>
+
+<!-- ======================= en-tête et transport ======================= -->
+<header class="haut">
+  <div class="marque">
+    <img class="marque-ic" src="icon.svg?v=1" alt="" width="40" height="40">
+    <div class="marque-txt">
+      <span class="logo">Orchestre</span>
+      <input id="titre" class="titre" type="text" maxlength="60" value="Mon morceau" aria-label="Titre du morceau" spellcheck="false">
+    </div>
+  </div>
+
+  <div class="transport" role="group" aria-label="Lecture et enregistrement">
+    <button id="bDebut" class="bt-rond petit" type="button" aria-label="Revenir au début" title="Revenir au début">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM20 5v14L9 12z"/></svg></button>
+    <button id="bJouer" class="bt-rond jouer" type="button" aria-label="Lecture" title="Lecture">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4.5v15l13-7.5z"/><path class="i-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+    <button id="bStop" class="bt-rond" type="button" aria-label="Stop" title="Stop (Échap)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button>
+    <button id="bEnr" class="bt-rond enr" type="button" aria-label="Enregistrer une prise" title="Enregistrer (décompte d'une mesure)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg></button>
+    <div class="lcd" title="Position : mesure.temps"><b id="lcdPos">1.1</b><small id="lcdQuoi">mesure</small></div>
+    <label class="lcd lcd-tempo" title="Tempo"><input id="tempo" type="number" min="40" max="240" step="1" value="110" aria-label="Tempo en BPM"><small>BPM</small></label>
+    <button id="bMetro" class="bascule" type="button" aria-pressed="true" title="Métronome"><span aria-hidden="true">♩</span> Métro</button>
+    <label class="choix" title="Quantification : cale les notes enregistrées sur la grille">Caler
+      <select id="quantif" aria-label="Quantification">
+        <option value="0">non</option><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25" selected>1/16</option>
+      </select></label>
+  </div>
+
+  <div class="haut-d">
+    <span id="zonePont" class="zone-pont"></span>
+    <button id="bProjets" class="bt-fin" type="button" aria-label="Mes projets">📁 <span class="txt">Projets</span></button>
+    <button id="bAide" class="bt-fin rond-aide" type="button" aria-label="Aide et raccourcis">?</button>
+  </div>
+</header>
+
+<nav id="instruments" class="instruments" aria-label="Choisir un instrument"></nav>
+
+<main class="plateau">
+  <section class="scene-jeu" aria-label="L'instrument">
+    <div class="barre-outils">
+      <div class="seg" role="tablist" aria-label="Affichage">
+        <button id="ongJouer" role="tab" type="button" aria-selected="true" data-vue="jouer">🎹 Jouer</button>
+        <button id="ongSpect" role="tab" type="button" aria-selected="false" data-vue="spectacle">✨ Spectacle</button>
+      </div>
+      <div class="outil" id="outilOctave">
+        <button id="octMoins" class="mini-bt" type="button" aria-label="Octave plus grave (touche W)" title="Octave plus grave (W)">−</button>
+        <b id="octave" class="oct-val">Oct. 4</b>
+        <button id="octPlus" class="mini-bt" type="button" aria-label="Octave plus aiguë (touche X)" title="Octave plus aiguë (X)">+</button>
+      </div>
+      <label class="outil">Ton
+        <select id="tonique" aria-label="Tonique"></select>
+        <select id="mode" aria-label="Mode"><option value="majeur">majeur</option><option value="mineur">mineur</option></select>
+      </label>
+      <button id="bGamme" class="bascule" type="button" aria-pressed="false" title="Seules les notes de la gamme s'allument (impossible de faire une fausse note)">Gamme</button>
+      <button id="bEtiq" class="bascule" type="button" aria-pressed="true" title="Afficher les touches du clavier sur les notes">⌨ Touches</button>
+      <span id="sustain" class="sustain" title="Maintiens Espace pour prolonger les notes">Sustain</span>
+      <label class="outil vol" title="Volume de cet instrument">🔊 <input id="volInstr" type="range" min="0" max="1.4" step="0.01" value="0.9" aria-label="Volume de l'instrument"></label>
+    </div>
+    <div id="estrade" class="estrade" tabindex="-1">
+      <div id="vueJeu" class="vue-jeu"></div>
+      <div id="spectacle" class="spectacle" hidden></div>
+      <div id="decompte" class="decompte" aria-live="assertive" hidden></div>
+    </div>
+  </section>
+
+  <aside class="cote" aria-labelledby="pistesTitre">
+    <div class="cote-tete">
+      <h2 id="pistesTitre">Pistes</h2>
+      <button id="bAnnuler" class="bt-fin" type="button" disabled title="Annuler la dernière prise">↶ Annuler la prise</button>
+    </div>
+    <ul id="pistes" class="pistes"></ul>
+    <div id="accomp" class="accomp" hidden></div>
+    <p id="astuce" class="astuce">Choisis un instrument, appuie sur <b>⏺</b> : après 4 clics de décompte, tout ce que tu joues est enregistré sur la piste de cet instrument. Refais ⏺ avec un autre instrument pour superposer.</p>
+  </aside>
+</main>
+
+<section class="partition-zone" aria-labelledby="partTitre">
+  <div class="p-barre">
+    <h2 id="partTitre">Partition</h2>
+    <div class="seg" role="tablist" aria-label="Type de partition">
+      <button id="modePortee" role="tab" type="button" aria-selected="true" data-mode="portee">𝄞 Portée</button>
+      <button id="modeRoll" role="tab" type="button" aria-selected="false" data-mode="roll">▦ Piano-roll</button>
+    </div>
+    <span class="p-aide">Clique pour placer le curseur · glisse pour défiler</span>
+    <div class="zoom">
+      <button id="zMoins" class="mini-bt" type="button" aria-label="Dézoomer">−</button>
+      <button id="zPlus" class="mini-bt" type="button" aria-label="Zoomer">+</button>
+    </div>
+  </div>
+  <div class="p-cadre"><canvas id="partition" role="img" aria-label="Partition des pistes avec le curseur de lecture"></canvas></div>
+</section>
+
+<footer class="pied">Orchestre · fait par vaelkor · tous les sons sont fabriqués en direct par ton navigateur · <a href="../studio/">Studio</a> · <a href="../../">Mes projets</a></footer>
+
+<!-- ======================= projets ======================= -->
+<dialog id="dlgProjets" class="dlg" aria-labelledby="dlgPTitre">
+  <div class="dlg-tete"><h2 id="dlgPTitre">Mes projets</h2><button class="dlg-x" type="button" data-fermer aria-label="Fermer">✕</button></div>
+  <p class="dlg-txt">Tes morceaux sont sauvegardés tout seuls dans ce navigateur.</p>
+  <div class="dlg-btns"><button id="bNouveau" class="bt plein" type="button">＋ Nouveau projet</button></div>
+  <ul id="listeProjets" class="liste-projets"></ul>
+  <h3 class="dlg-h3">Démos</h3>
+  <div id="dlgDemos" class="acc-demos petit"></div>
+</dialog>
+
+<dialog id="dlgAide" class="dlg" aria-labelledby="dlgATitre">
+  <div class="dlg-tete"><h2 id="dlgATitre">Comment jouer</h2><button class="dlg-x" type="button" data-fermer aria-label="Fermer">✕</button></div>
+  <div class="aide-grille">
+    <div><h3>Notes</h3><p>Touches blanches : <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>M</kbd><br>Touches noires : <kbd>Z</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd><br>Octave : <kbd>W</kbd> plus grave, <kbd>X</kbd> plus aigu</p></div>
+    <div><h3>Jeu</h3><p><kbd>Espace</kbd> sustain (les notes continuent) · <kbd>Maj</kbd> + touche : plus fort · <kbd>Échap</kbd> stop<br>À la souris ou au doigt : plus tu tapes bas sur une touche (ou au centre d'un fût), plus c'est fort. Plusieurs doigts à la fois, ça marche.</p></div>
+    <div><h3>Batterie</h3><p><kbd>Q</kbd> grosse caisse · <kbd>S</kbd> caisse claire · <kbd>D</kbd> charley fermé · <kbd>F</kbd> ouvert · <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> toms · <kbd>K</kbd> crash · <kbd>L</kbd> ride · <kbd>M</kbd> china · <kbd>Z</kbd> clap · <kbd>E</kbd> cercle</p></div>
+    <div><h3>Enregistrer</h3><p>⏺ lance 4 clics de décompte, puis enregistre ce que tu joues sur la piste de l'instrument choisi, en écoutant les autres pistes. « Caler » range tes notes sur la grille (1/16 = double croche). ↶ annule la dernière prise.</p></div>
+    <div><h3>Gamme</h3><p>Avec « Gamme », seules les notes de la tonalité s'allument et le clavier joue la gamme : impossible de faire une fausse note.</p></div>
+    <div><h3>Le Pont</h3><p>Le bouton <span class="mini-pont">⇄ Pont</span> envoie tes notes ou le son de tes pistes aux autres applis (Studio, Sillon, BeatForge…) et reçoit des partitions ou un morceau d'accompagnement pour jouer dessus.</p></div>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="../commun/pont.js"></script>
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>

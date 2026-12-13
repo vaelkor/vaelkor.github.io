@@ -1,14 +1,15 @@
-// Studio — les 3 applis en direct (iframes), voyants, onglets, plein écran, câbles animés
-import { $, el, LES3, nomApp, iconeApp, couleurApp, preparerToile } from "./outils.js";
+// Studio — les 4 applis en direct (iframes), voyants, onglets, plein écran, câbles animés
+import { $, el, LES4, nomApp, iconeApp, couleurApp, preparerToile } from "./outils.js";
 
-const ROLES = { partition: "Guitares et basse", beatforge: "Batterie", sillon: "Mixage" };
+const ROLES = { partition: "Guitares et basse", beatforge: "Batterie", sillon: "Mixage", orchestre: "Tes instruments" };
 const ATTENTES = {
   partition: "Python se charge : ça peut prendre jusqu'à une minute la première fois.",
   beatforge: "La boîte à rythmes prépare ses sons.",
   sillon: "Le studio de remix démarre.",
+  orchestre: "Les instruments s'accordent.",
 };
-const NOEUDS = ["partition", "beatforge", "sillon", "studio"];
-const COURTS = { partition: "Partition", beatforge: "BeatForge", sillon: "Sillon", studio: "Studio" };
+const NOEUDS = ["partition", "beatforge", "sillon", "orchestre", "studio"];
+const COURTS = { partition: "Partition", beatforge: "BeatForge", sillon: "Sillon", orchestre: "Orchestre", studio: "Studio" };
 const SVG = {
   recharger: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
   agrandir: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
@@ -31,7 +32,7 @@ export function monterScene({ surArrivee } = {}) {
   const modeOnglets = matchMedia("(max-width: 860px)");
 
   // ---------------------------------------------------------------- panneaux
-  LES3.forEach(app => {
+  LES4.forEach(app => {
     const c = couleurApp(app);
     const pan = el("article", "panneau");
     pan.id = "pan-" + app; pan.dataset.app = app; pan.style.setProperty("--c", c);
@@ -109,7 +110,7 @@ export function monterScene({ surArrivee } = {}) {
   // ---------------------------------------------------------------- onglets (téléphone)
   function choisirOnglet(app, focus) {
     ongletActif = app;
-    LES3.forEach(a => {
+    LES4.forEach(a => {
       const sel = a === app;
       P[a].onglet.setAttribute("aria-selected", String(sel));
       P[a].onglet.tabIndex = sel ? 0 : -1;
@@ -119,17 +120,17 @@ export function monterScene({ surArrivee } = {}) {
     requestAnimationFrame(placer);
   }
   onglets.addEventListener("keydown", e => {
-    const i = LES3.indexOf(ongletActif);
+    const i = LES4.indexOf(ongletActif), n = LES4.length;
     let j = null;
-    if (e.key === "ArrowRight") j = (i + 1) % 3;
-    else if (e.key === "ArrowLeft") j = (i + 2) % 3;
+    if (e.key === "ArrowRight") j = (i + 1) % n;
+    else if (e.key === "ArrowLeft") j = (i + n - 1) % n;
     else if (e.key === "Home") j = 0;
-    else if (e.key === "End") j = 2;
-    if (j != null) { e.preventDefault(); choisirOnglet(LES3[j], true); }
+    else if (e.key === "End") j = n - 1;
+    if (j != null) { e.preventDefault(); choisirOnglet(LES4[j], true); }
   });
   function appliquerMode() {
     const tel = modeOnglets.matches;
-    LES3.forEach(a => {
+    LES4.forEach(a => {
       const p = P[a].panneau;
       if (tel) { p.setAttribute("role", "tabpanel"); p.setAttribute("aria-labelledby", P[a].onglet.id); }
       else { p.removeAttribute("role"); p.removeAttribute("aria-labelledby"); }
@@ -165,7 +166,7 @@ export function monterScene({ surArrivee } = {}) {
   // ---------------------------------------------------------------- voyants de présence
   function majVoyants() {
     const pres = Pont.presents();
-    LES3.forEach(a => {
+    LES4.forEach(a => {
       const e = P[a];
       let etat, txt;
       if (pres[a]) { etat = "ok"; txt = "connectée au Pont"; }
@@ -206,13 +207,13 @@ export function monterScene({ surArrivee } = {}) {
 
   // l'appli en panne est entourée de rouge (null = plus aucune)
   function marquerErreur(app) {
-    LES3.forEach(a => P[a].panneau.classList.toggle("en-erreur", a === app));
+    LES4.forEach(a => P[a].panneau.classList.toggle("en-erreur", a === app));
   }
   // l'appli qui travaille est mise en avant, les autres un peu en retrait
   function mettreEnAvant(app, cable) {
     if (app) marquerErreur(null);
     enAvant = app ? { app, cable } : null;
-    LES3.forEach(a => {
+    LES4.forEach(a => {
       P[a].panneau.classList.toggle("actif", a === app);
       P[a].panneau.classList.toggle("repos", !!app && a !== app);
       P[a].onglet.classList.toggle("actif", a === app);
@@ -223,17 +224,19 @@ export function monterScene({ surArrivee } = {}) {
 
   // ---------------------------------------------------------------- câbles et particules
   const pos = {};                      // app -> x (px CSS dans la baie)
-  let W = 0, H = 0;
+  let W = 0, H = 0, aligne = false;    // aligne : les panneaux sont tous sur une seule rangée
   const particules = [], ondes = [];
   const chaleur = {};                  // "a|b" -> 0..1 (câble qui vient de servir)
   const cle = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
   function placer() {
     const r = baie.getBoundingClientRect();
     W = r.width; H = r.height;
-    const visibles = LES3.filter(a => P[a].panneau.offsetParent !== null && !P[a].panneau.classList.contains("agrandi"));
-    if (!modeOnglets.matches && visibles.length === 3) {
-      LES3.forEach(a => { const p = P[a].panneau.getBoundingClientRect(); pos[a] = p.left + p.width / 2 - r.left; });
-      const s = P.sillon.panneau.getBoundingClientRect();
+    const visibles = LES4.filter(a => P[a].panneau.offsetParent !== null && !P[a].panneau.classList.contains("agrandi"));
+    const hauts = new Set(visibles.map(a => Math.round(P[a].panneau.getBoundingClientRect().top)));
+    aligne = !modeOnglets.matches && visibles.length === LES4.length && hauts.size === 1;
+    if (aligne) {
+      LES4.forEach(a => { const p = P[a].panneau.getBoundingClientRect(); pos[a] = p.left + p.width / 2 - r.left; });
+      const s = P[LES4[LES4.length - 1]].panneau.getBoundingClientRect();
       pos.studio = Math.min(W - 26, s.right - r.left - 26);
     } else {
       NOEUDS.forEach((a, i) => { pos[a] = W * (i + 0.5) / NOEUDS.length; });
@@ -331,7 +334,7 @@ export function monterScene({ surArrivee } = {}) {
     }
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
     // prises
-    const tel = modeOnglets.matches;
+    const tel = !aligne;
     NOEUDS.forEach(a => {
       const x = pos[a], y = Y0(), c = couleurApp(a), on = a === "studio" || pres[a];
       if (!tel && a !== "studio") {           // petit cordon jusqu'au cadre de l'appli
