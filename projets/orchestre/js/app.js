@@ -2,7 +2,7 @@
 import { $, $$, el, clamp, nomClasse, gammeDe, armure, nomTon, lireTon, BLANCHES, DEMI_BLANCHES, NOIRES, RANGEE_HAUTE, GAMMES, etiquette, lireDisposition } from "./util.js";
 import { INSTRUMENTS, INSTR, KIT, nomCourt } from "./instruments.js";
 import { creerVue } from "./vues.js";
-import { creerLecteur, rendreHorsLigne } from "./lecteur.js";
+import { creerLecteur, rendreHorsLigne } from "./lecteur.js?v=3";
 import { creerPartition } from "./partition.js";
 import { creerScene } from "./scene.js";
 import { DEMOS } from "./demos.js";
