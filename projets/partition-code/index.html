@@ -154,7 +154,7 @@ button.tg[aria-pressed=true]{background:var(--blue);border-color:var(--blue);col
     <div class="bar">
       <select id="ex" aria-label="Exemples"><option value="">Exemples…</option></select>
       <select id="mine" aria-label="Mes morceaux"></select>
-      <input type="file" id="fichier" accept=".py,.js,.txt,.mid,.midi,text/plain,audio/midi" hidden>
+      <input type="file" id="fichier" accept=".py,.js,.txt,.vmus,.mid,.midi,text/plain,audio/midi" hidden>
       <span class="grow"></span>
       <button class="b main" id="run" title="Lancer le code (Ctrl + Entrée)">▶ Lancer</button>
     </div>
@@ -2722,7 +2722,7 @@ $("zm").onclick = () => setZoom(-1);
 const mine = () => { try { return JSON.parse(store.get("pc-mine") || "[]"); } catch { return []; } };
 function fillMine() {
   const list = mine();
-  $("mine").innerHTML = '<option value="">Mes morceaux…</option><option value="save">💾 Enregistrer sous… (Ctrl+S)</option><option value="file">📂 Ouvrir un fichier (.py, .js, .mid)…</option>'
+  $("mine").innerHTML = '<option value="">Mes morceaux…</option><option value="save">💾 Enregistrer sous… (Ctrl+S)</option><option value="file">📂 Ouvrir un fichier (.py, .js, .vmus, .mid)…</option>'
     + (list.length ? '<optgroup label="Ouvrir">' + list.map((m, i) => `<option value="o${i}">${escH(m.n)} (${m.l === "py" ? "Python" : "JS"})</option>`).join("") + "</optgroup>"
     + (inStudio() ? "" : '<optgroup label="Supprimer">' + list.map((m, i) => `<option value="d${i}">✕ ${escH(m.n)}</option>`).join("") + "</optgroup>") : "");
 }
@@ -2788,6 +2788,17 @@ $("fichier").onchange = async e => {
   }
   if (f.size > 500000) return out("Fichier de code trop gros.", "err");
   curName = null;
+  const txt = new TextDecoder().decode(buf);
+  if (/^﻿?\s*(?:♫\s*)?VMUS\s+\d/i.test(txt)) {      // morceau .vmus : on prend sa section « == partition py|js »
+    const r = /^==\s*partition\s*(py|js)?[^\n]*\n([\s\S]*?)(?=^==\s*\S|(?![\s\S]))/im.exec(txt);
+    if (!r || !r[2].trim()) return out("Ce morceau .vmus n'a pas de partition (section « == partition py »). Sa batterie s'ouvre dans BeatForge, et le tout dans Studio.", "err");
+    const titreV = /^titre\s*:\s*(.+)$/im.exec(txt.split(/^==/m)[0]);
+    let code = r[2].replace(/\s+$/, "") + "\n";
+    if (titreV && !/^\s*titre\s*\(/m.test(code)) code = "titre(" + JSON.stringify(titreV[1].trim()) + ")\n" + code;
+    openCode((r[1] || "py").toLowerCase(), code);
+    out(`Morceau .vmus ouvert : la partition. La batterie se joue dans BeatForge (ou ouvre le fichier dans Studio pour tout entendre).`, "ok");
+    return;
+  }
   openCode(/\.js$/i.test(f.name) ? "js" : /\.py$/i.test(f.name) ? "py" : lang, new TextDecoder().decode(buf));
 };
 fillMine();

@@ -1,0 +1,193 @@
+♫ VMUS 1
+# Supernova : un morceau Vaelkor, à ouvrir dans Studio (ou Partition Code / BeatForge)
+titre: Supernova
+bpm: 174
+tonalite: la mineur
+mesure: 4/4
+mesures: 48
+kit: metal
+
+# Intro 1-8 · Montée 9-16 · Drop 17-32 · Pause 33-40 · Drop final 41-47 · Fin 48
+# Les accords tournent tout le morceau : Am F C G (une mesure chacun)
+
+== partition py
+titre("Supernova")
+tempo(174)
+tonalite("la mineur")
+
+GRILLE = ["Am", "F", "C", "G"]
+def accord_de(mesure):                 # mesure 1, 2, 3... -> son accord
+    return GRILLE[(mesure - 1) % 4]
+
+ARP = {"Am": ["la3", "do4", "mi4", "la4"], "F": ["fa3", "la3", "do4", "fa4"],
+       "C": ["do4", "mi4", "sol4", "do5"], "G": ["sol3", "si3", "re4", "sol4"]}
+PUISSANCE = {"Am": ["la2", "mi3", "la3"], "F": ["fa2", "do3", "fa3"],
+             "C": ["do3", "sol3", "do4"], "G": ["sol2", "re3", "sol3"]}
+BASSE = {"Am": "la1", "F": "fa1", "C": "do2", "G": "sol1"}
+HAUT = {"Am": "la2", "F": "fa2", "C": "do3", "G": "sol2"}
+
+# Le refrain que tout le monde chante (8 mesures)
+REFRAIN = ["mi5:1 mi5:0.5 re5:0.5 do5:1 si4:0.5 do5:0.5",
+           "la4:1.5 do5:0.5 fa5:1 mi5:1",
+           "mi5:1 sol5:0.5 mi5:0.5 re5:1 do5:1",
+           "re5:1.5 si4:0.5 sol4:2",
+           "mi5:1 mi5:0.5 re5:0.5 do5:1 si4:0.5 do5:0.5",
+           "la4:1.5 do5:0.5 fa5:1 la5:1",
+           "sol5:1 mi5:0.5 sol5:0.5 do6:1.5 si5:0.5",
+           "si5:1 la5:0.5 sol5:0.5 la5:2"]
+
+def refrain(combien=8):
+    for mesure in REFRAIN[:combien]:
+        suite(mesure)
+
+def arpege_mesure(nom):                # 16 doubles croches qui montent et descendent
+    a = ARP[nom]
+    for i in range(2):
+        for n in [a[0], a[1], a[2], a[3], a[2], a[3], a[2], a[1]]:
+            note(n, 0.25)
+
+def riff_mesure(nom):                  # coups ouverts sur 1 et 3, le reste étouffé
+    p = PUISSANCE[nom]
+    for d in [0.75, 0.25, 0.5, 0.5, 0.75, 0.25, 0.5, 0.5]:
+        if d == 0.75:
+            jeu("accent")
+        accord(p, d)
+        jeu("normal")
+
+def basse_drop(nom):                   # la basse qui saute à l'octave
+    r, h = BASSE[nom], HAUT[nom]
+    note(r, 1.5); note(h, 0.5); note(r, 1); note(r, 0.5); note(h, 0.5)
+
+# ---------- Arpège (le moteur du morceau) ----------
+partie("Arpège", "chiptune")
+for m in range(1, 48):
+    if m == 1: nuance("mp")
+    if m == 9: nuance("mf")
+    if m == 17: nuance("f")
+    if m == 33: nuance("p")
+    if m == 41: nuance("f")
+    arpege_mesure(accord_de(m))
+note("la4", 4)
+
+# ---------- Nappe ----------
+partie("Nappe", "synthe pad")
+nuance("p")
+for m in range(1, 48):
+    if m == 17: nuance("mp")
+    accord(accord_de(m), 4)
+accord("Am", 4)
+
+# ---------- Piano ----------
+partie("Piano", "piano")
+silence(16)
+nuance("mf")
+for m in range(5, 9):
+    accord(accord_de(m), 2, 4)
+    accord(accord_de(m), 2, 4)
+silence(96)
+nuance("p")
+refrain()
+
+# ---------- Basse ----------
+partie("Basse", "basse synthe")
+silence(32)
+nuance("mf")
+for m in range(9, 17):
+    for i in range(8):
+        note(BASSE[accord_de(m)], 0.5)
+nuance("ff")
+for m in range(17, 33):
+    basse_drop(accord_de(m))
+nuance("mp")
+for m in range(33, 41):
+    note(BASSE[accord_de(m)], 4)
+nuance("ff")
+for m in range(41, 48):
+    basse_drop(accord_de(m))
+jeu("accent")
+note("la1", 4)
+
+# ---------- Guitares saturées (seulement dans les drops) ----------
+partie("Guitares", "guitare saturee")
+silence(64)
+nuance("ff")
+for m in range(17, 33):
+    riff_mesure(accord_de(m))
+silence(32)
+for m in range(41, 48):
+    riff_mesure(accord_de(m))
+jeu("accent")
+accord(PUISSANCE["Am"], 4)
+
+# ---------- Lead (le refrain) ----------
+partie("Lead", "synthe")
+silence(32)
+nuance("mp")
+transposer(-12)
+refrain()                    # montée : le refrain en grave, pour l'annoncer
+transposer(0)
+nuance("ff")
+refrain()
+refrain()                    # drop : 2 fois à fond
+silence(32)
+refrain(7)                   # drop final
+suite("la5:4")
+
+# ---------- Guitare lead (double le refrain dans le drop final) ----------
+partie("Guitare lead", "guitare lead")
+silence(160)
+nuance("f")
+transposer(-12)
+refrain(7)
+suite("la5:4")
+
+== batterie
+# 16 cases par mesure (doubles croches) : X fort · x normal · o doux · 1 à 9 force au choix · . rien
+
+motif monte
+  kick     X...X...X...X...
+  caisse   ....x.......x...
+  charley  x.x.x.x.x.x.x.x.
+
+motif roulement
+  kick     X...X...X...X.XX
+  caisse   4.5.6.7.56789999
+
+motif drop
+  kick     X.........X.....
+  caisse   ....X..o...oX...
+  charley  x.x.x.x.x.x.x.x.
+
+motif dropc
+  kick     X.........X.....
+  caisse   ....X..o...oX...
+  charley  ..x.x.x.x.x.x.x.
+  crash    X...............
+
+motif fill
+  kick     X.........X.....
+  caisse   ....X...........
+  charley  x.x.x.x.........
+  tom-aigu ........XX......
+  tom      ..........XX....
+  tom-grave ............XXXX
+
+motif demi
+  kick     X.....x.........
+  caisse   ........X.......
+  ride     x.x.x.x.x.x.x.x.
+
+motif fin
+  kick     X...............
+  crash    X...............
+  china    X...............
+
+mesures 1-8 : vide
+mesures 9-14 : monte
+mesures 15-16 : roulement
+mesures 17-24 : dropc drop drop drop dropc drop drop fill
+mesures 25-32 : dropc drop drop drop dropc drop drop fill
+mesures 33-38 : demi
+mesures 39-40 : roulement
+mesures 41-47 : dropc drop drop drop dropc drop fill
+mesure 48 : fin

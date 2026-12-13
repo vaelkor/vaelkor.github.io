@@ -9,9 +9,34 @@ const MORCEAUX = {
     noms: ["Guitares et basse", "Batterie"] },
   calme: { titre: Calme.TITRE, bpm: Calme.BPM, sur: "Morceau démo · Ré mineur · 150 BPM · 69 s",
     texte: "Tout calme au début (piano, nappe, flûte)… puis la foudre&nbsp;: guitares saturées, double pédale et un lead qui hurle la mélodie de la flûte. Studio envoie la partition à Partition Code et la batterie à BeatForge, puis Sillon mixe.",
-    noms: ["Piano, flûte, guitares et basse", "Batterie"] },
+    noms: ["Piano, flûte, guitares et basse", "Batterie"],
+    source: () => ({ titre: Calme.TITRE, bpm: Calme.BPM, tonalite: "ré mineur", mesures: Calme.MESURES, kit: null,
+      partition: { langage: "py", texte: Calme.CODE }, batterie: Calme.batterie() }) },
 };
 let M = MORCEAUX.brise;
+
+// ---------------------------------------------------------------- les morceaux .vmus (fichiers Morceau Vaelkor)
+const esc0 = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+export function morceauDepuisVmus(texte, nomFichier) {
+  if (!window.Morceau) throw new Error("le lecteur de morceaux (commun/morceau.js) n'est pas chargé");
+  const v = window.Morceau.lire(texte);
+  if (!v.partition) throw new Error("ce morceau n'a pas de section « == partition » : Partition Code n'aurait rien à jouer");
+  if (!v.batterie) throw new Error("ce morceau n'a pas de section « == batterie » : BeatForge n'aurait rien à jouer");
+  if (v.bpm < 50 || v.bpm > 200) throw new Error("BeatForge joue entre 50 et 200 BPM (ce morceau est à " + v.bpm + ")");
+  // Partition Code donne son titre au morceau : on le met en tête du code s'il n'y est pas
+  const code = /^\s*titre\s*\(/m.test(v.partition.texte) ? v.partition.texte : "titre(" + JSON.stringify(v.titre) + ")\n" + v.partition.texte;
+  const tpsMesure = 4 * +v.mesure.split("/")[0] / +v.mesure.split("/")[1];
+  const duree = Math.round(v.mesures * tpsMesure * 60 / v.bpm);
+  return {
+    titre: v.titre, bpm: v.bpm,
+    sur: "Fichier .vmus · " + (v.tonalite ? v.tonalite.charAt(0).toUpperCase() + v.tonalite.slice(1) + " · " : "") + v.bpm + " BPM · " + duree + " s",
+    texte: "Le morceau <b>" + esc0(v.titre) + "</b>" + (nomFichier ? " (" + esc0(nomFichier) + ")" : "") + " est écrit en code&nbsp;: Studio envoie la partition à Partition Code et la batterie à BeatForge"
+      + (v.kit ? " (style " + esc0(v.kit) + ")" : "") + ", puis Sillon mixe le tout." + (v.avert.length ? " <small>⚠ " + v.avert.map(esc0).join(" · ") + "</small>" : ""),
+    noms: ["Partition", "Batterie"],
+    source: () => ({ titre: v.titre, bpm: v.bpm, tonalite: v.tonalite, mesures: v.mesures, kit: v.kit,
+      partition: { langage: v.partition.langage, texte: code }, batterie: v.batterie }),
+  };
+}
 
 // attend qu'une appli réponde « etat » avec ce qu'on veut
 async function attendreEtat(app, test, quoi, ms) {
@@ -22,28 +47,30 @@ async function attendreEtat(app, test, quoi, ms) {
   }
   throw new Error(nomApp(app) + " : " + quoi + " trop long.");
 }
-// Le Calme et la Foudre : Studio envoie lui-même la partition et la batterie
-async function chargerCalmePartition(C) {
+// Le Calme et la Foudre et les fichiers .vmus : Studio envoie lui-même la partition et la batterie
+async function chargerPartition(C, S) {
   const Pont = window.Pont;
-  const id = await Pont.envoyer({ type: "code", de: "studio", vers: "partition", titre: Calme.TITRE, bpm: Calme.BPM, tonalite: "ré mineur", donnees: { langage: "py", texte: Calme.CODE } });
+  const id = await Pont.envoyer({ type: "code", de: "studio", vers: "partition", titre: S.titre, bpm: S.bpm, tonalite: S.tonalite || undefined, donnees: S.partition });
   C.scene.ouvrirColis("partition", id);
-  const e = await attendreEtat("partition", x => x.titre === Calme.TITRE && x.mesures === Calme.MESURES, "chargement de la partition", 3 * MIN);
+  const e = await attendreEtat("partition", x => x.titre === S.titre && x.mesures > 0 && (!S.mesures || Math.abs(x.mesures - S.mesures) <= 1), "chargement de la partition", 3 * MIN);
   return resumeDemo(e);
 }
-async function chargerCalmeBatterie(C) {
+async function chargerBatterie(C, S) {
   const Pont = window.Pont;
   await attendreEtat("beatforge", () => true, "démarrage");
   // BeatForge complète un import avec la mélodie et la basse du beat actuel : on lui donne une page blanche
   try {
     const BA = C.scene.etat("beatforge").iframe.contentWindow.BF.A, st = BA.st;
     st.pats = st.pats.map(() => BA.emptyPat()); st.song = false; st.chain = [{ p: 0, n: 1 }]; st.cur = 0; st.steps = 16;
+    if (S.kit) st.kit = S.kit;
     BA.flushSave();
   } catch (er) { /* autre origine : l'import se fera quand même */ }
-  const id = await Pont.envoyer({ type: "notes", de: "studio", vers: "beatforge", titre: Calme.TITRE + " (batterie)", bpm: Calme.BPM, tonalite: "ré mineur", donnees: Calme.batterie() });
+  const id = await Pont.envoyer({ type: "notes", de: "studio", vers: "beatforge", titre: S.titre + " (batterie)", bpm: S.bpm, tonalite: S.tonalite || undefined, donnees: S.batterie });
   await attendre(500);
   C.scene.ouvrirColis("beatforge", id);
   await attendre(3000);
-  const e = await attendreEtat("beatforge", x => Math.round(x.bpm) === Calme.BPM && x.mesures >= Calme.MESURES - 1, "import de la batterie");
+  const finBat = Math.ceil((Math.max(...S.batterie.notes.map(n => n.t)) + 0.01) / 4);
+  const e = await attendreEtat("beatforge", x => Math.round(x.bpm) === Math.round(S.bpm) && x.mesures >= Math.min(S.mesures || finBat, finBat) - 1, "import de la batterie");
   await attendre(1000);
   return resumeDemo(e);
 }
@@ -51,11 +78,11 @@ async function chargerCalmeBatterie(C) {
 const ETAPES = [
   { id: "reveil", titre: "Réveil", app: null, detail: "Les 3 applis doivent répondre" },
   { id: "g-charger", titre: "Guitares et basse", app: "partition", detail: "Partition Code charge la partition", phrase: "charge la partition",
-    faire: C => M === MORCEAUX.calme ? chargerCalmePartition(C) : C.cmd("partition", "charger-demo", { nom: "brise-tempete" }, 2 * MIN).then(r => resumeDemo(r)) },
+    faire: C => M.source ? chargerPartition(C, M.source()) : C.cmd("partition", "charger-demo", { nom: "brise-tempete" }, 2 * MIN).then(r => resumeDemo(r)) },
   { id: "g-rendre", titre: "Rendu des guitares", app: "partition", cable: ["partition", "sillon"], reprise: "g-charger", detail: "Partition Code → Sillon", phrase: "joue les guitares et la basse, puis envoie le son à Sillon",
     faire: C => C.cmd("partition", "rendre-et-envoyer", { type: "audio", vers: "sillon" }, 5 * MIN).then(r => { C.idG = idDe(r, "Partition Code"); return "Colis envoyé à Sillon"; }) },
   { id: "b-charger", titre: "Batterie", app: "beatforge", detail: "BeatForge charge le rythme", phrase: "charge la batterie",
-    faire: C => M === MORCEAUX.calme ? chargerCalmeBatterie(C) : C.cmd("beatforge", "charger-demo", { nom: "brise-tempete" }, 2 * MIN).then(r => resumeDemo(r)) },
+    faire: C => M.source ? chargerBatterie(C, M.source()) : C.cmd("beatforge", "charger-demo", { nom: "brise-tempete" }, 2 * MIN).then(r => resumeDemo(r)) },
   { id: "b-rendre", titre: "Rendu de la batterie", app: "beatforge", cable: ["beatforge", "sillon"], reprise: "b-charger", detail: "BeatForge → Sillon", phrase: "joue la batterie, puis envoie le son à Sillon",
     faire: C => C.cmd("beatforge", "rendre-et-envoyer", { type: "audio", vers: "sillon" }, 5 * MIN).then(r => { C.idB = idDe(r, "BeatForge"); return "Colis envoyé à Sillon"; }) },
   { id: "mix", titre: "Mixage", app: "sillon", detail: "Sillon pose les 2 pistes et les mixe", phrase: "pose les 2 pistes et les mixe",
@@ -118,7 +145,8 @@ export function monterBrise({ scene, final }) {
   // ---------------------------------------------------------------- choix du morceau
   const choix = [...document.querySelectorAll("[data-morceau]")];
   function choisir(cle) {
-    M = MORCEAUX[cle] || MORCEAUX.brise;
+    if (!MORCEAUX[cle]) cle = "brise";
+    M = MORCEAUX[cle];
     choix.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.morceau === cle)));
     $("#demoSur").textContent = M.sur;
     $("#demoTitre").textContent = M.titre;
@@ -126,8 +154,53 @@ export function monterBrise({ scene, final }) {
     if (!bCreer.disabled) bTxt.textContent = "Créer " + M.titre;
     document.querySelector(".demo").dataset.morceau = cle;
   }
-  choix.forEach(b => b.addEventListener("click", () => { if (!b.disabled) choisir(b.dataset.morceau); }));
-  choisir(params.get("morceau") === "calme" ? "calme" : "brise");
+  // les morceaux .vmus : Supernova (sur le site), ou un fichier à toi (bouton ou glisser-déposer)
+  async function chargerVmus(cle, texte, nomFichier) {
+    try {
+      MORCEAUX[cle] = morceauDepuisVmus(texte, nomFichier);
+      choisir(cle);
+      if (cle === "fichier") {
+        const b = document.querySelector('[data-morceau="fichier"]');
+        if (b) b.textContent = "📂 " + MORCEAUX.fichier.titre;
+      }
+      return true;
+    } catch (err) {
+      ecrire("<b>Ce fichier .vmus ne marche pas</b> : " + esc(err.message || err));
+      return false;
+    }
+  }
+  async function chargerSupernova() {
+    if (MORCEAUX.supernova) return choisir("supernova");
+    try {
+      const r = await fetch("../commun/morceaux/supernova.vmus", { cache: "no-cache" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      await chargerVmus("supernova", await r.text());
+    } catch (err) { ecrire("Impossible de charger Supernova (" + esc(err.message || err) + ")."); }
+  }
+  async function ouvrirFichier() {
+    const f = await window.Morceau.choisirFichier();
+    if (f) await chargerVmus("fichier", f.texte, f.nom);
+  }
+  choix.forEach(b => b.addEventListener("click", () => {
+    if (b.disabled) return;
+    const k = b.dataset.morceau;
+    if (k === "supernova") chargerSupernova();
+    else if (k === "fichier") ouvrirFichier();
+    else choisir(k);
+  }));
+  document.addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
+  document.addEventListener("drop", async e => {
+    const f = e.dataTransfer && e.dataTransfer.files[0];
+    if (!f) return;
+    e.preventDefault();
+    if (bCreer.disabled) { ecrire("Attends la fin de la fabrication pour ouvrir un autre morceau."); return; }
+    const t = await f.text();
+    if (!window.Morceau || !window.Morceau.estVmus(t)) { ecrire("Glisse un fichier <b>.vmus</b> (un morceau écrit en code)."); return; }
+    await chargerVmus("fichier", t, f.name);
+  });
+  const demande = params.get("morceau");
+  choisir(demande === "calme" ? "calme" : "brise");
+  if (demande === "supernova") chargerSupernova();
 
   // ---------------------------------------------------------------- déroulé
   let jeton = 0, C = null, echec = null, tChrono = 0, minChrono = 0;

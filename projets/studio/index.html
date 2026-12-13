@@ -51,6 +51,8 @@
       <div class="choix-morceau" role="group" aria-label="Choisir le morceau">
         <button type="button" class="chip" data-morceau="brise" aria-pressed="true">⚡ Brise-Tempête</button>
         <button type="button" class="chip" data-morceau="calme" aria-pressed="false">🌙 Le Calme et la Foudre</button>
+        <button type="button" class="chip" data-morceau="supernova" aria-pressed="false">🌟 Supernova</button>
+        <button type="button" class="chip" data-morceau="fichier" aria-pressed="false" title="Ouvre un morceau écrit en code (.vmus), ou glisse-le sur la page">📂 Ouvrir un .vmus</button>
       </div>
       <p id="demoSur" class="surtitre">Morceau démo · Mi mineur · 160 BPM · 66 s</p>
       <h2 id="demoTitre" class="demo-titre">Brise-Tempête</h2>
@@ -190,6 +192,7 @@
 <p id="sansPont" class="sans-pont" role="alert" hidden>Le Pont (../commun/pont.js) n'a pas pu se charger : Studio ne peut pas relier les applis.</p>
 
 <script src="../commun/pont.js"></script>
-<script type="module" src="js/app.js?v=3"></script>
+<script src="../commun/morceau.js"></script>
+<script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>

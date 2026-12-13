@@ -395,6 +395,21 @@ registerProcessor('bf-meter', BFMeter);`;
   A.openProjectFile = openProjectFile;
   const isAudio = f => /^audio\//.test(f.type) || /\.(wav|mp3|ogg|oga|flac|m4a|aac|aif|aiff|webm|opus)$/i.test(f.name);
   const isProject = f => /\.json$/i.test(f.name) || f.type === 'application/json';
+  const isVmus = f => /\.vmus$/i.test(f.name);
+  // morceau .vmus (Morceau Vaelkor, voir commun/morceau.js) : BeatForge en prend la batterie (et le style)
+  async function openVmus(f) {
+    try {
+      if (!window.Morceau) throw new Error('lecteur de morceaux absent');
+      const v = window.Morceau.lire(await f.text());
+      if (!v.batterie) { A.toast(`« ${v.titre} » n'a pas de batterie : ouvre-le dans Partition Code ou dans Studio`); return; }
+      A.pushUndo(); if (A.pl.on) A.stop();
+      const st = A.st;                       // page blanche : sinon l'import garde la mélodie et la basse du beat actuel
+      st.pats = st.pats.map(() => A.emptyPat()); st.song = false; st.chain = [{ p: 0, n: 1 }]; st.cur = 0; st.steps = 16;
+      if (v.kit && BF.KITS[v.kit]) st.kit = v.kit;
+      await A.recevoirNotes({ titre: v.titre, bpm: v.bpm, tonalite: v.tonalite, donnees: v.batterie });
+    } catch (e) { A.toast('Morceau .vmus illisible : ' + (e.message || e)); }
+  }
+  A.openVmus = openVmus;
   async function assignFiles(files, t0) {
     let t = t0, n = 0;
     for (const f of files) {
@@ -408,9 +423,10 @@ registerProcessor('bf-meter', BFMeter);`;
   }
   A.assignFiles = assignFiles;
   function importFile() {
-    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json,audio/*'; inp.multiple = true;
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,.vmus,application/json,audio/*'; inp.multiple = true;
     inp.onchange = async () => {
       const files = [...(inp.files || [])]; if (!files.length) return;
+      const vm = files.find(isVmus); if (vm) { await openVmus(vm); return; }
       const proj = files.find(isProject);
       if (proj) await openProjectFile(proj);
       else await assignFiles(files.filter(isAudio), A.ui.selT || 0);
@@ -441,7 +457,8 @@ registerProcessor('bf-meter', BFMeter);`;
     if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
     e.preventDefault(); dragDepth = 0; if (dropEl) dropEl.hidden = true;
     const tg = dropTarget(e.clientX, e.clientY); markTarget(null);
-    const files = [...e.dataTransfer.files], proj = files.find(isProject), audio = files.filter(isAudio);
+    const files = [...e.dataTransfer.files], proj = files.find(isProject), audio = files.filter(isAudio), vm = files.find(isVmus);
+    if (vm) { await openVmus(vm); return; }
     if (proj) { await openProjectFile(proj); return; }
     if (!audio.length) { A.toast('Dépose un fichier audio (WAV, MP3…) ou un projet .json'); return; }
     const t = tg ? tg.t : (A.ui.selT || 0);
