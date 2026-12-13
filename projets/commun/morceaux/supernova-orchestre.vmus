@@ -1,0 +1,174 @@
+♫ VMUS 1
+# Supernova, version orchestre : Partition Code ne joue que le piano,
+# Orchestre joue tous les autres instruments, BeatForge la batterie, Sillon mixe.
+titre: Supernova (orchestre)
+bpm: 174
+tonalite: la mineur
+mesure: 4/4
+mesures: 48
+kit: metal
+
+# Intro 1-8 · Montée 9-16 · Drop 17-32 · Pause 33-40 · Drop final 41-47 · Fin 48
+# Les accords tournent tout le morceau : Am F C G (une mesure chacun)
+
+== partition py
+# Partition Code : seulement le piano
+titre("Supernova (orchestre)")
+tempo(174)
+tonalite("la mineur")
+
+GRILLE = ["Am", "F", "C", "G"]
+def accord_de(mesure):
+    return GRILLE[(mesure - 1) % 4]
+
+partie("Piano", "piano")
+silence(16)                    # mesures 1-4 : le piano attend
+nuance("mf")
+for m in range(5, 9):          # intro : 2 accords par mesure
+    accord(accord_de(m), 2, 4)
+    accord(accord_de(m), 2, 4)
+silence(96)                    # mesures 9-32 : les autres jouent
+nuance("p")
+for m in range(33, 41):        # la pause : le piano accompagne la flûte
+    accord(accord_de(m), 1, 4)
+    accord(accord_de(m), 1, 4)
+    accord(accord_de(m), 2, 4)
+silence(28)                    # mesures 41-47
+nuance("f")
+accord("Am", 4, 4)             # mesure 48 : le dernier accord
+
+== batterie
+# 16 cases par mesure (doubles croches) : X fort · x normal · o doux · 1 à 9 force au choix · . rien
+
+motif monte
+  kick     X...X...X...X...
+  caisse   ....x.......x...
+  charley  x.x.x.x.x.x.x.x.
+
+motif roulement
+  kick     X...X...X...X.XX
+  caisse   4.5.6.7.56789999
+
+motif drop
+  kick     X.........X.....
+  caisse   ....X..o...oX...
+  charley  x.x.x.x.x.x.x.x.
+
+motif dropc
+  kick     X.........X.....
+  caisse   ....X..o...oX...
+  charley  ..x.x.x.x.x.x.x.
+  crash    X...............
+
+motif fill
+  kick     X.........X.....
+  caisse   ....X...........
+  charley  x.x.x.x.........
+  tom-aigu ........XX......
+  tom      ..........XX....
+  tom-grave ............XXXX
+
+motif demi
+  kick     X.....x.........
+  caisse   ........X.......
+  ride     x.x.x.x.x.x.x.x.
+
+motif fin
+  kick     X...............
+  crash    X...............
+  china    X...............
+
+mesures 1-8 : vide
+mesures 9-14 : monte
+mesures 15-16 : roulement
+mesures 17-24 : dropc drop drop drop dropc drop drop fill
+mesures 25-32 : dropc drop drop drop dropc drop drop fill
+mesures 33-38 : demi
+mesures 39-40 : roulement
+mesures 41-47 : dropc drop drop drop dropc drop fill
+mesure 48 : fin
+
+== orchestre
+# Tout ce qu'Orchestre joue : ses instruments s'animent pendant l'écoute dans Studio
+
+partie Arpège lead
+motif arp = la3:0.25 do4:0.25 mi4:0.25 la4:0.25 mi4:0.25 la4:0.25 mi4:0.25 do4:0.25 la3:0.25 do4:0.25 mi4:0.25 la4:0.25 mi4:0.25 la4:0.25 mi4:0.25 do4:0.25 fa3:0.25 la3:0.25 do4:0.25 fa4:0.25 do4:0.25 fa4:0.25 do4:0.25 la3:0.25 fa3:0.25 la3:0.25 do4:0.25 fa4:0.25 do4:0.25 fa4:0.25 do4:0.25 la3:0.25 do4:0.25 mi4:0.25 sol4:0.25 do5:0.25 sol4:0.25 do5:0.25 sol4:0.25 mi4:0.25 do4:0.25 mi4:0.25 sol4:0.25 do5:0.25 sol4:0.25 do5:0.25 sol4:0.25 mi4:0.25 sol3:0.25 si3:0.25 re4:0.25 sol4:0.25 re4:0.25 sol4:0.25 re4:0.25 si3:0.25 sol3:0.25 si3:0.25 re4:0.25 sol4:0.25 re4:0.25 sol4:0.25 re4:0.25 si3:0.25
+force mp
+mesures 1-8 : @arp
+force mf
+mesures 9-16 : @arp
+force f
+mesures 17-32 : @arp
+force p
+mesures 33-40 : @arp
+force f
+mesures 41-47 : @arp
+mesure 48 : la4:4
+
+partie Nappe nappe
+motif accords = [la3 do4 mi4]:4 [fa3 la3 do4]:4 [do4 mi4 sol4]:4 [sol3 si3 re4]:4
+force p
+mesures 1-16 : @accords
+force mp
+mesures 17-47 : @accords
+mesure 48 : [la3 do4 mi4]:4
+
+partie Basse basse
+force mf
+mesures 9-16 : la1:0.5 la1:0.5 la1:0.5 la1:0.5 la1:0.5 la1:0.5 la1:0.5 la1:0.5 fa1:0.5 fa1:0.5 fa1:0.5 fa1:0.5 fa1:0.5 fa1:0.5 fa1:0.5 fa1:0.5 do2:0.5 do2:0.5 do2:0.5 do2:0.5 do2:0.5 do2:0.5 do2:0.5 do2:0.5 sol1:0.5 sol1:0.5 sol1:0.5 sol1:0.5 sol1:0.5 sol1:0.5 sol1:0.5 sol1:0.5
+force ff
+motif saute = la1:1.5 la2:0.5 la1:1 la1:0.5 la2:0.5 fa1:1.5 fa2:0.5 fa1:1 fa1:0.5 fa2:0.5 do2:1.5 do3:0.5 do2:1 do2:0.5 do3:0.5 sol1:1.5 sol2:0.5 sol1:1 sol1:0.5 sol2:0.5
+mesures 17-32 : @saute
+force mp
+mesures 33-40 : la1:4 fa1:4 do2:4 sol1:4
+force ff
+mesures 41-47 : @saute
+mesure 48 : la1:4
+
+partie Guitares guitare
+force ff
+motif riff = [la2 mi3 la3]:0.75 [la2 mi3 la3]:0.25 [la2 mi3 la3]:0.5 [la2 mi3 la3]:0.5 [la2 mi3 la3]:0.75 [la2 mi3 la3]:0.25 [la2 mi3 la3]:0.5 [la2 mi3 la3]:0.5 [fa2 do3 fa3]:0.75 [fa2 do3 fa3]:0.25 [fa2 do3 fa3]:0.5 [fa2 do3 fa3]:0.5 [fa2 do3 fa3]:0.75 [fa2 do3 fa3]:0.25 [fa2 do3 fa3]:0.5 [fa2 do3 fa3]:0.5 [do3 sol3 do4]:0.75 [do3 sol3 do4]:0.25 [do3 sol3 do4]:0.5 [do3 sol3 do4]:0.5 [do3 sol3 do4]:0.75 [do3 sol3 do4]:0.25 [do3 sol3 do4]:0.5 [do3 sol3 do4]:0.5 [sol2 re3 sol3]:0.75 [sol2 re3 sol3]:0.25 [sol2 re3 sol3]:0.5 [sol2 re3 sol3]:0.5 [sol2 re3 sol3]:0.75 [sol2 re3 sol3]:0.25 [sol2 re3 sol3]:0.5 [sol2 re3 sol3]:0.5
+mesures 17-32 : @riff
+mesures 41-47 : @riff
+mesure 48 : [la2 mi3 la3]:4
+
+partie Lead lead
+motif refrain = mi5:1 mi5:0.5 re5:0.5 do5:1 si4:0.5 do5:0.5 la4:1.5 do5:0.5 fa5:1 mi5:1 mi5:1 sol5:0.5 mi5:0.5 re5:1 do5:1 re5:1.5 si4:0.5 sol4:2 mi5:1 mi5:0.5 re5:0.5 do5:1 si4:0.5 do5:0.5 la4:1.5 do5:0.5 fa5:1 la5:1 sol5:1 mi5:0.5 sol5:0.5 do6:1.5 si5:0.5 si5:1 la5:0.5 sol5:0.5 la5:2
+force mp
+transpose -12
+mesures 9-16 : @refrain
+transpose 0
+force ff
+mesures 17-32 : @refrain
+mesures 41-47 : @refrain
+mesure 48 : la5:4
+
+partie Violons violon
+force mf
+mesures 9-16 : la4:4 la4:4 sol4:4 si4:4
+force ff
+motif contre = do5:4 do5:2 la4:2 mi5:4 re5:2 si4:2
+mesures 17-32 : @contre
+transpose 12
+mesures 41-47 : @contre
+transpose 0
+mesure 48 : [la4 mi5 la5]:4
+
+partie Trompettes trompette
+force f
+mesure 15 : sol4:1 sol4:0.5 sol4:0.5 do5:1 mi5:1
+mesure 16 : re5:2 sol5:2
+force ff
+motif coups = [mi4 la4 do5]:0.5 _:1 [mi4 la4 do5]:0.5 _:1 [mi4 la4 do5]:0.5 _:0.5 [fa4 la4 do5]:0.5 _:1 [fa4 la4 do5]:0.5 _:1 [fa4 la4 do5]:0.5 _:0.5 [mi4 sol4 do5]:0.5 _:1 [mi4 sol4 do5]:0.5 _:1 [mi4 sol4 do5]:0.5 _:0.5 [re4 sol4 si4]:0.5 _:1 [re4 sol4 si4]:0.5 _:1 [re4 sol4 si4]:0.5 _:0.5
+mesures 25-32 : @coups
+mesures 41-47 : @coups
+mesure 48 : [la4 do5 mi5]:4
+
+partie Harpe harpe
+force mf
+motif harpe = la2:0.5 mi3:0.5 la3:0.5 do4:0.5 mi4:0.5 do4:0.5 la3:0.5 mi3:0.5 fa2:0.5 do3:0.5 fa3:0.5 la3:0.5 do4:0.5 la3:0.5 fa3:0.5 do3:0.5 do3:0.5 sol3:0.5 do4:0.5 mi4:0.5 sol4:0.5 mi4:0.5 do4:0.5 sol3:0.5 sol2:0.5 re3:0.5 sol3:0.5 si3:0.5 re4:0.5 si3:0.5 sol3:0.5 re3:0.5
+mesures 33-40 : @harpe
+
+partie Flûte flute
+force mp
+mesures 33-40 : @refrain

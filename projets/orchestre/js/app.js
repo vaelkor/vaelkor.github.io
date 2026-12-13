@@ -626,6 +626,21 @@ if (Pont) {
   });
 }
 
+// ---------------------------------------------------------------- morceau .vmus glissé sur la page : Orchestre prend ses instruments
+document.addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
+document.addEventListener("drop", async e => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (!f || !/\.vmus$/i.test(f.name)) return;
+  e.preventDefault();
+  try {
+    if (!window.Morceau) throw new Error("lecteur de morceaux absent");
+    const v = window.Morceau.lire(await f.text());
+    if (!v.orchestre) { toast("« " + v.titre + " » n'a pas de partie pour Orchestre (section == orchestre)", 4500); return; }
+    if (lecteur.joue()) stopper();
+    recevoirNotes({ titre: v.titre, bpm: v.bpm, tonalite: v.tonalite, donnees: v.orchestre });
+  } catch (err) { toast("Morceau .vmus illisible : " + (err.message || err), 5000); }
+});
+
 // ---------------------------------------------------------------- démarrage
 async function demarrer() {
   try {

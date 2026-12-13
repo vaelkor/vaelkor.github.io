@@ -30,11 +30,13 @@ export function morceauDepuisVmus(texte, nomFichier) {
   return {
     titre: v.titre, bpm: v.bpm,
     sur: "Fichier .vmus · " + (v.tonalite ? v.tonalite.charAt(0).toUpperCase() + v.tonalite.slice(1) + " · " : "") + v.bpm + " BPM · " + duree + " s",
-    texte: "Le morceau <b>" + esc0(v.titre) + "</b>" + (nomFichier ? " (" + esc0(nomFichier) + ")" : "") + " est écrit en code&nbsp;: Studio envoie la partition à Partition Code et la batterie à BeatForge"
-      + (v.kit ? " (style " + esc0(v.kit) + ")" : "") + ", puis Sillon mixe le tout." + (v.avert.length ? " <small>⚠ " + v.avert.map(esc0).join(" · ") + "</small>" : ""),
-    noms: ["Partition", "Batterie"],
+    texte: "Le morceau <b>" + esc0(v.titre) + "</b>" + (nomFichier ? " (" + esc0(nomFichier) + ")" : "") + " est écrit en code&nbsp;: Studio envoie la partition à Partition Code, la batterie à BeatForge"
+      + (v.kit ? " (style " + esc0(v.kit) + ")" : "")
+      + (v.orchestre ? ", et " + v.orchestre.pistes.length + " instruments à Orchestre (" + v.orchestre.pistes.map(q => esc0(q.nom)).join(", ") + ")" : "")
+      + ", puis Sillon mixe le tout." + (v.avert.length ? " <small>⚠ " + v.avert.map(esc0).join(" · ") + "</small>" : ""),
+    noms: ["Partition", "Batterie"].concat(v.orchestre ? ["Orchestre"] : []),
     source: () => ({ titre: v.titre, bpm: v.bpm, tonalite: v.tonalite, mesures: v.mesures, kit: v.kit,
-      partition: { langage: v.partition.langage, texte: code }, batterie: v.batterie }),
+      partition: { langage: v.partition.langage, texte: code }, batterie: v.batterie, orchestre: v.orchestre }),
   };
 }
 
@@ -75,6 +77,16 @@ async function chargerBatterie(C, S) {
   return resumeDemo(e);
 }
 
+// Orchestre : Studio lui envoie ses parties (violons, trompettes…), il les joue et les rend en son
+async function chargerOrchestre(C, S) {
+  const Pont = window.Pont;
+  await attendreEtat("orchestre", () => true, "démarrage d'Orchestre");
+  const id = await Pont.envoyer({ type: "notes", de: "studio", vers: "orchestre", titre: S.titre, bpm: S.bpm, tonalite: S.tonalite || undefined, mesure: "4/4", donnees: S.orchestre });
+  const r = await Pont.commander("orchestre", "charger-notes", { id }, 30000);
+  return (r && r.pistes ? r.pistes + " instruments" : "Parties chargées") + (r && r.mesures ? " · " + r.mesures + " mesures" : "");
+}
+const avecOrchestre = () => !!(M.source && M.source().orchestre);
+
 const ETAPES = [
   { id: "reveil", titre: "Réveil", app: null, detail: "Les 3 applis doivent répondre" },
   { id: "g-charger", titre: "Guitares et basse", app: "partition", detail: "Partition Code charge la partition", phrase: "charge la partition",
@@ -85,8 +97,12 @@ const ETAPES = [
     faire: C => M.source ? chargerBatterie(C, M.source()) : C.cmd("beatforge", "charger-demo", { nom: "brise-tempete" }, 2 * MIN).then(r => resumeDemo(r)) },
   { id: "b-rendre", titre: "Rendu de la batterie", app: "beatforge", cable: ["beatforge", "sillon"], reprise: "b-charger", detail: "BeatForge → Sillon", phrase: "joue la batterie, puis envoie le son à Sillon",
     faire: C => C.cmd("beatforge", "rendre-et-envoyer", { type: "audio", vers: "sillon" }, 5 * MIN).then(r => { C.idB = idDe(r, "BeatForge"); return "Colis envoyé à Sillon"; }) },
-  { id: "mix", titre: "Mixage", app: "sillon", detail: "Sillon pose les 2 pistes et les mixe", phrase: "pose les 2 pistes et les mixe",
-    faire: C => C.cmd("sillon", "assembler", { ids: [C.idG, C.idB], titre: M.titre, bpm: M.bpm, noms: M.noms }, 5 * MIN)
+  { id: "o-charger", titre: "Orchestre", app: "orchestre", detail: "Orchestre reçoit ses instruments", phrase: "reçoit les violons, les trompettes et les autres instruments",
+    faire: C => avecOrchestre() ? chargerOrchestre(C, M.source()) : Promise.resolve("Pas de partie pour Orchestre dans ce morceau") },
+  { id: "o-rendre", titre: "Rendu de l'orchestre", app: "orchestre", cable: ["orchestre", "sillon"], reprise: "o-charger", detail: "Orchestre → Sillon", phrase: "joue ses instruments, puis envoie le son à Sillon",
+    faire: C => !avecOrchestre() ? Promise.resolve("—") : C.cmd("orchestre", "rendre-et-envoyer", { type: "audio", vers: "sillon" }, 8 * MIN).then(r => { C.idO = idDe(r, "Orchestre"); return "Colis envoyé à Sillon"; }) },
+  { id: "mix", titre: "Mixage", app: "sillon", detail: "Sillon pose les pistes et les mixe", phrase: "pose les pistes et les mixe",
+    faire: C => C.cmd("sillon", "assembler", { ids: [C.idG, C.idB].concat(C.idO ? [C.idO] : []), titre: M.titre, bpm: M.bpm, noms: M.noms.slice(0, C.idO ? 3 : 2) }, 5 * MIN)
       .then(r => (r && r.pistes != null ? (Array.isArray(r.pistes) ? r.pistes.length : r.pistes) + " pistes en place" : "Pistes en place")) },
   { id: "master", titre: "Master", app: "sillon", cable: ["sillon", "studio"], reprise: "mix", detail: "Sillon → Studio", phrase: "fait le master et l'envoie à Studio",
     faire: C => C.cmd("sillon", "exporter", { vers: "studio" }, 5 * MIN).then(r => { idDe(r, "Sillon"); C.master = r; return "Morceau reçu par Studio"; }) },
@@ -169,13 +185,14 @@ export function monterBrise({ scene, final }) {
       return false;
     }
   }
-  async function chargerSupernova() {
-    if (MORCEAUX.supernova) return choisir("supernova");
+  const SUR_LE_SITE = ["supernova", "supernova-orchestre"];          // fichiers de commun/morceaux/
+  async function chargerDuSite(cle) {
+    if (MORCEAUX[cle]) return choisir(cle);
     try {
-      const r = await fetch("../commun/morceaux/supernova.vmus", { cache: "no-cache" });
+      const r = await fetch("../commun/morceaux/" + cle + ".vmus", { cache: "no-cache" });
       if (!r.ok) throw new Error("HTTP " + r.status);
-      await chargerVmus("supernova", await r.text());
-    } catch (err) { ecrire("Impossible de charger Supernova (" + esc(err.message || err) + ")."); }
+      await chargerVmus(cle, await r.text());
+    } catch (err) { ecrire("Impossible de charger ce morceau (" + esc(err.message || err) + ")."); }
   }
   async function ouvrirFichier() {
     const f = await window.Morceau.choisirFichier();
@@ -184,7 +201,7 @@ export function monterBrise({ scene, final }) {
   choix.forEach(b => b.addEventListener("click", () => {
     if (b.disabled) return;
     const k = b.dataset.morceau;
-    if (k === "supernova") chargerSupernova();
+    if (SUR_LE_SITE.includes(k)) chargerDuSite(k);
     else if (k === "fichier") ouvrirFichier();
     else choisir(k);
   }));
@@ -200,7 +217,7 @@ export function monterBrise({ scene, final }) {
   });
   const demande = params.get("morceau");
   choisir(demande === "calme" ? "calme" : "brise");
-  if (demande === "supernova") chargerSupernova();
+  if (SUR_LE_SITE.includes(demande)) chargerDuSite(demande);
 
   // ---------------------------------------------------------------- déroulé
   let jeton = 0, C = null, echec = null, tChrono = 0, minChrono = 0;
@@ -217,7 +234,7 @@ export function monterBrise({ scene, final }) {
     echec = null;
     scene.marquerErreur(null);
     if (!depuis || !C) {
-      C = { idG: null, idB: null, master: null, scene };
+      C = { idG: null, idB: null, idO: null, master: null, scene };
       remettre();
       final.cacher();
       depuis = 0;

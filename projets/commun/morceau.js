@@ -19,6 +19,14 @@
      mesures 17-23 : drop           les mesures 17 à 23 jouent « drop »
      mesure 24 : fill
      mesures 25-32 : drop drop drop fill     plusieurs motifs : ils tournent dans l'ordre
+
+     == orchestre                   ← les parties jouées par Orchestre (violon, trompette, harpe, flute, marimba, piano, orgue, nappe, lead…)
+     partie Violons violon
+     force ff                       pp p mp mf f ff fff, ou 1 à 127
+     transpose 12                   en demi-tons (12 = une octave plus haut)
+     motif contre = do5:4 do5:2 la4:2 mi5:4 re5:2 si4:2
+     mesures 17-32 : @contre        la suite de notes tourne jusqu'à remplir les mesures
+     mesure 48 : [la4 mi5 la5]:4    [ ] = accord, _ = silence, la durée en noires après « : »
 */
 (function () {
   "use strict";
@@ -41,19 +49,21 @@
   function lire(texte) {
     const lignes = String(texte || "").replace(/^﻿/, "").split(/\r?\n/);
     if (!estVmus(lignes[0])) throw new Error("ce n'est pas un morceau .vmus (la 1re ligne doit être « ♫ VMUS 1 »)");
-    const m = { titre: "Sans titre", bpm: 120, tonalite: null, mesure: "4/4", mesures: 0, kit: null, partition: null, batterie: null, motifsBatterie: 0, avert: [] };
-    let section = "tete", code = [], bat = [], langage = "py";
+    const m = { titre: "Sans titre", bpm: 120, tonalite: null, mesure: "4/4", mesures: 0, kit: null, partition: null, batterie: null, orchestre: null, motifsBatterie: 0, avert: [] };
+    let section = "tete", code = [], bat = [], orch = [], langage = "py";
     lignes.slice(1).forEach((l, i) => {
       const n = i + 2, s = /^==\s*(\S+)\s*(\S*)/.exec(l);
       if (s) {
         const nom = sans(s[1]);
         if (nom === "partition") { section = "partition"; langage = sans(s[2]) === "js" ? "js" : "py"; }
         else if (nom === "batterie") section = "batterie";
-        else throw new Error(`ligne ${n} : section « ${s[1]} » inconnue (== partition py, == partition js ou == batterie)`);
+        else if (nom === "orchestre") section = "orchestre";
+        else throw new Error(`ligne ${n} : section « ${s[1]} » inconnue (== partition py, == partition js, == batterie ou == orchestre)`);
         return;
       }
       if (section === "partition") { code.push(l); return; }
       if (section === "batterie") { bat.push([n, l]); return; }
+      if (section === "orchestre") { orch.push([n, l]); return; }
       const t = l.replace(/#.*/, "").trim();
       if (!t) return;
       const kv = /^([\wéè]+)\s*:\s*(.+)$/.exec(t);
@@ -70,7 +80,83 @@
     const src = code.join("\n").trim();
     if (src) m.partition = { langage, texte: src + "\n" };
     if (bat.some(([, l]) => l.replace(/#.*/, "").trim())) lireBatterie(bat, m);
+    if (orch.some(([, l]) => l.replace(/#.*/, "").trim())) lireOrchestre(orch, m);
     return m;
+  }
+
+  // ---------------------------------------------------------------- section orchestre
+  const DEMI = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 };
+  const NUANCES = { ppp: 28, pp: 40, p: 55, mp: 70, mf: 85, f: 100, ff: 115, fff: 125 };
+  const INSTRUMENTS_O = ["piano", "epiano", "orgue", "guitare", "basse", "violon", "flute", "trompette", "lead", "nappe", "marimba", "harpe"];
+  function hauteur(txt, n) {
+    const r = /^(do|re|mi|fa|sol|la|si)(#|b|♯|♭)?(-?\d)$/.exec(sans(txt));
+    if (!r) throw new Error(`ligne ${n} : « ${txt} » n'est pas une note (exemples : la4, do#5, sib3)`);
+    return 12 * (+r[3] + 1) + DEMI[r[1]] + (r[2] ? (/#|♯/.test(r[2]) ? 1 : -1) : 0);
+  }
+  // « mi5:1 [la3 do4]:2 _:1 » -> [{ d, midis: [...] }]
+  function suiteNotes(txt, n) {
+    const out = [];
+    for (const tok of txt.match(/\[[^\]]*\](?::[\d.\/]+)?|\S+/g) || []) {
+      const r = /^(\[[^\]]*\]|[^:]+)(?::([\d.]+(?:\/\d+)?))?$/.exec(tok);
+      if (!r) throw new Error(`ligne ${n} : « ${tok} » illisible`);
+      let d = 1;
+      if (r[2]) { const [a, b] = r[2].split("/"); d = b ? +a / +b : +a; }
+      if (!(d > 0 && d <= 64)) throw new Error(`ligne ${n} : durée « ${r[2]} » impossible`);
+      const t = r[1];
+      if (t === "_" || t === "-") out.push({ d, midis: [] });
+      else if (t[0] === "[") out.push({ d, midis: t.slice(1, -1).trim().split(/\s+/).filter(Boolean).map(x => hauteur(x, n)) });
+      else out.push({ d, midis: [hauteur(t, n)] });
+    }
+    if (!out.length) throw new Error(`ligne ${n} : aucune note`);
+    return out;
+  }
+  function lireOrchestre(lignes, m) {
+    const [num, den] = m.mesure.split("/").map(Number), tpsMesure = 4 * num / den;
+    const pistes = [], notes = [], motifs = {};
+    let p = null, vel = 100, tr = 0;
+    for (const [n, brut] of lignes) {
+      const l = brut.replace(/#.*/, "").trim();
+      if (!l) continue;
+      let r;
+      if ((r = /^partie\s+(\S+)\s+(\S+)$/i.exec(l))) {
+        const inst = sans(r[2]);
+        if (!INSTRUMENTS_O.includes(inst)) throw new Error(`ligne ${n} : instrument « ${r[2]} » inconnu d'Orchestre (${INSTRUMENTS_O.join(", ")})`);
+        p = { id: "o" + (pistes.length + 1), nom: r[1].replace(/_/g, " ").slice(0, 30), instrument: inst };
+        pistes.push(p); vel = 100; tr = 0;
+      } else if ((r = /^force\s+(\S+)$/i.exec(l))) {
+        const v = NUANCES[sans(r[1])] || Math.round(+r[1]);
+        if (!(v >= 1 && v <= 127)) throw new Error(`ligne ${n} : force pp à fff, ou 1 à 127`);
+        vel = v;
+      } else if ((r = /^transpose\s+(-?\d+)$/i.exec(l))) {
+        tr = +r[1];
+      } else if ((r = /^motif\s+([\wéèà-]+)\s*=\s*(.+)$/i.exec(l))) {
+        motifs[sans(r[1])] = suiteNotes(r[2], n);
+      } else if ((r = /^mesures?\s+(\d+)\s*(?:-\s*(\d+))?\s*:\s*(.+)$/i.exec(l))) {
+        if (!p) throw new Error(`ligne ${n} : écris d'abord « partie Nom instrument »`);
+        const a = +r[1], b = r[2] ? +r[2] : null;
+        // la suite : des notes et des @motifs mélangés
+        const seq = [];
+        let reste = r[3].trim();
+        for (const morceau of reste.split(/\s+(?=@)|(?<=@[\wéèà-]+)\s+/)) {
+          const mm = /^@([\wéèà-]+)$/.exec(morceau.trim());
+          if (mm) { if (!motifs[sans(mm[1])]) throw new Error(`ligne ${n} : motif « ${mm[1]} » inconnu`); seq.push(...motifs[sans(mm[1])]); }
+          else if (morceau.trim()) seq.push(...suiteNotes(morceau, n));
+        }
+        const debut = (a - 1) * tpsMesure, fin = b ? b * tpsMesure : Infinity;
+        let t = debut, i = 0;
+        do {
+          const x = seq[i % seq.length];
+          if (t >= fin - 1e-6) break;
+          const d = Math.min(x.d, fin - t);
+          x.midis.forEach(mi => notes.push({ t: +t.toFixed(4), d: +(d * 0.98).toFixed(4), midi: mi + tr, vel, piste: p.id }));
+          t += x.d; i++;
+        } while (b ? t < fin - 1e-6 : i < seq.length);
+      } else throw new Error(`ligne ${n} : je ne comprends pas « ${l.slice(0, 40)} » (partie, force, transpose, motif, mesures)`);
+    }
+    notes.sort((x, y) => x.t - y.t || x.midi - y.midi);
+    const vides = pistes.filter(q => !notes.some(x => x.piste === q.id));
+    if (vides.length) m.avert.push("orchestre : partie sans note : " + vides.map(q => q.nom).join(", "));
+    m.orchestre = notes.length ? { pistes: pistes.filter(q => !vides.includes(q)), notes } : null;
   }
 
   function lireBatterie(lignes, m) {
