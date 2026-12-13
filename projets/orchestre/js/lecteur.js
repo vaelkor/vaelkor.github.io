@@ -169,6 +169,8 @@ export async function rendreHorsLigne(P, { avecAccomp = false, sr = 44100, prog 
   const s = 60 / P.bpm;
   const dur = finTemps({ pistes, accomp: avecAccomp ? P.accomp : null, bpm: P.bpm }, avecAccomp) * s + 2;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  // sans suspend() (Firefox…) : on rend le morceau par tranches dans des contextes séparés, puis on les additionne
+  if (typeof OAC.prototype.suspend !== "function") return finir(await rendreParTranches(P, pistes, avecAccomp, sr, dur, s, OAC, prog), sr, prog);
   const off = new OAC(2, Math.ceil(dur * sr), sr);
   const m = creerMoteur(off, off.destination, P.bpm);
   const vus = new Set();
@@ -199,6 +201,50 @@ export async function rendreHorsLigne(P, { avecAccomp = false, sr = 44100, prog 
     off.suspend(q).then(() => { planifier(q + TR + 0.5); if (prog) prog(q / dur); off.resume(); });
   }
   const buf = await off.startRendering();
+  return finir([buf.getChannelData(0), buf.getChannelData(1)], sr, prog);
+}
+
+// rendu par tranches de 6 s (+ 4 s de queue pour les notes qui résonnent), additionnées dans le résultat
+async function rendreParTranches(P, pistes, avecAccomp, sr, dur, s, OAC, prog) {
+  const total = Math.ceil(dur * sr);
+  const sortie = [new Float32Array(total), new Float32Array(total)];
+  const evts = [];
+  pistes.forEach(p => p.notes.forEach(n => evts.push({ n, p })));
+  const TRANCHE = 6, QUEUE = Math.min(20, Math.max(4, 2 + Math.max(0, ...evts.map(e => e.n.d * s))));   // assez pour la note la plus longue
+  evts.sort((a, b) => a.n.t - b.n.t);
+  const nb = Math.ceil(dur / TRANCHE);
+  let i = 0;
+  for (let k = 0; k < nb; k++) {
+    const t0 = k * TRANCHE, t1 = t0 + TRANCHE, long = Math.min(TRANCHE + QUEUE, dur - t0);
+    const off = new OAC(2, Math.ceil(long * sr), sr);
+    const m = creerMoteur(off, off.destination, P.bpm);
+    const vus = new Set();
+    pistes.forEach(p => { if (!vus.has(p.instrument)) { vus.add(p.instrument); m.canal(p.instrument).vol.gain.value = p.volume ?? 0.9; } });
+    if (avecAccomp && P.accomp && !P.accomp.muet) {
+      const A = P.accomp, b = off.createBuffer(A.canaux.length, A.canaux[0].length, A.sampleRate);
+      A.canaux.forEach((c, j) => b.copyToChannel(c, j));
+      const src = off.createBufferSource(), g = off.createGain(); src.buffer = b; g.gain.value = A.volume ?? 0.8;
+      src.connect(g); g.connect(m.sortie);
+      const debut = (A.decalage || 0) * s;
+      if (debut >= t0) src.start(debut - t0); else src.start(0, t0 - debut);
+      src.stop(Math.min(long, TRANCHE));                   // la tranche suivante reprend l'accompagnement
+    }
+    while (i < evts.length && evts[i].n.t * s < t1) {
+      const { n, p } = evts[i++], t = n.t * s - t0;
+      m.note(p.instrument, n.midi, n.vel || 100, Math.max(0, t)).arreter(t + n.d * s);
+    }
+    const buf = await off.startRendering(), deb = Math.round(t0 * sr);
+    for (let c = 0; c < 2; c++) {
+      const d = buf.getChannelData(Math.min(c, buf.numberOfChannels - 1)), o = sortie[c];
+      for (let j = 0; j < d.length && deb + j < total; j++) o[deb + j] += d[j];
+    }
+    if (prog) prog((k + 1) / nb * 0.98);
+  }
+  return sortie;
+}
+
+function finir(chans, sr, prog) {
+  const buf = { numberOfChannels: chans.length, getChannelData: c => chans[c] };
   // une petite marge sous 0 dBFS
   let pk = 0;
   for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let j = 0; j < d.length; j++) { const v = Math.abs(d[j]); if (v > pk) pk = v; } }

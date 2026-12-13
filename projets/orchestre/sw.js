@@ -1,5 +1,5 @@
 /* Orchestre — service worker : réseau d'abord (sans cache HTTP), cache en secours hors ligne. */
-const CACHE = 'orchestre-v2';
+const CACHE = 'orchestre-v3';
 const FICHIERS = ['./', 'index.html', 'style.css?v=1', 'js/app.js?v=2', 'js/util.js', 'js/audio.js', 'js/instruments.js', 'js/vues.js', 'js/lecteur.js',
   'js/partition.js', 'js/scene.js', 'js/projet.js', 'js/demos.js', 'manifest.webmanifest', 'icon.svg?v=1', 'icon.svg', '../commun/pont.js', '../commun/morceau.js'];
 self.addEventListener('install', e => {
