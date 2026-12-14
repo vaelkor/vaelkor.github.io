@@ -170,8 +170,10 @@ export async function rendreHorsLigne(P, { avecAccomp = false, sr = 44100, prog 
   const dur = finTemps({ pistes, accomp: avecAccomp ? P.accomp : null, bpm: P.bpm }, avecAccomp) * s + 2;
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   // sans suspend() (Firefox…) : on rend le morceau par tranches dans des contextes séparés, puis on les additionne
-  if (typeof OAC.prototype.suspend !== "function") return finir(await rendreParTranches(P, pistes, avecAccomp, sr, dur, s, OAC, prog), sr, prog);
+  // (on regarde sur le vrai contexte : une protection anti-pistage peut remplacer OfflineAudioContext par une copie sans suspend)
   const off = new OAC(2, Math.ceil(dur * sr), sr);
+  if (typeof off.suspend !== "function" || typeof off.resume !== "function")
+    return finir(await rendreParTranches(P, pistes, avecAccomp, sr, dur, s, OAC, prog), sr, prog);
   const m = creerMoteur(off, off.destination, P.bpm);
   const vus = new Set();
   pistes.forEach(p => { if (!vus.has(p.instrument)) { vus.add(p.instrument); m.canal(p.instrument).vol.gain.value = p.volume ?? 0.9; } });
@@ -198,7 +200,11 @@ export async function rendreHorsLigne(P, { avecAccomp = false, sr = 44100, prog 
   for (let k = 1; k <= nb; k++) {
     const q = k * TR;
     if (q >= dur - 0.05) break;
-    off.suspend(q).then(() => { planifier(q + TR + 0.5); if (prog) prog(q / dur); off.resume(); });
+    let attente;
+    try { attente = off.suspend(q); } catch (e) { attente = null; }
+    if (!attente || typeof attente.then !== "function")      // suspend() refusé : rendu par tranches
+      return finir(await rendreParTranches(P, pistes, avecAccomp, sr, dur, s, OAC, prog), sr, prog);
+    attente.then(() => { planifier(q + TR + 0.5); if (prog) prog(q / dur); off.resume(); });
   }
   const buf = await off.startRendering();
   return finir([buf.getChannelData(0), buf.getChannelData(1)], sr, prog);
