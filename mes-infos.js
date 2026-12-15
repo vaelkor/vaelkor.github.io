@@ -25,6 +25,7 @@ const PROJETS = [
     outils: ["Godot 4", "GDScript", "Blender"],
     liens: [
       { texte: "Télécharger le jeu (Windows)", url: "https://github.com/vaelkor/phantom-time-puzzle-3d/releases/latest/download/Phantom-Time-Puzzle-3D-Windows.zip" },
+      { texte: "Télécharger le jeu (Mac)", url: "https://github.com/vaelkor/phantom-time-puzzle-3d/releases/latest/download/Phantom-Time-Puzzle-3D-Mac.zip" },
       { texte: "Page du jeu", url: "https://github.com/vaelkor/phantom-time-puzzle-3d" },
       { texte: "Carte du monde", url: "projets/atlas-midgard/" },
       { texte: "Montage action", url: "videos/phantom-montage-action.mp4" },
