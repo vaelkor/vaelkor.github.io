@@ -8,14 +8,13 @@
 <meta name="description" content="Trame : un studio de musique dans le navigateur. Grille de pas pour la batterie, piano roll pour les notes, playlist pour construire le morceau, table de mixage, export WAV et MIDI. Par vaelkor.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="barre">
   <div class="marque">
     <a class="retour" href="../../" title="Retour à mes projets" aria-label="Retour à mes projets">←</a>
-    <img src="icon.svg" alt="" width="26" height="26">
-    <b class="logo">Trame</b>
+    <button type="button" id="btAccueil" class="bt-logo" title="Accueil : démos et projets"><img src="icon.svg" alt="" width="28" height="28"><b class="logo">Trame</b></button>
   </div>
   <input id="titre" class="titre" type="text" maxlength="60" aria-label="Titre du morceau" spellcheck="false">
   <div class="transport">
@@ -33,13 +32,13 @@
     <button type="button" id="btAnnuler" title="Annuler (Ctrl+Z)" aria-label="Annuler">↶</button>
     <button type="button" id="btRefaire" title="Refaire (Ctrl+Y)" aria-label="Refaire">↷</button>
     <button type="button" id="btNouveau" title="Nouveau projet">📄 <span>Nouveau</span></button>
-    <button type="button" id="btDemo" title="Charger la démo « Néon »">✨ <span>Démo</span></button>
+    <button type="button" id="btDemo" title="Écouter les démos">✨ <span>Démos</span></button>
     <button type="button" id="btOuvrir" title="Ouvrir un projet .trame">📂 <span>Ouvrir</span></button>
     <button type="button" id="btSauver" title="Enregistrer le projet (.trame)">💾 <span>Enregistrer</span></button>
     <button type="button" id="btWav" title="Exporter le son en WAV">🎧 <span>WAV</span></button>
     <button type="button" id="btMidi" title="Exporter en MIDI (pour FL Studio, GarageBand…)">🎼 <span>MIDI</span></button>
     <button type="button" id="btAide" title="Aide">❓</button>
-    <input id="fichier" type="file" accept=".trame,.json,application/json" hidden>
+    <input id="fichier" type="file" accept=".trame,.json,.txt,text/plain,application/json" hidden>
   </div>
 </header>
 
@@ -147,7 +146,13 @@
 
 <!-- choix d'un son -->
 <dialog id="dlgSon" class="dlg">
-  <form method="dialog"><h2 id="dlgSonTitre">Choisis un son</h2><div id="listeSons"></div><div class="dlg-bas"><button value="annuler">Annuler</button></div></form>
+  <form method="dialog">
+    <h2 id="dlgSonTitre">Choisis un son</h2>
+    <input id="chercheSon" class="cherche" type="search" placeholder="Chercher un son (guitare, 808, piano…)" aria-label="Chercher un son">
+    <div id="famillesSon" class="chips"></div>
+    <div id="listeSons" class="liste-sons"></div>
+    <div class="dlg-bas"><span class="astuce">▶ pour écouter, clic sur le nom pour choisir</span><button value="annuler">Annuler</button></div>
+  </form>
 </dialog>
 
 <!-- réglages d'un canal -->
@@ -182,7 +187,27 @@
   </form>
 </dialog>
 
+<!-- accueil -->
+<div id="accueil" class="accueil" hidden>
+  <div class="acc-boite" role="dialog" aria-modal="true" aria-labelledby="accTitre">
+    <div class="acc-haut">
+      <img src="icon.svg" alt="" width="64" height="64">
+      <div><h1 id="accTitre">Trame</h1><p>Ton studio de musique dans le navigateur : <b>grille de pas</b>, <b>piano roll</b>, <b>playlist</b> et <b>table de mixage</b>, avec plus de 80 sons.</p></div>
+    </div>
+    <h2>Écoute une démo</h2>
+    <div id="accDemos" class="acc-demos"></div>
+    <div class="acc-actions">
+      <button type="button" id="accNouveau" class="principal">＋ Nouveau projet</button>
+      <button type="button" id="accOuvrir">📂 Ouvrir un fichier .trame</button>
+      <button type="button" id="accReprendre">↩ Reprendre mon projet</button>
+    </div>
+    <p class="astuce">Astuce : glisse un fichier <b>.trame</b> sur la page pour l'ouvrir : tout est déjà rangé et la musique démarre.</p>
+  </div>
+</div>
+<div id="ecouter" class="ecouter" hidden><button type="button" id="btEcouter" class="principal">▶ Écouter le morceau</button></div>
+<div class="depot-info" aria-hidden="true">Lâche ton fichier .trame ici</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script type="module" src="js/app.js?v=1"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,110 @@
+♫ TRAME 1
+titre: Forge d'acier
+bpm: 176
+# Métal en mi mineur, par vaelkor + Claude. Intro épique, riff galopant, couplet saccadé,
+# refrain en double pédale, breakdown, solo, refrain final.
+
+== sons
+gc       ac_kick     vol 1     rev 0.04  nom "Grosse caisse"
+cc       ac_snare    vol 0.85  rev 0.14  nom "Caisse claire"
+hh       ac_hat      vol 0.45  pan 0.25  rev 0.05  nom "Charley"
+ride     ac_ride     vol 0.4   pan 0.35  rev 0.08
+crash    ac_crash    vol 0.55  pan -0.3  rev 0.1
+china    ac_china    vol 0.45  pan 0.45  rev 0.1
+tom1     ac_tom1     vol 0.7   pan 0.3   rev 0.1
+tom2     ac_tom2     vol 0.7   rev 0.1
+tom3     ac_tom3     vol 0.75  pan -0.3  rev 0.1
+gtrG     guitare     vol 0.62  pan -0.8  rev 0.08  nom "Guitare gauche"
+gtrD     guitare_d   vol 0.62  pan 0.8   rev 0.08  nom "Guitare droite"
+basse    basse       vol 0.85  rev 0.02
+lead     glead       vol 0.6   rev 0.25  echo 0.18  nom "Guitare solo"
+cordes   violon      vol 0.5   rev 0.45  nom "Cordes"
+choeur   vox         vol 0.4   rev 0.5   nom "Chœur"
+timb     timbales    vol 0.8   rev 0.3   nom "Timbales"
+impact   impact      vol 0.7   rev 0.3
+riser    riser       vol 0.5   rev 0.3   nom "Montée"
+
+== pattern intro  mesures 4  nom "Intro"  couleur #818cf8
+gtrG     mi2+si2+mi3:32! do3+sol3+do4:16! re3+la3+re4:12! (re3+la3+re4:1!)*4
+gtrD     mi2+si2+mi3:32! do3+sol3+do4:16! re3+la3+re4:12! (re3+la3+re4:1!)*4
+basse    mi1:32 do2:16 re2:12 (re2:1)*4
+cordes   mi4+sol4+si4:32 do4+mi4+sol4:16 ré4+fa#4+la4:16
+choeur   mi3+sol3+si3:32 do3+mi3+sol3:16 ré3+fa#3+la3:16
+timb     mi2:16! mi2:8 mi2:8 do2:16! (ré2:1)*8 (ré2:2)*4
+impact   X............... ................ X............... ................
+crash    X............... ................ X............... ................
+gc       X............... ................ X............... ............XXXX
+tom1     ................ ................ ................ xxxx............
+tom2     ................ ................ ................ ....xxxx........
+tom3     ................ ................ ................ ........xxxx....
+cc       ................ ................ ................ ............XXXX
+
+== pattern riffA  mesures 2  nom "Riff galop"  couleur #ef4444
+gtrG     (mi2+si2:2! mi2+si2:1 mi2+si2:1)*3 sol2+ré3:2! la2+mi3:2! (mi2+si2:2! mi2+si2:1 mi2+si2:1)*2 sib2+fa3:2! la2+mi3:2! sol2+ré3:2! fa2+do3:2!
+gtrD     (mi2+si2:2! mi2+si2:1 mi2+si2:1)*3 sol2+ré3:2! la2+mi3:2! (mi2+si2:2! mi2+si2:1 mi2+si2:1)*2 sib2+fa3:2! la2+mi3:2! sol2+ré3:2! fa2+do3:2!
+basse    (mi1:2 mi1:1 mi1:1)*3 sol1:2 la1:2 (mi1:2 mi1:1 mi1:1)*2 sib1:2 la1:2 sol1:2 fa1:2
+gc       x.xxx.xxx.xxx.x. x.xxx.xxx.x.x.x.
+cc       ....X.......X... ....X.......X...
+hh       x.x.x.x.x.x.x.x. x.x.x.x.x.x.x.x.
+crash    X............... ................
+china    ............X.X. ........X.X.X.X.
+
+== pattern couplet  mesures 2  nom "Couplet"  couleur #f97316
+gtrG     mi2+si2:1! _:1 mi2+si2:1 mi2+si2:1 _:1 mi2+si2:1 mi2+si2:1! _:1 mi2+si2:1 _:1 mi2+si2:1 mi2+si2:1 fa2+do3:4!  mi2+si2:1! _:1 mi2+si2:1 mi2+si2:1 _:1 mi2+si2:1 mi2+si2:1! _:1 sol2+ré3:2! mi2+si2:1 mi2+si2:1 fa2+do3:2! mi2+si2:1 mi2+si2:1
+gtrD     mi2+si2:1! _:1 mi2+si2:1 mi2+si2:1 _:1 mi2+si2:1 mi2+si2:1! _:1 mi2+si2:1 _:1 mi2+si2:1 mi2+si2:1 fa2+do3:4!  mi2+si2:1! _:1 mi2+si2:1 mi2+si2:1 _:1 mi2+si2:1 mi2+si2:1! _:1 sol2+ré3:2! mi2+si2:1 mi2+si2:1 fa2+do3:2! mi2+si2:1 mi2+si2:1
+basse    mi1:1! _:1 mi1:1 mi1:1 _:1 mi1:1 mi1:1! _:1 mi1:1 _:1 mi1:1 mi1:1 fa1:4!  mi1:1! _:1 mi1:1 mi1:1 _:1 mi1:1 mi1:1! _:1 sol1:2! mi1:1 mi1:1 fa1:2! mi1:1 mi1:1
+gc       x.xx.xx.x.xxx... x.xx.xx.x.xxx.xx
+cc       ....X.......X... ....X.......X...
+hh       x.x.x.x.x.x.x.x. x.x.x.x.x.x.x.x.
+crash    X............... ................
+
+== pattern refrain  mesures 4  nom "Refrain"  couleur #a855f7
+gtrG     mi2+si2+mi3:12! mi2+si2+mi3:2 mi2+si2+mi3:2 do3+sol3+do4:12! do3+sol3+do4:2 do3+sol3+do4:2 sol2+ré3+sol3:12! sol2+ré3+sol3:2 sol2+ré3+sol3:2 ré3+la3+ré4:8! ré3+la3+ré4:2 ré3+la3+ré4:2 si2+fa#3+si3:4!
+gtrD     mi2+si2+mi3:12! mi2+si2+mi3:2 mi2+si2+mi3:2 do3+sol3+do4:12! do3+sol3+do4:2 do3+sol3+do4:2 sol2+ré3+sol3:12! sol2+ré3+sol3:2 sol2+ré3+sol3:2 ré3+la3+ré4:8! ré3+la3+ré4:2 ré3+la3+ré4:2 si2+fa#3+si3:4!
+basse    (mi1:2)*8 (do2:2)*8 (sol1:2)*8 (ré2:2)*6 si1:4!
+cordes   mi4+sol4+si4:16 do4+mi4+sol4:16 si3+ré4+sol4:16 ré4+fa#4+la4:12 si3+ré#4+fa#4:4
+choeur   mi3+si3:16 do3+sol3:16 sol3+ré4:16 ré3+la3:12 si2+fa#3:4
+gc       xxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxx
+cc       ....X.......X... ....X.......X... ....X.......X... ....X.......X.XX
+crash    X.......X....... X.......X....... X.......X....... X.......X.......
+ride     ..x...x...x...x. ..x...x...x...x. ..x...x...x...x. ..x...x...x.....
+
+== pattern melodie  mesures 4  nom "Mélodie du refrain"  couleur #fbbf24
+lead     mi5:4! sol5:4 la5:4 si5:4 do6:6! si5:2 la5:4 sol5:4 si5:6! la5:2 sol5:4 ré5:4 fa#5:8! la5:4 fa#5:4
+
+== pattern breakdown  mesures 2  nom "Breakdown"  couleur #64748b
+gtrG     mi2+si2:3! mi2+si2:1 _:2 mi2+si2:2 fa2+do3:4! _:4 mi2+si2:3! mi2+si2:1 _:2 mi2+si2:2 sib2+fa3:6! _:2
+gtrD     mi2+si2:3! mi2+si2:1 _:2 mi2+si2:2 fa2+do3:4! _:4 mi2+si2:3! mi2+si2:1 _:2 mi2+si2:2 sib2+fa3:6! _:2
+basse    mi1:3! mi1:1 _:2 mi1:2 fa1:4! _:4 mi1:3! mi1:1 _:2 mi1:2 sib1:6! _:2
+gc       X..x..x.X....... X..x..x.X.......
+cc       ........X....... ........X.......
+china    X...X...X...X... X...X...X...X...
+impact   X............... ................
+
+== pattern solo  mesures 2  nom "Solo (1)"  couleur #f43f5e
+lead     mi5:1 fa#5:1 sol5:1 la5:1 si5:1 la5:1 sol5:1 fa#5:1 mi5:1 fa#5:1 sol5:1 si5:1 mi6:4! ré6:1 do6:1 si5:1 la5:1 do6:1 si5:1 la5:1 sol5:1 si5:1 la5:1 sol5:1 fa#5:1 mi5:4!
+
+== pattern solo2  mesures 2  nom "Solo (2)"  couleur #fb7185
+lead     si5:2! la5:1 si5:1 ré6:2 si5:2 la5:4! sol5:2 fa#5:2 mi5:1 fa#5:1 sol5:1 la5:1 si5:2 ré6:2 mi6:8!
+
+== pattern montee  mesures 2  nom "Montée"  couleur #38bdf8
+riser    mi4:32
+tom3     ................ ........x.x.xxxx
+cc       ................ ............xxxx
+
+== pattern fin  mesures 1  nom "Fin"  couleur #e2e8f0
+gtrG     mi2+si2+mi3:16!
+gtrD     mi2+si2+mi3:16!
+basse    mi1:16!
+cordes   mi4+sol4+si4:16
+choeur   mi3+si3:16
+timb     mi2:16!
+gc       X...............
+crash    X...............
+china    X...............
+impact   X...............
+
+== morceau
+Groupe : intro@1  riffA@5x8  couplet@13x8  refrain@21x8  breakdown@29x4  riffA@33x8  refrain@41x8  fin@49
+Solo : melodie@21x8  solo@33x4  solo2@37x4  melodie@41x8
+Effets : montee@19x2  montee@39x2

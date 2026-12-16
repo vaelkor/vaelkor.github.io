@@ -1,6 +1,6 @@
 // Trame — la lecture : planificateur « à l'avance » (Web Audio), boucle du pattern ou du morceau, rendu WAV hors ligne.
-import { creerSon } from "./son.js";
-import { notesDe, longueur, patternDe, finMorceau, canauxActifs } from "./projet.js";
+import { creerSon } from "./son.js?v=2";
+import { notesDe, longueur, patternDe, finMorceau, canauxActifs } from "./projet.js?v=2";
 
 export function creerLecteur(getP) {
   let ctx = null, son = null, minuterie = null;
@@ -115,11 +115,11 @@ export function creerLecteur(getP) {
     let p = 0; for (let i = 0; i < n; i++) { const a = Math.abs(b[i]); if (a > p) p = a; }
     return p;
   }
-  return { contexte, appliquer, lire, arreter, position, majTempo, invalider, previsualiser, niveau, enLecture: () => !!L, mode: () => L && L.mode };
+  return { etat: () => ctx ? ctx.state : "aucun", contexte, appliquer, lire, arreter, position, majTempo, invalider, previsualiser, niveau, enLecture: () => !!L, mode: () => L && L.mode };
 }
 
 // ------------------------------------------------------------ export WAV : rendu hors ligne de tout le passage
-export async function rendre(P, mode, pat, sr = 44100) {
+export async function rendre(P, mode, pat, sr = 44100, prog) {
   const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const liste = notesDe(P, mode, pat);
   const fin = mode === "pattern" ? longueur(patternDe(P, pat)) : finMorceau(P);
@@ -129,11 +129,29 @@ export async function rendre(P, mode, pat, sr = 44100) {
   const actifs = canauxActifs(P);
   P.canaux.forEach(c => son.regler(c, actifs.has(c.id), true));
   son.volumeMaitre(P.volume ?? 0.85, true);
-  for (const n of liste) {
-    if (!actifs.has(n.c.id)) continue;
-    const r = Math.round(n.s), sw = Math.abs(n.s - r) < 1e-6 && (r & 1) ? (P.swing || 0) * dp : 0;
-    son.jouer(n.c, n.m, n.v, 0.05 + n.s * dp + sw, n.d * dp * 0.98);
+  // on prépare les notes par tranches de 2 s (suspend) : sinon toutes les voix existent dès le début et le rendu devient très lent
+  let i = 0;
+  const planifier = jusqua => {
+    for (; i < liste.length; i++) {
+      const n = liste[i], t = 0.05 + n.s * dp;
+      if (t >= jusqua) break;
+      if (!actifs.has(n.c.id)) continue;
+      const r = Math.round(n.s), sw = Math.abs(n.s - r) < 1e-6 && (r & 1) ? (P.swing || 0) * dp : 0;
+      son.jouer(n.c, n.m, n.v, t + sw, n.d * dp * 0.98);
+    }
+  };
+  const TR = 2;
+  let parTranches = typeof ctx.suspend === "function";
+  if (parTranches) {
+    try {
+      for (let q = TR; q < duree; q += TR) {
+        const p = ctx.suspend(q);
+        if (!p || typeof p.then !== "function") throw new Error("suspend");
+        p.then(() => { planifier(q + TR + 0.5); if (prog) prog(q / duree); ctx.resume(); });
+      }
+    } catch (e) { parTranches = false; }
   }
+  planifier(parTranches ? TR + 0.5 : Infinity);
   const buf = await ctx.startRendering();
   const g = buf.getChannelData(0), d = buf.getChannelData(1);
   // coupe le silence final (garde 0,3 s)

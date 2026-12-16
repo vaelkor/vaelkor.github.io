@@ -1,7 +1,8 @@
 // Trame — l'interface : grille de pas, piano roll, playlist du morceau, table de mixage.
-import { SONS, SON } from "./son.js";
-import { PAS_MESURE, uid, nouveauProjet, nouveauCanal, nouveauPattern, normaliser, longueur, patternDe, finMorceau, demo, exporterMidi, wav } from "./projet.js";
-import { creerLecteur, rendre } from "./lecteur.js";
+import { SONS, SON, FAMILLES } from "./son.js?v=2";
+import { lireTrame, ecrireTrame, estTrame } from "./format.js?v=2";
+import { PAS_MESURE, uid, nouveauProjet, nouveauCanal, nouveauPattern, normaliser, longueur, patternDe, finMorceau, demo, exporterMidi, wav } from "./projet.js?v=2";
+import { creerLecteur, rendre } from "./lecteur.js?v=2";
 
 const $ = s => document.querySelector(s);
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
@@ -167,22 +168,47 @@ function curseur(min, max, pas, val, surChange) {
 $("#btAjoutCanal").onclick = () => choisirSon("Ajouter un son", id => { memo(); const c = nouveauCanal(id); P.canaux.push(c); changer(); toast(c.nom + " ajouté"); });
 
 // ------------------------------------------------------------ choix d'un son
-let choixSon = null;
-function choisirSon(titre, cb) {
-  choixSon = cb; $("#dlgSonTitre").textContent = titre;
-  const L = $("#listeSons"); L.innerHTML = "";
-  [["Batterie", s => s.type === "batt"], ["Synthés électro", s => s.type === "mel" && !s.o], ["Instruments (Orchestre)", s => s.o]].forEach(([nom, f]) => {
-    L.append(el("h3", null, nom));
+let choixSon = null, familleSon = -1;
+const canalApercu = { id: "__apercu", son: "piano", vol: 0.8, pan: 0, rev: 0.15, echo: 0, coupe: 1, mute: false, solo: false };
+function ecouterSon(id) {
+  const d = SON[id]; canalApercu.son = id; canalApercu.rev = d.type === "mel" ? 0.2 : 0.06;
+  if (d.type === "batt") lecteur.previsualiser(canalApercu, d.note, 110, 0.3);
+  else if (d.f === 10) lecteur.previsualiser(canalApercu, d.note, 110, 1.4);
+  else [0, 4, 7].forEach((iv, k) => setTimeout(() => lecteur.previsualiser(canalApercu, d.note + iv, 100, 0.45), k * 170));
+}
+function remplirSons() {
+  const L = $("#listeSons"), q = $("#chercheSon").value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  L.innerHTML = "";
+  const chips = $("#famillesSon"); chips.innerHTML = "";
+  [["Tout", -1], ...FAMILLES.map((f, i) => [f, i])].forEach(([nom, i]) => {
+    const b = el("button", "chip", nom); b.type = "button"; b.classList.toggle("actif", familleSon === i);
+    b.onclick = () => { familleSon = i; remplirSons(); }; chips.append(b);
+  });
+  FAMILLES.forEach((fam, fi) => {
+    if (familleSon >= 0 && familleSon !== fi) return;
+    const liste = SONS.filter(x => x.f === fi && (!q || (x.nom + " " + fam).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)));
+    if (!liste.length) return;
+    L.append(el("h3", null, fam));
     const g = el("div", "grille-sons");
-    SONS.filter(f).forEach(s => {
-      const b = el("button", null, `${s.icone} ${s.nom}`); b.type = "button"; b.style.setProperty("--c", s.couleur);
-      b.onclick = () => { $("#dlgSon").close(); const f2 = choixSon; choixSon = null; f2 && f2(s.id); };
-      g.append(b);
+    liste.forEach(x => {
+      const carte = el("div", "carte-son"); carte.style.setProperty("--c", x.couleur);
+      const b = el("button", "choisir", `${x.icone} ${x.nom}`); b.type = "button";
+      b.onclick = () => { $("#dlgSon").close(); const f2 = choixSon; choixSon = null; f2 && f2(x.id); };
+      const e = el("button", "ecoute", "▶"); e.type = "button"; e.title = "Écouter " + x.nom; e.setAttribute("aria-label", "Écouter " + x.nom);
+      e.onclick = () => ecouterSon(x.id);
+      carte.append(b, e); g.append(carte);
     });
     L.append(g);
   });
-  $("#dlgSon").showModal();
+  if (!L.children.length) L.append(el("p", "astuce", "Aucun son ne correspond."));
 }
+function choisirSon(titre, cb) {
+  choixSon = cb; $("#dlgSonTitre").textContent = titre; $("#chercheSon").value = "";
+  remplirSons();
+  $("#dlgSon").showModal();
+  $("#chercheSon").focus();
+}
+$("#chercheSon").oninput = () => remplirSons();
 
 // ------------------------------------------------------------ réglages d'un canal
 let canalOuvert = null;
@@ -622,14 +648,74 @@ function boucle() {
 
 // ------------------------------------------------------------ fichiers
 $("#btNouveau").onclick = () => { if (!confirm("Commencer un nouveau projet ? (Ctrl+Z pour revenir en arrière)")) return; memo(); lecteur.arreter(); majLire(); P = nouveauProjet(); ui.depart = 0; apresChargement(); montrer("rythme"); };
-$("#btDemo").onclick = () => { memo(); lecteur.arreter(); majLire(); P = demo(); ui.depart = 0; apresChargement(); toast("Démo « Néon » chargée. Appuie sur ▶ (Morceau) pour l'écouter. Ctrl+Z pour revenir."); };
-$("#btSauver").onclick = () => { telecharger(new Blob([JSON.stringify(P, null, 1)], { type: "application/json" }), nomFichier() + ".trame"); toast("Projet enregistré (" + nomFichier() + ".trame)"); };
+$("#btDemo").onclick = montrerAccueil;
+$("#btSauver").onclick = () => { telecharger(new Blob([ecrireTrame(P)], { type: "text/plain" }), nomFichier() + ".trame"); toast("Projet enregistré (" + nomFichier() + ".trame)"); };
 $("#btOuvrir").onclick = () => $("#fichier").click();
 $("#fichier").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { const n = normaliser(JSON.parse(await f.text())); memo(); lecteur.arreter(); majLire(); P = n; ui.depart = 0; apresChargement(); toast("« " + P.titre + " » ouvert"); }
-  catch (err) { toast("Impossible d'ouvrir ce fichier : " + err.message, 4000); }
+  ouvrirTexte(await f.text(), f.name);
 };
+// ouvre un fichier .trame (texte) ou un ancien projet (JSON) : tout est rangé, et la lecture démarre
+function ouvrirTexte(txt, nom, jouer = true) {
+  let n;
+  try { n = estTrame(txt) ? lireTrame(txt) : normaliser(JSON.parse(txt)); }
+  catch (err) { toast(`Impossible d'ouvrir ${nom || "ce fichier"} : ${err.message}`, 6000); return false; }
+  memo(); lecteur.arreter(); majLire(); P = n; ui.depart = 0; centrePR = null;
+  fermerAccueil(); apresChargement();
+  if (jouer) ecouterDebut(); else montrer(P.clips.length ? "morceau" : "rythme");
+  toast("« " + P.titre + " » ouvert" + (jouer ? " : ça joue !" : ""));
+  return true;
+}
+function ecouterDebut() {
+  ui.mode = P.clips.length ? "morceau" : "pattern"; majMode(); ui.depart = 0;
+  montrer(P.clips.length ? "morceau" : "rythme");
+  lecteur.lire(ui.mode, P.pat, 0); majLire();
+  setTimeout(() => { if (lecteur.etat() !== "running") { lecteur.arreter(); majLire(); $("#ecouter").hidden = false; } }, 500);
+}
+$("#btEcouter").onclick = () => { $("#ecouter").hidden = true; lecteur.contexte(); ecouterDebut(); };
+async function chargerMorceau(cle) {
+  try {
+    const r = await fetch("morceaux/" + encodeURIComponent(cle) + ".trame", { cache: "no-cache" });
+    if (!r.ok) throw new Error("introuvable");
+    return ouvrirTexte(await r.text(), cle + ".trame");
+  } catch (err) { toast("Morceau « " + cle + " » introuvable", 4000); return false; }
+}
+// glisser-déposer un fichier sur la page
+addEventListener("dragover", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); document.body.classList.add("depot"); } });
+addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("depot"); });
+addEventListener("drop", async e => {
+  document.body.classList.remove("depot");
+  const f = e.dataTransfer?.files?.[0]; if (!f) return;
+  e.preventDefault(); ouvrirTexte(await f.text(), f.name);
+});
+// ouvert depuis l'explorateur de fichiers (appli installée)
+if ("launchQueue" in window) launchQueue.setConsumer(async params => {
+  const h = params.files && params.files[0]; if (!h) return;
+  const f = await h.getFile(); ouvrirTexte(await f.text(), f.name);
+});
+
+// ------------------------------------------------------------ accueil
+const DEMOS = [
+  { cle: "forge-d-acier", titre: "Forge d'acier", genre: "Métal · 176 BPM", texte: "Riff galopant, double pédale, breakdown, solo et chœurs.", icone: "🤘", fond: "linear-gradient(135deg,#7f1d1d,#1c1917 70%)" },
+  { cle: "neon", titre: "Néon", genre: "Trap / électro · 140 BPM", texte: "808, charleys en rafale, pluck et supersaw.", icone: "🌃", fond: "linear-gradient(135deg,#4c1d95,#0e7490 90%)" },
+];
+function montrerAccueil() {
+  const g = $("#accDemos"); g.innerHTML = "";
+  DEMOS.forEach(d => {
+    const b = el("button", "carte-demo"); b.type = "button"; b.style.background = d.fond;
+    b.innerHTML = `<span class="cd-ic" aria-hidden="true">${d.icone}</span><b>${d.titre}</b><small>${d.genre}</small><span class="cd-txt">${d.texte}</span><span class="cd-go">▶ Écouter</span>`;
+    b.onclick = () => d.cle === "neon" ? chargerDemoNeon() : chargerMorceau(d.cle);
+    g.append(b);
+  });
+  $("#accueil").hidden = false;
+}
+function fermerAccueil() { $("#accueil").hidden = true; }
+function chargerDemoNeon() { memo(); lecteur.arreter(); P = demo(); ui.depart = 0; centrePR = null; fermerAccueil(); apresChargement(); ecouterDebut(); toast("« Néon » : ça joue !"); }
+$("#accNouveau").onclick = () => { memo(); lecteur.arreter(); majLire(); P = nouveauProjet(); ui.depart = 0; fermerAccueil(); apresChargement(); montrer("rythme"); };
+$("#accOuvrir").onclick = () => $("#fichier").click();
+$("#accReprendre").onclick = () => fermerAccueil();
+$("#btAccueil").onclick = montrerAccueil;
+
 function quoiExporter() { return ui.mode === "morceau" && P.clips.length ? "morceau" : "pattern"; }
 $("#btMidi").onclick = () => {
   const q = quoiExporter(), data = exporterMidi(P, q, P.pat);
@@ -640,9 +726,10 @@ let rendu = false;
 $("#btWav").onclick = async () => {
   if (rendu) return;
   const q = quoiExporter(); rendu = true;
-  toast((q === "morceau" ? "Fabrication du WAV du morceau" : "Fabrication du WAV du pattern") + "… (ça peut prendre une minute)", 0);
+  toast((q === "morceau" ? "Fabrication du WAV du morceau" : "Fabrication du WAV du pattern") + "…", 0);
   try {
-    const ch = await rendre(P, q, P.pat);
+    const debut = (q === "morceau" ? "Fabrication du WAV du morceau" : "Fabrication du WAV du pattern");
+    const ch = await rendre(P, q, P.pat, 44100, f => toast(`${debut}… ${Math.round(f * 100)} %`, 0));
     telecharger(wav(ch, 44100), nomFichier() + (q === "pattern" ? " - " + pat().nom : "") + ".wav");
     toast("WAV prêt (" + Math.round(ch[0].length / 44100) + " s)");
   } catch (err) { console.error(err); toast("Le rendu a échoué : " + err.message, 5000); }
@@ -668,6 +755,11 @@ document.addEventListener("keydown", e => {
 
 // ------------------------------------------------------------ départ
 majMode(); apresChargement(); montrer(ui.vue);
+{
+  const q = new URLSearchParams(location.search), m = q.get("morceau");
+  if (m) chargerMorceau(m);
+  else if (!localStorage.getItem(CLE) || q.has("accueil")) montrerAccueil();
+}
 requestAnimationFrame(boucle);
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => { });
 window.Trame = { get P() { return P; }, lecteur, ui, montrer };

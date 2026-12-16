@@ -9,6 +9,9 @@
   "orientation": "any",
   "background_color": "#07060f",
   "theme_color": "#07060f",
+  "file_handlers": [
+    { "action": "./index.html", "accept": { "text/plain": [".trame"] }, "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }], "launch_type": "single-client" }
+  ],
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }

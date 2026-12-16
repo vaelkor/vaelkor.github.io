@@ -1,6 +1,6 @@
 // Trame — le projet : canaux, patterns, morceau (playlist), démo, sauvegarde, export MIDI / WAV.
 // Unité de temps : le pas = une double-croche (16 pas par mesure de 4 temps).
-import { SON } from "./son.js";
+import { SON } from "./son.js?v=2";
 
 export const PAS_MESURE = 16;
 export const uid = () => Math.random().toString(36).slice(2, 9);
@@ -172,7 +172,7 @@ export function exporterMidi(P, mode, patId) {
     const ev = [{ t: 0, o: 0, b: [0xff, 0x03, ...vlq(txt(c.nom).length), ...txt(c.nom)] }];
     if (!batt) ev.push({ t: 0, o: 0, b: [0xc0 | ch, d.prog || 0] });
     for (const x of mes) {
-      const m = batt ? (d.kit ? x.m : DRUM_GM[d.id] || 36) : x.m, t = Math.round(x.s * TPP), f = t + Math.max(1, Math.round((batt ? Math.min(x.d, 1) : x.d) * TPP));
+      const m = batt ? (d.kit === true ? x.m : d.gm || DRUM_GM[d.id] || 36) : x.m, t = Math.round(x.s * TPP), f = t + Math.max(1, Math.round((batt ? Math.min(x.d, 1) : x.d) * TPP));
       ev.push({ t, o: 2, b: [0x90 | ch, m & 127, Math.max(1, x.v & 127)] }, { t: f, o: 1, b: [0x80 | ch, m & 127, 0] });
     }
     pistes.push(piste(ev));
