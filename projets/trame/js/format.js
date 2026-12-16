@@ -78,7 +78,7 @@ export function lireTrame(texte) {
     if (section === "tete") {
       const m = l.match(/^\s*([a-zé]+)\s*:\s*(.*)$/i); if (!m) continue;
       const k = m[1].toLowerCase(), v = m[2].trim();
-      if (k === "titre") P.titre = v; else if (k === "bpm") P.bpm = +v; else if (k === "swing") P.swing = +v; else if (k === "volume") P.volume = +v;
+      if (k === "titre") P.titre = v; else if (k === "bpm") P.bpm = +v; else if (k === "swing") P.swing = +v; else if (k === "volume") P.volume = +v; else if (k === "vue") P.vue = v.trim().toLowerCase();
     } else if (section === "sons") {
       const w = mots(l); if (w.length < 2) err("il faut : identifiant  son  [réglages]");
       const cle = w[0], son = w[1], d = SON[son];
@@ -171,6 +171,7 @@ export function ecrireTrame(P) {
   const out = [ENTETE, `titre: ${P.titre}`, `bpm: ${P.bpm}`];
   if (P.swing) out.push(`swing: ${nb(P.swing)}`);
   if (P.volume !== 0.85) out.push(`volume: ${nb(P.volume)}`);
+  if (P.vue) out.push(`vue: ${P.vue}`);
   const ck = cles(P.canaux, c => c.nom), pk = cles(P.patterns, p => p.nom);
   const larg = Math.max(...ck.map(k => k.length)) + 2;
   out.push("", "== sons");

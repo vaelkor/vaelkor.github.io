@@ -1,6 +1,6 @@
 // Trame — l'interface : grille de pas, piano roll, playlist du morceau, table de mixage.
 import { SONS, SON, FAMILLES } from "./son.js?v=2";
-import { lireTrame, ecrireTrame, estTrame } from "./format.js?v=2";
+import { lireTrame, ecrireTrame, estTrame } from "./format.js?v=3";
 import { PAS_MESURE, uid, nouveauProjet, nouveauCanal, nouveauPattern, normaliser, longueur, patternDe, finMorceau, demo, exporterMidi, wav } from "./projet.js?v=2";
 import { creerLecteur, rendre } from "./lecteur.js?v=2";
 
@@ -275,7 +275,9 @@ function rendrePR() {
   if (centrePR !== c.id + pat().id) {
     centrePR = c.id + pat().id;
     const ns = pat().notes[c.id] || [], ms = ns.map(n => n.m).sort((a, b) => a - b);
-    const m = ms.length ? ms[Math.floor(ms.length / 2)] : c.note;
+    // centre sur le milieu des notes ; si elles s'étalent beaucoup, on monte vers la mélodie (en haut)
+    let m = ms.length ? ms[Math.floor(ms.length / 2)] : c.note;
+    if (ms.length) { const max = ms[ms.length - 1], place = Math.floor($("#prDefil").clientHeight / RH) - 4; if (max - m > place / 2) m = max - Math.floor(place / 2); }
     const d = $("#prDefil"); d.scrollTop = (HAUT - m) * RH - d.clientHeight / 2 + 22; d.scrollLeft = 0;
   }
 }
@@ -614,6 +616,13 @@ function posDansPattern(pos) {
   for (const c of P.clips) if (c.pat === P.pat && pos >= c.debut && pos < c.debut + c.duree && !P.pistes[c.piste]?.mute) return (pos - c.debut) % L;
   return null;
 }
+// en lecture du morceau, le piano roll suit le pattern qui joue pour le canal affiché
+function suivrePR(pos) {
+  if (pos == null || lecteur.mode() !== "morceau") return;
+  const c = canalPR(); if (!c) return;
+  const clip = P.clips.find(k => pos >= k.debut && pos < k.debut + k.duree && !P.pistes[k.piste]?.mute && (patternDe(P, k.pat)?.notes[c.id] || []).length);
+  if (clip && clip.pat !== P.pat) { P.pat = clip.pat; rendreBarrePattern(); rendrePR(); }
+}
 let creteMaitre = 0;
 function boucle() {
   requestAnimationFrame(boucle);
@@ -627,7 +636,14 @@ function boucle() {
       colJouee = col;
     }
   } else if (ui.vue === "piano") {
-    const t = $("#prTete"); t.hidden = dp == null; if (dp != null) t.style.transform = `translateX(${dp * ui.zoomPR}px)`;
+    suivrePR(pos);
+    const dp2 = posDansPattern(pos);
+    const t = $("#prTete"); t.hidden = dp2 == null; if (dp2 != null) {
+      t.style.transform = `translateX(${dp2 * ui.zoomPR}px)`;
+      // la vue défile pour garder la tête de lecture à l'écran
+      const d = $("#prDefil"), x = dp2 * ui.zoomPR, w = d.clientWidth - 56;
+      if (x < d.scrollLeft || x > d.scrollLeft + w - 40) { d.scrollLeft = Math.max(0, x - 40); syncVel(); }
+    }
   } else if (ui.vue === "morceau") {
     const t = $("#mTete"), ok = pos != null && lecteur.mode() === "morceau"; t.hidden = !ok; if (ok) t.style.transform = `translateX(${pos * ui.zoomM}px)`;
   } else if (ui.vue === "mix") {
@@ -668,7 +684,8 @@ function ouvrirTexte(txt, nom, jouer = true) {
 }
 function ecouterDebut() {
   ui.mode = P.clips.length ? "morceau" : "pattern"; majMode(); ui.depart = 0;
-  montrer(P.clips.length ? "morceau" : "rythme");
+  if (P.vue === "piano") { const c = P.canaux.find(x => SON[x.son].type === "mel"); if (c) ui.canalPR = c.id; centrePR = null; montrer("piano"); }
+  else montrer(P.clips.length ? "morceau" : "rythme");
   lecteur.lire(ui.mode, P.pat, 0); majLire();
   setTimeout(() => { if (lecteur.etat() !== "running") { lecteur.arreter(); majLire(); $("#ecouter").hidden = false; } }, 500);
 }
@@ -697,6 +714,7 @@ if ("launchQueue" in window) launchQueue.setConsumer(async params => {
 // ------------------------------------------------------------ accueil
 const DEMOS = [
   { cle: "forge-d-acier", titre: "Forge d'acier", genre: "Métal · 176 BPM", texte: "Riff galopant, double pédale, breakdown, solo et chœurs.", icone: "🤘", fond: "linear-gradient(135deg,#7f1d1d,#1c1917 70%)" },
+  { cle: "pluie-d-automne", titre: "Pluie d'automne", genre: "Piano seul · 72 BPM", texte: "Tout au piano roll : arpèges, mélodie, et l'écran suit la musique.", icone: "🎹", fond: "linear-gradient(135deg,#0c4a6e,#1e1b4b 75%)" },
   { cle: "neon", titre: "Néon", genre: "Trap / électro · 140 BPM", texte: "808, charleys en rafale, pluck et supersaw.", icone: "🌃", fond: "linear-gradient(135deg,#4c1d95,#0e7490 90%)" },
 ];
 function montrerAccueil() {

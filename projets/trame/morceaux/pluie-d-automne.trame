@@ -1,0 +1,36 @@
+♫ TRAME 1
+titre: Pluie d'automne
+bpm: 72
+vue: piano
+# Piano seul, en la mineur, par vaelkor + Claude. Tout est écrit dans le piano roll :
+# une ligne pour les basses tenues, une pour les arpèges de la main gauche, une pour la mélodie.
+
+== sons
+piano    piano    vol 0.9  rev 0.35  echo 0.04  nom "Piano"
+
+== pattern intro  mesures 4  nom "Intro"  couleur #64748b
+piano    la2:16@70 fa2:16@70 do3:16@70 sol2:16@70
+piano    (mi3:2@52 la3:2@48 do4:2@52 mi4:2@56 la4:2@50 mi4:2@46 do4:2@48 la3:2@44) (do3:2@52 fa3:2@48 la3:2@52 do4:2@56 fa4:2@50 do4:2@46 la3:2@48 fa3:2@44) (mi3:2@52 sol3:2@48 do4:2@52 mi4:2@56 sol4:2@50 mi4:2@46 do4:2@48 sol3:2@44) (ré3:2@52 sol3:2@48 si3:2@52 ré4:2@56 sol4:2@50 ré4:2@46 si3:2@48 sol3:2@44)
+
+== pattern themeA  mesures 8  nom "Thème"  couleur #38bdf8
+piano    la2:16@72 fa2:16@72 do3:16@72 sol2:16@72 la2:16@72 fa2:16@72 do3:16@72 sol2:16@72
+piano    ((mi3:2@50 la3:2@46 do4:2@50 mi4:2@54 la4:2@48 mi4:2@44 do4:2@46 la3:2@42) (do3:2@50 fa3:2@46 la3:2@50 do4:2@54 fa4:2@48 do4:2@44 la3:2@46 fa3:2@42) (mi3:2@50 sol3:2@46 do4:2@50 mi4:2@54 sol4:2@48 mi4:2@44 do4:2@46 sol3:2@42) (ré3:2@50 sol3:2@46 si3:2@50 ré4:2@54 sol4:2@48 ré4:2@44 si3:2@46 sol3:2@42))*2
+piano    mi5:6@96 do5:2@80 mi5:4@88 la5:4@100 sol5:6@96 fa5:2@80 mi5:4@88 do5:4@84 mi5:6@92 ré5:2@78 do5:4@84 sol4:4@80 si4:8@88 ré5:4@84 sol5:4@96 mi5:6@96 do5:2@80 mi5:4@88 la5:4@100 do6:6@108 si5:2@92 la5:4@96 fa5:4@88 sol5:4@92 mi5:4@86 ré5:4@84 do5:4@82 ré5:12@88 si4:4@76
+
+== pattern themeB  mesures 8  nom "Envolée"  couleur #a78bfa
+piano    fa1+fa2:16@84 sol1+sol2:16@84 mi1+mi2:16@84 la1+la2:16@84 fa1+fa2:16@84 sol1+sol2:16@84 la1+la2:16@84 mi1+mi2:16@84
+piano    (do3:2@56 fa3:2@50 la3:2@56 do4:2@60 fa4:2@54 do4:2@50 la3:2@52 fa3:2@48) (ré3:2@56 sol3:2@50 si3:2@56 ré4:2@60 sol4:2@54 ré4:2@50 si3:2@52 sol3:2@48) (si2:2@56 mi3:2@50 sol3:2@56 si3:2@60 mi4:2@54 si3:2@50 sol3:2@52 mi3:2@48) (mi3:2@56 la3:2@50 do4:2@56 mi4:2@60 la4:2@54 mi4:2@50 do4:2@52 la3:2@48) (do3:2@56 fa3:2@50 la3:2@56 do4:2@60 fa4:2@54 do4:2@50 la3:2@52 fa3:2@48) (ré3:2@56 sol3:2@50 si3:2@56 ré4:2@60 sol4:2@54 ré4:2@50 si3:2@52 sol3:2@48) (mi3:2@56 la3:2@50 do4:2@56 mi4:2@60 la4:2@54 mi4:2@50 do4:2@52 la3:2@48) (si2:2@58 mi3:2@52 sol#3:2@58 si3:2@62 mi4:2@56 si3:2@52 sol#3:2@54 mi3:2@50)
+piano    la5:4@100 do6:4@104 fa6:6@114 mi6:2@96 ré6:4@104 si5:4@96 sol5:4@92 si5:4@96 mi6:6@112 ré6:2@96 si5:4@100 sol5:4@92 la5:12@100 mi5:4@84 fa5:4@92 la5:4@98 do6:4@104 fa6:4@114 mi6:4@108 ré6:4@102 si5:4@96 ré6:4@102 do6:6@106 si5:2@92 la5:4@96 do6:4@100 si5:12@104 sol#5:4@90
+
+== pattern themeA2  mesures 8  nom "Thème (plein)"  couleur #22d3ee
+piano    la1+la2:16@80 fa1+fa2:16@80 do2+do3:16@80 sol1+sol2:16@80 la1+la2:16@80 fa1+fa2:16@80 sol1+sol2:16@80 mi1+mi2:16@80
+piano    (mi3:2@54 la3:2@50 do4:2@54 mi4:2@58 la4:2@52 mi4:2@48 do4:2@50 la3:2@46) (do3:2@54 fa3:2@50 la3:2@54 do4:2@58 fa4:2@52 do4:2@48 la3:2@50 fa3:2@46) (mi3:2@54 sol3:2@50 do4:2@54 mi4:2@58 sol4:2@52 mi4:2@48 do4:2@50 sol3:2@46) (ré3:2@54 sol3:2@50 si3:2@54 ré4:2@58 sol4:2@52 ré4:2@48 si3:2@50 sol3:2@46) (mi3:2@54 la3:2@50 do4:2@54 mi4:2@58 la4:2@52 mi4:2@48 do4:2@50 la3:2@46) (do3:2@54 fa3:2@50 la3:2@54 do4:2@58 fa4:2@52 do4:2@48 la3:2@50 fa3:2@46) (ré3:2@54 sol3:2@50 si3:2@54 ré4:2@58 sol4:2@52 ré4:2@48 si3:2@50 sol3:2@46) (si2:2@56 mi3:2@50 sol#3:2@56 si3:2@60 mi4:2@54 si3:2@50 sol#3:2@52 mi3:2@48)
+piano    mi5+mi6:6@104 do5+do6:2@86 mi5+mi6:4@94 la5+la6:4@108 sol5+sol6:6@104 fa5+fa6:2@86 mi5+mi6:4@94 do5+do6:4@90 mi5+mi6:6@100 ré5+ré6:2@84 do5+do6:4@90 sol4+sol5:4@86 si4+si5:8@94 ré5+ré6:4@90 sol5+sol6:4@102 mi5+mi6:6@104 do5+do6:2@86 mi5+mi6:4@94 la5+la6:4@108 do6+do7:6@114 si5+si6:2@98 la5+la6:4@102 fa5+fa6:4@94 sol5+sol6:4@96 fa5+fa6:4@90 ré5+ré6:4@88 si4+si5:4@86 si4+si5:8@90 mi5:4@80 sol#5:4@84
+
+== pattern fin  mesures 4  nom "Fin"  couleur #e2e8f0
+piano    la1+la2:32@76 fa1+fa2:16@70 la1+la2:16@66
+piano    mi3:2@48 la3:2@46 do4:2@48 mi4:2@50 la4:2@48 do5:2@46 mi5:2@44 la5:2@42 do6:8@46 la5:8@40 do3:2@44 fa3:2@42 la3:2@44 do4:2@46 fa4:2@44 la4:2@42 do5:2@40 fa5:2@38 la3+do4+mi4+la4:16@58
+piano    _:32 la5:8@76 sol5:4@68 fa5:4@64 mi5:16@70
+
+== morceau
+Piano : intro@1  themeA@5  themeB@13  themeA2@21  fin@29
