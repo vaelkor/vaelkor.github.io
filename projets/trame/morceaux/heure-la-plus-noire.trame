@@ -1,0 +1,77 @@
+♫ TRAME 1
+titre: L'heure la plus noire
+bpm: 70
+# Morceau original, sombre et lent, par vaelkor + Claude. Do mineur.
+# Une horloge, un cœur qui bat, une mélodie 8-bit… puis tout monte jusqu'au sommet.
+
+== sons
+tic      woodblock   vol 0.32  pan 0.2   rev 0.4   echo 0.15  nom "Horloge"
+coeur    kickdoux    vol 0.6   rev 0.1   nom "Battement"
+nappe    nappe       vol 0.45  rev 0.55  nom "Nappe sombre"
+basse    sub         vol 0.6   nom "Basse grave"
+piano    piano       vol 0.6   pan -0.15 rev 0.45  echo 0.1
+lead     chip        vol 0.34  pan 0.1   rev 0.4   echo 0.3  filtre 0.6  nom "Mélodie 8-bit"
+cordes   violon      vol 0.5   pan -0.2  rev 0.5   nom "Cordes"
+choeur   vox         vol 0.32  rev 0.6   nom "Chœur"
+cloche   cloche      vol 0.25  pan -0.35 rev 0.7   nom "Cloche lointaine"
+riser    riser       vol 0.45  rev 0.4   nom "Montée"
+gc       ac_kick     vol 0.8   rev 0.15  nom "Grosse caisse"
+cc       ac_snare    vol 0.6   rev 0.5   nom "Caisse claire"
+ride     ac_ride     vol 0.28  pan 0.3   rev 0.2
+gong     impact      vol 0.5   rev 0.6   nom "Coup sourd"
+
+== pattern horloge  mesures 1  nom "Horloge + cœur"  couleur #64748b
+tic      x...o...x...o...
+coeur    X..x............
+
+== pattern nappe  mesures 8  nom "Nappe (do-lab-fa-sol)"  couleur #6366f1
+nappe    do3+mib3+sol3:32 lab2+do3+mib3:32 fa2+lab2+do3:32 sol2+si2+ré3:32
+
+== pattern cloche  mesures 4  nom "Cloche"  couleur #cbd5e1
+cloche   sol4:16? _:48
+
+== pattern basse  mesures 8  nom "Basse"  couleur #7c3aed
+basse    do2:32 lab1:32 fa1:32 sol1:32
+
+== pattern piano  mesures 8  nom "Piano grave"  couleur #94a3b8
+piano    do3:4@64 sol3:4@56 mib4:24@50  lab2:4@64 mib3:4@56 do4:24@50  fa2:4@64 do3:4@56 lab3:24@50  sol2:4@66 ré3:4@58 si3:24@54
+
+== pattern melodie  mesures 8  nom "Mélodie 8-bit"  couleur #22d3ee
+lead     sol4:8 lab4:4 sol4:4 mib4:16  mib4:8 fa4:4 sol4:4 do5:16  lab4:8 sol4:4 fa4:4 do4:16  si3:8 ré4:4 fa4:4 sol4:16
+
+== pattern choeur  mesures 8  nom "Chœur"  couleur #c084fc
+choeur   do4+mib4+sol4:32 do4+mib4+lab4:32 do4+fa4+lab4:32 si3+ré4+sol4:32
+
+== pattern montee  mesures 2  nom "Montée"  couleur #f472b6
+riser    do4:32
+cc       ................ ........x.x.xxxx
+gc       ................ ............X...
+
+== pattern sommet  mesures 8  nom "Le sommet"  couleur #ef4444
+cordes   do5:12 ré5:4 mib5:8 sol5:8  lab5:16 sol5:8 mib5:8  fa5:12 sol5:4 lab5:8 do6:8  si5:16 ré6:8 si5:8
+lead     do5:12 ré5:4 mib5:8 sol5:8  lab5:16 sol5:8 mib5:8  fa5:12 sol5:4 lab5:8 do6:8  si5:16 ré6:8 si5:8
+gong     X............... ................ ................ ................ ................ ................ ................ ................
+
+== pattern batterie  mesures 1  nom "Batterie lente"  couleur #b91c1c
+gc       X.......x.......
+cc       ........X.......
+ride     x...x...x...x...
+
+== pattern fin  mesures 4  nom "Fin"  couleur #e2e8f0
+nappe    do3+mib3+sol3:64
+basse    do2:32
+piano    do3:4@60 sol3:4@52 mib4:56@46
+lead     _:16 do5:4? si4:4? sol4:24?
+cloche   do5:32? _:32
+gong     X...............
+tic      ................ ................ x...o...x...o... x...............
+
+== morceau
+Pouls    : horloge@1x24
+Nappe    : nappe@1x8  nappe@9x8  nappe@17x8  nappe@25x8  fin@33
+Basse    : basse@9x8  basse@17x8  basse@25x8
+Piano    : piano@9x8  piano@17x8
+Mélodie  : melodie@9  melodie@17  sommet@25
+Chœur    : choeur@17x8  choeur@25x8
+Rythme   : batterie@25x8
+Effets   : cloche@1x8  montee@23x2  cloche@25x8

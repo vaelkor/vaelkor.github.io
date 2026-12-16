@@ -1,6 +1,6 @@
 /* Trame — service worker : réseau d'abord (sans cache HTTP), cache en secours hors ligne. */
-const CACHE = 'trame-v5';
-const FICHIERS = ['./', 'index.html', 'style.css?v=2', 'js/app.js?v=5', 'js/son.js?v=2', 'js/projet.js?v=2', 'js/lecteur.js?v=2', 'js/format.js?v=3', 'morceaux/forge-d-acier.trame', 'morceaux/pluie-d-automne.trame', 'morceaux/nuit-sans-soleil.trame', 'morceaux/rives-de-tuonela.trame', 'manifest.webmanifest', 'icon.svg',
+const CACHE = 'trame-v6';
+const FICHIERS = ['./', 'index.html', 'style.css?v=2', 'js/app.js?v=6', 'js/son.js?v=2', 'js/projet.js?v=2', 'js/lecteur.js?v=2', 'js/format.js?v=3', 'morceaux/forge-d-acier.trame', 'morceaux/pluie-d-automne.trame', 'morceaux/nuit-sans-soleil.trame', 'morceaux/rives-de-tuonela.trame', 'morceaux/heure-la-plus-noire.trame', 'manifest.webmanifest', 'icon.svg',
   '../orchestre/js/audio.js?v=2', '../orchestre/js/util.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).catch(() => { }).then(() => self.skipWaiting()));
