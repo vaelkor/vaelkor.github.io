@@ -1,0 +1,90 @@
+♫ TRAME 1
+titre: Ceux qui ne meurent pas
+bpm: 128
+# Thème de combat de boss, original, par vaelkor + Claude. Mi mineur avec un fa naturel menaçant.
+# Basse 8-bit qui galope, arpèges, cuivres, timbales, chœur… et ça ne veut pas mourir.
+
+== sons
+basse    chip        vol 0.42  filtre 0.45  rev 0.04  nom "Basse 8-bit"
+arp      chip        vol 0.24  pan -0.3  rev 0.2  echo 0.15  filtre 0.6  nom "Arpège 8-bit"
+lead     chip        vol 0.38  pan 0.15  rev 0.25  echo 0.2  filtre 0.75  nom "Mélodie 8-bit"
+cuivres  cuivres     vol 0.48  pan -0.15 rev 0.35  nom "Cuivres"
+cor      brass       vol 0.4   pan 0.25  rev 0.35  nom "Cor synthé"
+choeur   vox         vol 0.34  rev 0.55  nom "Chœur"
+nappe    nappe       vol 0.4   rev 0.55  nom "Nappe"
+timb     timbales    vol 0.8   rev 0.35  nom "Timbales"
+gc       ac_kick     vol 0.85  rev 0.05  nom "Grosse caisse"
+cc       ac_snare    vol 0.65  rev 0.25  nom "Caisse claire"
+hh       ac_hat      vol 0.32  pan 0.3   rev 0.05  nom "Charley"
+crash    ac_crash    vol 0.45  pan -0.3  rev 0.15
+gong     impact      vol 0.55  rev 0.5   nom "Coup sourd"
+riser    riser       vol 0.45  rev 0.35  nom "Montée"
+
+== pattern intro  mesures 4  nom "Réveil"  couleur #475569
+nappe    mi3+si3+mi4:32 fa3+do4+fa4:32
+choeur   _:32 mi4+si4:16 fa4+do5:16
+timb     mi2:4! _:12 mi2:4! _:12 mi2:4! _:4 mi2:2 mi2:2 mi2:4 fa2:4! _:4 fa2:1 fa2:1 fa2:1 fa2:1 fa2:2 fa2:2
+gong     X............... ................ ................ ................
+
+== pattern basse  mesures 4  nom "Basse galop"  couleur #7c3aed
+basse    (mi2:1! mi2:1 mi3:1 mi2:1)*4 (fa2:1! fa2:1 fa3:1 fa2:1)*4 (mi2:1! mi2:1 mi3:1 mi2:1)*4 (ré2:1! ré2:1 ré3:1 ré2:1)*4
+
+== pattern basseB  mesures 4  nom "Basse (B)"  couleur #6d28d9
+basse    (do2:1! do2:1 do3:1 do2:1)*8 (si1:1! si1:1 si2:1 si1:1)*8
+
+== pattern arp  mesures 4  nom "Arpèges"  couleur #22d3ee
+arp      (mi4:1@62 sol4:1@50 si4:1@54 mi5:1@50)*4 (fa4:1@62 la4:1@50 do5:1@54 fa5:1@50)*4 (mi4:1@62 sol4:1@50 si4:1@54 mi5:1@50)*4 (ré4:1@62 fa#4:1@50 la4:1@54 ré5:1@50)*4
+
+== pattern arpB  mesures 4  nom "Arpèges (B)"  couleur #06b6d4
+arp      (do4:1@62 mi4:1@50 sol4:1@54 do5:1@50)*8 (si3:1@62 ré#4:1@50 fa#4:1@54 si4:1@50)*8
+
+== pattern accords  mesures 4  nom "Cuivres (accords)"  couleur #f59e0b
+cuivres  mi3+si3:14! mi3+si3:2 fa3+do4:14! fa3+do4:2 mi3+si3:14! mi3+si3:2 ré3+la3:12! ré3+la3:2 ré3+la3:2
+
+== pattern theme  mesures 8  nom "Thème du boss"  couleur #ef4444
+lead     mi5:2! mi5:2 fa5:2 mi5:2 ré5:4 si4:4  do5:6 si4:2 la4:4 fa4:4  mi5:2! mi5:2 fa5:2 sol5:2 la5:4 sol5:4  fa#5:8 ré5:4 la4:4  mi5:2! mi5:2 fa5:2 mi5:2 ré5:4 si4:4  do6:6! si5:2 la5:4 fa5:4  sol5:4 fa5:4 mi5:4 ré5:4  mi5:16!
+
+== pattern themeFort  mesures 8  nom "Thème (cuivres)"  couleur #dc2626
+lead     mi5:2! mi5:2 fa5:2 mi5:2 ré5:4 si4:4  do5:6 si4:2 la4:4 fa4:4  mi5:2! mi5:2 fa5:2 sol5:2 la5:4 sol5:4  fa#5:8 ré5:4 la4:4  mi5:2! mi5:2 fa5:2 mi5:2 ré5:4 si4:4  do6:6! si5:2 la5:4 fa5:4  sol5:4 fa5:4 mi5:4 ré5:4  mi5:16!
+cor      mi4:2! mi4:2 fa4:2 mi4:2 ré4:4 si3:4  do4:6 si3:2 la3:4 fa3:4  mi4:2! mi4:2 fa4:2 sol4:2 la4:4 sol4:4  fa#4:8 ré4:4 la3:4  mi4:2! mi4:2 fa4:2 mi4:2 ré4:4 si3:4  do5:6! si4:2 la4:4 fa4:4  sol4:4 fa4:4 mi4:4 ré4:4  mi4:16!
+choeur   mi4+sol4+si4:16 fa4+la4+do5:16 mi4+sol4+si4:16 ré4+fa#4+la4:16 mi4+sol4+si4:16 fa4+la4+do5:16 mi4+sol4+si4:16 ré4+fa#4+la4:16
+
+== pattern themeB  mesures 8  nom "Deuxième souffle"  couleur #a855f7
+cor      do5:8! si4:4 do5:4 ré5:8 mi5:8  ré#5:12! fa#5:4 si5:16  do6:8! si5:4 la5:4 sol5:8 mi5:8  fa#5:8 ré#5:8 si4:16!
+cuivres  do3+sol3:32! si2+fa#3:32! do3+sol3:32! si2+fa#3:32!
+choeur   do4+mi4+sol4:32 si3+ré#4+fa#4:32 do4+mi4+sol4:32 si3+ré#4+fa#4:32
+
+== pattern batt  mesures 1  nom "Batterie"  couleur #b91c1c
+gc       x.x...x.x.x...x.
+cc       ....X.......X...
+hh       x.x.x.x.x.x.x.x.
+
+== pattern battFort  mesures 2  nom "Batterie (fort)"  couleur #991b1b
+gc       x.x.x.x.x.x.x.x. x.x.x.x.x.x.xxxx
+cc       ....X.......X... ....X.......X.XX
+hh       xxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxx
+crash    X............... ................
+
+== pattern montee  mesures 2  nom "Montée"  couleur #f472b6
+riser    mi4:32
+cc       ....x.......x... x.x.x.x.xxxxXXXX
+timb     _:16 si1:2 si1:2 si1:2 si1:2 si1:1 si1:1 si1:1 si1:1 si1:1 si1:1 si1:1 si1:1
+
+== pattern fin  mesures 2  nom "Fin"  couleur #e2e8f0
+basse    mi2:16!
+cuivres  mi3+si3+mi4:24!
+cor      mi4:24!
+choeur   mi4+sol4+si4:28
+nappe    mi3+si3:32
+timb     mi2:2! mi2:2! mi2:4! _:8
+gong     X...............
+gc       X...............
+crash    X...............
+
+== morceau
+Basse    : basse@5x16  basseB@21x8  basse@29x8  fin@37
+Arpèges  : arp@1x4  arp@5x16  arpB@21x8  arp@29x8
+Thème    : intro@1  theme@5  theme@13  themeB@21  themeFort@29
+Cuivres  : accords@13x8  accords@29x8
+Batterie : batt@5x16  battFort@21x6  battFort@29x8
+Effets   : montee@27x2
