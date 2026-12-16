@@ -1,0 +1,75 @@
+♫ TRAME 1
+titre: Rives de Tuonela
+bpm: 84
+# Folk nordique sombre, au bord du royaume des morts. Par vaelkor + Claude.
+# Ré mineur sur un bourdon grave : harpe façon kantele, tambours sur cadre, flûte, chœur, violoncelle.
+
+== sons
+bourdon    violoncelle  vol 0.38  rev 0.5   nom "Bourdon"
+kantele    harpe        vol 0.55  pan -0.2  rev 0.35  echo 0.08  nom "Kantele (harpe)"
+flute      flute        vol 0.5   pan 0.15  rev 0.45  echo 0.12  nom "Flûte"
+ocarina    ocarina      vol 0.38  pan -0.3  rev 0.5   nom "Ocarina"
+cello      violoncelle  vol 0.55  pan 0.2   rev 0.4   nom "Violoncelle"
+choeur     vox          vol 0.34  rev 0.6   nom "Chœur des ombres"
+kalimba    kalimba      vol 0.4   pan 0.35  rev 0.5   echo 0.2
+cloche     cloche       vol 0.28  pan -0.35 rev 0.7   nom "Cloche lointaine"
+vent       whoosh       vol 0.3   rev 0.6   nom "Vent"
+tambour    ac_tom3      vol 0.75  rev 0.25  nom "Tambour sur cadre"
+peau       perc         vol 0.45  pan 0.3   rev 0.2   nom "Peau"
+shaker     shaker       vol 0.22  pan -0.3  rev 0.15
+timb       timbales     vol 0.7   rev 0.35  nom "Timbales"
+gong       impact       vol 0.45  rev 0.6   nom "Coup sourd"
+
+== pattern intro  mesures 4  nom "Brume"  couleur #475569
+vent       ré4:32@55 ré4:32@50
+cloche     ré5:16? _:16 la4:16? _:16
+kalimba    _:8 la5:2? _:6 ré6:2? _:14 _:6 fa5:2? _:6 mi5:2? _:6 la5:2? _:2 ré6:2? do6:2? la5:2?
+
+== pattern bourdon  mesures 4  nom "Bourdon"  couleur #334155
+bourdon    ré2+la2:64@70
+
+== pattern kantele  mesures 4  nom "Kantele (ré-do-ré-la)"  couleur #14b8a6
+kantele    ré4:2@78 la4:2@62 fa4:2@68 la4:2@60 ré4:2@74 la4:2@60 mi4:2@66 la4:2@58  do4:2@78 sol4:2@62 mi4:2@68 sol4:2@60 do4:2@74 sol4:2@60 ré4:2@66 sol4:2@58  ré4:2@78 la4:2@62 fa4:2@68 la4:2@60 ré4:2@74 la4:2@60 mi4:2@66 la4:2@58  la3:2@78 mi4:2@62 do4:2@68 mi4:2@60 la3:2@74 mi4:2@60 si3:2@66 mi4:2@58
+
+== pattern kanteleB  mesures 4  nom "Kantele (sib-do-la-ré)"  couleur #0d9488
+kantele    sib3:2@78 fa4:2@62 ré4:2@68 fa4:2@60 sib3:2@74 fa4:2@60 do4:2@66 fa4:2@58  do4:2@78 sol4:2@62 mi4:2@68 sol4:2@60 do4:2@74 sol4:2@60 ré4:2@66 sol4:2@58  la3:2@78 mi4:2@62 do4:2@68 mi4:2@60 la3:2@74 mi4:2@60 si3:2@66 mi4:2@58  ré4:2@78 la4:2@62 fa4:2@68 la4:2@60 ré4:2@74 la4:2@60 mi4:2@66 la4:2@58
+
+== pattern flute  mesures 8  nom "Chant de la flûte"  couleur #fbbf24
+flute      ré5:4 mi5:2 fa5:2 la5:6 sol5:2  mi5:4 sol5:4 fa5:2 mi5:2 ré5:4  fa5:4 la5:4 do6:4! la5:4  mi5:12 do5:2 mi5:2  ré5:4 mi5:2 fa5:2 la5:6 sol5:2  sol5:4 mi5:4 do5:4 mi5:4  fa5:2 mi5:2 ré5:4 la4:4 do5:4  ré5:16
+
+== pattern cello  mesures 8  nom "Plainte du violoncelle"  couleur #f97316
+cello      fa3:8 ré3:8  mi3:8 sol3:8  la3:12 sol3:4  fa3:8 ré3:8  ré4:8! do4:4 sib3:4  do4:8 sol3:8  la3:4 si3:4 do4:4 mi4:4  ré4:16
+
+== pattern choeur  mesures 4  nom "Chœur"  couleur #c084fc
+choeur     sib3+ré4+fa4:16 do4+mi4+sol4:16 la3+do4+mi4:16 la3+ré4+fa4:16
+
+== pattern ocarina  mesures 4  nom "Ocarina"  couleur #fde68a
+ocarina    la4:16 sol4:16 la4:12 sol4:4 mi4:16
+
+== pattern tambours  mesures 1  nom "Tambours"  couleur #a16207
+tambour    X.....x.x...x...
+peau       ....x.......x.x.
+shaker     .o.o.o.o.o.o.o.o
+
+== pattern tamboursB  mesures 2  nom "Tambours (fort)"  couleur #854d0e
+tambour    X.....x.X...x... X.....x.X.x.xxx.
+peau       ....x.......x.x. ....x.......x.x.
+shaker     .o.o.o.o.o.o.o.o .o.o.o.o.o.o.o.o
+timb       ré2:4! ré2:4 la1:4! la1:4 ré2:4! ré2:4 la1:2 la1:2 la1:2 la1:2
+
+== pattern fin  mesures 2  nom "Fin"  couleur #e2e8f0
+bourdon    ré2+la2:32
+kantele    ré4:2 la4:2 ré5:2 fa5:2 la5:24
+choeur     la3+ré4+fa4:32
+flute      _:4 ré5:28
+cloche     ré5:32
+gong       X...............
+tambour    X...............
+
+== morceau
+Bourdon  : bourdon@1x28  fin@29
+Kantele  : kantele@5x8  kanteleB@13x8  kantele@21x8
+Chant    : flute@5  cello@13  flute@21
+Chœur    : choeur@13x8  ocarina@21x8
+Percus   : tambours@5x8  tamboursB@13x8  tambours@21x8
+Ambiance : intro@1  intro@13x4  intro@25x4
