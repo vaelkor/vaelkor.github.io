@@ -98,6 +98,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Trame",
+    type: "Musique",
+    statut: "Terminé",
+    date: "2026",
+    resume: "Mon studio de musique dans le navigateur : grille de pas, piano roll, playlist et table de mixage.",
+    description: "Trame, c'est pour faire un morceau de A à Z. Dans la grille de pas, chaque ligne est un son (kick, clap, charley, 808…) : on clique sur les cases pour placer les coups. Le piano roll sert à choisir les notes et leur longueur, avec des accords en un clic, la gamme surlignée et la force de chaque note. Le morceau se construit dans la playlist : on pose ses patterns où on veut sur les pistes et on tire leur bord pour choisir combien de temps ils durent. La table de mixage règle le volume, la stéréo, la réverb, l'écho et le filtre de chaque son, avec des vumètres. Il y a 27 sons : des sons électro faits maison (808, supersaw, pluck, acid 303, cloche FM…) et les 13 instruments d'Orchestre. On exporte en WAV, ou en MIDI pour continuer dans FL Studio ou GarageBand. Une démo « Néon » (trap, 140 BPM) est fournie, le projet se garde tout seul dans le navigateur, et on peut annuler à volonté.",
+    images: ["images/trame.jpg"],
+    emoji: "🧩",
+    outils: ["HTML / CSS / JS", "Web Audio", "Canvas", "MIDI", "PWA"],
+    liens: [
+      { texte: "Ouvrir Trame", url: "projets/trame/" },
+    ],
+  },
+
+  {
     titre: "Orchestre",
     type: "Musique",
     statut: "Terminé",

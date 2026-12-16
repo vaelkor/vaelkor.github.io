@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07060f">
+<title>Trame · fais ta musique dans le navigateur</title>
+<meta name="description" content="Trame : un studio de musique dans le navigateur. Grille de pas pour la batterie, piano roll pour les notes, playlist pour construire le morceau, table de mixage, export WAV et MIDI. Par vaelkor.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header class="barre">
+  <div class="marque">
+    <a class="retour" href="../../" title="Retour à mes projets" aria-label="Retour à mes projets">←</a>
+    <img src="icon.svg" alt="" width="26" height="26">
+    <b class="logo">Trame</b>
+  </div>
+  <input id="titre" class="titre" type="text" maxlength="60" aria-label="Titre du morceau" spellcheck="false">
+  <div class="transport">
+    <button id="btLire" class="bt-lire" type="button" title="Lecture / arrêt (Espace)" aria-label="Lecture">▶</button>
+    <div class="bascule" role="group" aria-label="Que jouer">
+      <button type="button" data-mode="pattern" title="Joue en boucle le pattern ouvert">Pattern</button>
+      <button type="button" data-mode="morceau" title="Joue le morceau construit dans la playlist">Morceau</button>
+    </div>
+    <label class="champ" title="Tempo (battements par minute)">BPM <input id="bpm" type="number" min="40" max="300" step="1"></label>
+    <label class="champ" title="Swing : décale les doubles-croches paires">Swing <input id="swing" type="range" min="0" max="0.6" step="0.01"></label>
+    <span id="pos" class="pos" aria-live="off">1.1</span>
+    <canvas id="vuMaitre" class="vu" width="90" height="16" aria-hidden="true"></canvas>
+  </div>
+  <div class="menu">
+    <button type="button" id="btAnnuler" title="Annuler (Ctrl+Z)" aria-label="Annuler">↶</button>
+    <button type="button" id="btRefaire" title="Refaire (Ctrl+Y)" aria-label="Refaire">↷</button>
+    <button type="button" id="btNouveau" title="Nouveau projet">📄 <span>Nouveau</span></button>
+    <button type="button" id="btDemo" title="Charger la démo « Néon »">✨ <span>Démo</span></button>
+    <button type="button" id="btOuvrir" title="Ouvrir un projet .trame">📂 <span>Ouvrir</span></button>
+    <button type="button" id="btSauver" title="Enregistrer le projet (.trame)">💾 <span>Enregistrer</span></button>
+    <button type="button" id="btWav" title="Exporter le son en WAV">🎧 <span>WAV</span></button>
+    <button type="button" id="btMidi" title="Exporter en MIDI (pour FL Studio, GarageBand…)">🎼 <span>MIDI</span></button>
+    <button type="button" id="btAide" title="Aide">❓</button>
+    <input id="fichier" type="file" accept=".trame,.json,application/json" hidden>
+  </div>
+</header>
+
+<nav class="onglets" role="tablist">
+  <button type="button" role="tab" data-vue="rythme">🥁 Rythme</button>
+  <button type="button" role="tab" data-vue="piano">🎹 Piano roll</button>
+  <button type="button" role="tab" data-vue="morceau">🧩 Morceau</button>
+  <button type="button" role="tab" data-vue="mix">🎚️ Mixage</button>
+</nav>
+
+<div id="barrePattern" class="barre-pattern">
+  <label class="champ">Pattern <select id="selPattern" aria-label="Pattern ouvert"></select></label>
+  <button type="button" id="btPatNouveau" title="Nouveau pattern">＋</button>
+  <button type="button" id="btPatCloner" title="Dupliquer le pattern">⧉</button>
+  <button type="button" id="btPatRenommer" title="Renommer le pattern">✎</button>
+  <button type="button" id="btPatSuppr" title="Supprimer le pattern">🗑</button>
+  <label class="champ">Longueur <select id="selMesures" aria-label="Longueur du pattern">
+    <option value="1">1 mesure</option><option value="2">2 mesures</option><option value="4">4 mesures</option><option value="8">8 mesures</option>
+  </select></label>
+  <input id="patCouleur" type="color" title="Couleur du pattern" aria-label="Couleur du pattern">
+</div>
+
+<main>
+  <!-- ======================= Rythme : la grille de pas ======================= -->
+  <section id="v-rythme" class="vue" role="tabpanel">
+    <div class="rack-defil"><div id="rack" class="rack"></div></div>
+    <button type="button" id="btAjoutCanal" class="bt-ajout">＋ Ajouter un son</button>
+    <p class="astuce">Clique sur une case pour placer le son. Clic droit = plus ou moins fort. 🎹 = ouvrir le piano roll pour choisir les notes et leur longueur.</p>
+  </section>
+
+  <!-- ======================= Piano roll ======================= -->
+  <section id="v-piano" class="vue" role="tabpanel" hidden>
+    <div class="outils">
+      <label class="champ">Son <select id="selCanalPR" aria-label="Son édité"></select></label>
+      <div class="bascule" role="group" aria-label="Outil">
+        <button type="button" data-outil="crayon" title="Crayon : ajouter, déplacer, allonger">✏️</button>
+        <button type="button" data-outil="gomme" title="Gomme : effacer">🧽</button>
+      </div>
+      <label class="champ">Grille <select id="selSnap">
+        <option value="0.5">1/32</option><option value="1">1/16</option><option value="2">1/8</option><option value="4">1/4 (temps)</option><option value="16">1 mesure</option>
+      </select></label>
+      <label class="champ">Accord <select id="selAccord">
+        <option value="">aucun</option><option value="0,4,7">majeur</option><option value="0,3,7">mineur</option><option value="0,4,7,11">maj7</option><option value="0,3,7,10">m7</option><option value="0,7">quinte</option><option value="0,7,12">quinte + octave</option>
+      </select></label>
+      <label class="champ">Gamme <select id="selGamme"></select></label>
+      <span class="groupe">
+        <button type="button" id="btTrBas" title="Transposer d'un demi-ton vers le bas">−½</button>
+        <button type="button" id="btTrHaut" title="Transposer d'un demi-ton vers le haut">+½</button>
+        <button type="button" id="btOctBas" title="Une octave plus bas">−8ve</button>
+        <button type="button" id="btOctHaut" title="Une octave plus haut">+8ve</button>
+      </span>
+      <button type="button" id="btQuantif" title="Aligner les notes sur la grille">Aligner</button>
+      <button type="button" id="btEffacerPR" title="Effacer toutes les notes de ce son dans le pattern">Effacer</button>
+      <span class="groupe">
+        <button type="button" id="btZoomMoinsPR" title="Dézoomer">−</button>
+        <button type="button" id="btZoomPlusPR" title="Zoomer">＋</button>
+      </span>
+    </div>
+    <div id="prDefil" class="pr-defil">
+      <div id="prInterieur" class="pr-int">
+        <div class="pr-coin"></div>
+        <canvas id="prRegle" class="pr-regle"></canvas>
+        <canvas id="prTouches" class="pr-touches"></canvas>
+        <div class="pr-zone"><canvas id="prGrille"></canvas><div id="prTete" class="tete" hidden></div></div>
+      </div>
+    </div>
+    <div class="pr-vel-cadre"><span class="pr-vel-titre">Force</span><div class="pr-vel-defil"><canvas id="prVel"></canvas></div></div>
+  </section>
+
+  <!-- ======================= Morceau : la playlist ======================= -->
+  <section id="v-morceau" class="vue" role="tabpanel" hidden>
+    <div class="outils">
+      <div class="bascule" role="group" aria-label="Outil">
+        <button type="button" data-outil="crayon" title="Crayon : poser, déplacer, allonger">✏️</button>
+        <button type="button" data-outil="gomme" title="Gomme : enlever">🧽</button>
+      </div>
+      <label class="champ">Grille <select id="selSnapM">
+        <option value="2">1/8</option><option value="4">1 temps</option><option value="16">1 mesure</option>
+      </select></label>
+      <span class="groupe">
+        <button type="button" id="btZoomMoinsM" title="Dézoomer">−</button>
+        <button type="button" id="btZoomPlusM" title="Zoomer">＋</button>
+      </span>
+      <button type="button" id="btAjoutPiste" title="Ajouter une piste">＋ Piste</button>
+      <span id="dureeMorceau" class="info"></span>
+    </div>
+    <div class="morceau">
+      <aside class="pinceaux"><h3>Patterns</h3><div id="listePat"></div><p class="astuce">Choisis un pattern, puis clique dans une piste pour le poser. Tire le bord droit pour le rallonger (il se répète).</p></aside>
+      <div id="mDefil" class="m-defil">
+        <div id="mInterieur" class="m-int">
+          <div class="m-coin"></div>
+          <canvas id="mRegle" class="m-regle"></canvas>
+          <div id="mPistes" class="m-pistes"></div>
+          <div class="m-zone"><canvas id="mGrille"></canvas><div id="mTete" class="tete" hidden></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= Mixage ======================= -->
+  <section id="v-mix" class="vue" role="tabpanel" hidden>
+    <div id="mix" class="mix"></div>
+  </section>
+</main>
+
+<!-- choix d'un son -->
+<dialog id="dlgSon" class="dlg">
+  <form method="dialog"><h2 id="dlgSonTitre">Choisis un son</h2><div id="listeSons"></div><div class="dlg-bas"><button value="annuler">Annuler</button></div></form>
+</dialog>
+
+<!-- réglages d'un canal -->
+<dialog id="dlgCanal" class="dlg">
+  <form method="dialog" id="formCanal">
+    <h2>Réglages du son</h2>
+    <label class="ligne">Nom <input id="cNom" type="text" maxlength="30"></label>
+    <label class="ligne">Son <button type="button" id="cSon"></button></label>
+    <label class="ligne">Couleur <input id="cCouleur" type="color"></label>
+    <label class="ligne">Note des cases <select id="cNote"></select></label>
+    <div class="dlg-bas">
+      <button type="button" id="cSuppr" class="danger">Supprimer</button>
+      <button type="button" id="cDupliquer">Dupliquer</button>
+      <button value="ok" class="principal">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgAide" class="dlg large">
+  <form method="dialog">
+    <h2>Comment ça marche ?</h2>
+    <ol class="aide">
+      <li><b>🥁 Rythme</b> : chaque ligne est un son. Clique sur les cases pour placer les coups (16 cases = 1 mesure). Clic droit sur une case = plus fort / moins fort.</li>
+      <li><b>🎹 Piano roll</b> : choisis les <b>notes</b> et leur <b>longueur</b>. Clique pour poser une note, tire vers la droite pour l'allonger, attrape-la pour la déplacer, clic droit (ou 🧽) pour l'effacer. En bas, la <b>force</b> de chaque note.</li>
+      <li><b>🧩 Morceau</b> : un morceau est fait de <b>patterns</b> (des blocs de quelques mesures). Choisis un pattern à gauche, puis clique dans une piste pour le poser <b>où tu veux</b>. Tire son bord droit pour choisir sa <b>longueur</b> : il se répète.</li>
+      <li><b>🎚️ Mixage</b> : volume, gauche / droite, réverb, écho et filtre pour chaque son. M = couper, S = écouter seul.</li>
+      <li>En haut : <b>Pattern</b> joue le pattern ouvert en boucle, <b>Morceau</b> joue toute la playlist. Clique sur la règle du morceau pour choisir d'où ça part.</li>
+      <li><b>🎧 WAV</b> pour avoir le son, <b>🎼 MIDI</b> pour ouvrir tes notes dans FL Studio, GarageBand, Partition Code…  <b>💾 Enregistrer</b> garde tout le projet (fichier .trame). Ton travail est aussi gardé automatiquement dans le navigateur.</li>
+    </ol>
+    <p class="astuce">Raccourcis : <kbd>Espace</kbd> lecture · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annuler · <kbd>Ctrl</kbd>+<kbd>Y</kbd> refaire · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> les onglets</p>
+    <div class="dlg-bas"><button value="ok" class="principal">Compris</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Trame · fais ta musique",
+  "short_name": "Trame",
+  "description": "Grille de pas, piano roll, playlist et table de mixage : un studio de musique dans le navigateur.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07060f",
+  "theme_color": "#07060f",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

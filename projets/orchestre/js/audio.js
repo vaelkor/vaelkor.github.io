@@ -464,3 +464,5 @@ export function creerMoteur(ctx, sortie, bpm) {
   return { ctx, master, canal, note, volume, tempo, clic, sortie: lim };
 }
 export const INSTRUMENTS_AUDIO = Object.keys(V);
+// les voix brutes, pour les autres applis (Trame) : V[id](ctx, sortie, midi, force 0-1, t, étatDuCanal)
+export const VOIX = V;
