@@ -1,6 +1,6 @@
 /* Trame — service worker : réseau d'abord (sans cache HTTP), cache en secours hors ligne. */
-const CACHE = 'trame-v3';
-const FICHIERS = ['./', 'index.html', 'style.css?v=2', 'js/app.js?v=3', 'js/son.js?v=2', 'js/projet.js?v=2', 'js/lecteur.js?v=2', 'js/format.js?v=3', 'morceaux/forge-d-acier.trame', 'morceaux/pluie-d-automne.trame', 'manifest.webmanifest', 'icon.svg',
+const CACHE = 'trame-v4';
+const FICHIERS = ['./', 'index.html', 'style.css?v=2', 'js/app.js?v=4', 'js/son.js?v=2', 'js/projet.js?v=2', 'js/lecteur.js?v=2', 'js/format.js?v=3', 'morceaux/forge-d-acier.trame', 'morceaux/pluie-d-automne.trame', 'morceaux/nuit-sans-soleil.trame', 'manifest.webmanifest', 'icon.svg',
   '../orchestre/js/audio.js?v=2', '../orchestre/js/util.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).catch(() => { }).then(() => self.skipWaiting()));

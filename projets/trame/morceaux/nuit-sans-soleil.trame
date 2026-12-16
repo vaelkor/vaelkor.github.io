@@ -1,0 +1,71 @@
+♫ TRAME 1
+titre: Nuit sans soleil
+bpm: 96
+# Ambiance « nuit polaire », façon vieux jeux 8-bit, par vaelkor + Claude.
+# Ré mineur. Arpèges 8-bit, nappes glacées, boîte à musique, rythme feutré.
+
+== sons
+arp      chip        vol 0.3   pan -0.25  rev 0.25  echo 0.2  filtre 0.55  nom "Arpège 8-bit"
+lead     chip        vol 0.42  pan 0.1    rev 0.3   echo 0.28  filtre 0.7  nom "Mélodie 8-bit"
+basse    chip        vol 0.5   rev 0.05   filtre 0.4  nom "Basse 8-bit"
+nappe    padverre    vol 0.42  rev 0.55   nom "Nappe glacée"
+cordes   cordesynth  vol 0.32  pan 0.3    rev 0.5   nom "Cordes synthé"
+boite    boite       vol 0.5   pan -0.15  rev 0.45  echo 0.18  nom "Boîte à musique"
+cloche   cloche      vol 0.3   pan 0.35   rev 0.65  nom "Cloche lointaine"
+vent     whoosh      vol 0.35  rev 0.6    nom "Vent"
+gc       kickdoux    vol 0.7   rev 0.08   nom "Grosse caisse douce"
+rim      rim         vol 0.35  pan 0.2    rev 0.3
+hh       hat         vol 0.22  pan -0.3   rev 0.1  nom "Charley"
+
+== pattern arp  mesures 4  nom "Arpèges (ré-sib-sol-la)"  couleur #22d3ee
+arp      (ré4:1@60 fa4:1@50 la4:1@54 ré5:1@50)*4 (sib3:1@60 ré4:1@50 fa4:1@54 sib4:1@50)*4 (sol3:1@60 sib3:1@50 ré4:1@54 sol4:1@50)*4 (la3:1@60 do#4:1@50 mi4:1@54 la4:1@50)*4
+
+== pattern arpB  mesures 4  nom "Arpèges (sib-fa-do-ré)"  couleur #06b6d4
+arp      (sib3:1@60 ré4:1@50 fa4:1@54 sib4:1@50)*4 (fa3:1@60 la3:1@50 do4:1@54 fa4:1@50)*4 (sol3:1@60 do4:1@50 mi4:1@54 sol4:1@50)*4 (ré4:1@60 fa4:1@50 la4:1@54 ré5:1@50)*4
+
+== pattern nappe  mesures 4  nom "Nappe"  couleur #818cf8
+nappe    ré3+fa3+la3:16 sib2+ré3+fa3:16 sol2+sib2+ré3:16 la2+do#3+mi3:16
+
+== pattern nappeB  mesures 4  nom "Nappe + cordes"  couleur #6366f1
+nappe    sib2+ré3+fa3:16 fa2+la2+do3:16 do3+mi3+sol3:16 ré3+fa3+la3:16
+cordes   ré4+fa4:16 do4+fa4:16 do4+mi4:16 ré4+la4:16
+
+== pattern basse  mesures 4  nom "Basse"  couleur #a78bfa
+basse    ré2:3 ré2:3 ré2:2 ré3:2 ré2:2 la1:4  sib1:3 sib1:3 sib1:2 sib2:2 sib1:2 fa1:4  sol1:3 sol1:3 sol1:2 sol2:2 sol1:2 ré2:4  la1:3 la1:3 la1:2 la2:2 la1:2 mi2:4
+
+== pattern basseB  mesures 4  nom "Basse (B)"  couleur #8b5cf6
+basse    sib1:3 sib1:3 sib1:2 sib2:2 sib1:2 fa1:4  fa1:3 fa1:3 fa1:2 fa2:2 fa1:2 do2:4  do2:3 do2:3 do2:2 do3:2 do2:2 sol1:4  ré2:3 ré2:3 ré2:2 ré3:2 ré2:2 la1:4
+
+== pattern melodie  mesures 8  nom "Mélodie"  couleur #fbbf24
+lead     la4:4 ré5:4 mi5:4 fa5:4  fa5:6 mi5:2 ré5:8  sib4:4 ré5:4 sol5:6 fa5:2  mi5:12 do#5:4  la4:4 ré5:4 mi5:4 fa5:4  sol5:6 la5:2 sib5:4 la5:4  sol5:4 fa5:4 ré5:4 sib4:4  la4:8 do#5:4 mi5:4
+
+== pattern boite  mesures 8  nom "Boîte à musique"  couleur #f9a8d4
+boite    ré6:8 fa6:8  do6:8 la5:8  sol5:4 la5:4 do6:4 mi6:4  ré6:16  ré6:8 fa6:4 sol6:4  la6:8 fa6:8  mi6:4 ré6:4 do6:4 mi6:4  ré6:12 la5:4
+
+== pattern echo  mesures 8  nom "Écho de la boîte"  couleur #fda4af
+boite    _:8 la6:2? fa6:2? ré6:4?  _:16  _:8 mi6:2? do6:2? sol5:4?  _:16  _:8 la6:2? fa6:2? ré6:4?  _:16  _:8 do#6:2? mi6:2? la6:4?  _:16
+
+== pattern batterie  mesures 1  nom "Rythme feutré"  couleur #94a3b8
+gc       x.......x.x.....
+rim      ....x.......x...
+hh       o.o.o.o.o.o.o.o.
+
+== pattern cloche  mesures 4  nom "Cloche + vent"  couleur #e0f2fe
+cloche   la5:16? _:48
+vent     _:32 ré4:32@60
+
+== pattern fin  mesures 2  nom "Fin"  couleur #e2e8f0
+nappe    ré3+fa3+la3:32
+cordes   ré4+la4:32
+basse    ré2:32
+boite    ré6:4 la5:4 fa5:4 ré5:20
+cloche   ré5:32
+gc       X...............
+
+== morceau
+Arpège  : arp@1x20  arpB@21x8  arp@29x8
+Nappe   : nappe@1x20  nappeB@21x8  nappe@29x8  fin@37
+Basse   : basse@5x16  basseB@21x8  basse@29x8
+Mélodie : melodie@5  melodie@13  boite@21  melodie@29
+Déco    : cloche@1  echo@13  cloche@21x8  echo@29
+Rythme  : batterie@13x24

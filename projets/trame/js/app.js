@@ -714,6 +714,7 @@ if ("launchQueue" in window) launchQueue.setConsumer(async params => {
 // ------------------------------------------------------------ accueil
 const DEMOS = [
   { cle: "forge-d-acier", titre: "Forge d'acier", genre: "Métal · 176 BPM", texte: "Riff galopant, double pédale, breakdown, solo et chœurs.", icone: "🤘", fond: "linear-gradient(135deg,#7f1d1d,#1c1917 70%)" },
+  { cle: "nuit-sans-soleil", titre: "Nuit sans soleil", genre: "Rétro 8-bit · nuit polaire · 96 BPM", texte: "Ambiance de jeu rétro où le soleil a disparu : arpèges 8-bit, nappes glacées, boîte à musique.", icone: "🌌", fond: "linear-gradient(135deg,#164e63,#0f172a 55%,#3b0764)" },
   { cle: "pluie-d-automne", titre: "Pluie d'automne", genre: "Piano seul · 72 BPM", texte: "Tout au piano roll : arpèges, mélodie, et l'écran suit la musique.", icone: "🎹", fond: "linear-gradient(135deg,#0c4a6e,#1e1b4b 75%)" },
   { cle: "neon", titre: "Néon", genre: "Trap / électro · 140 BPM", texte: "808, charleys en rafale, pluck et supersaw.", icone: "🌃", fond: "linear-gradient(135deg,#4c1d95,#0e7490 90%)" },
 ];
