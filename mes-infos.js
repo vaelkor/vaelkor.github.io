@@ -38,6 +38,22 @@ const PROJETS = [
   },
 
   {
+    titre: "Monde Vivant",
+    type: "Jeu",
+    statut: "En cours",
+    date: "2026",
+    resume: "Un monde ouvert en 3D dans une ville du futur : 10 quartiers, des milliers d'habitants et 85 missions.",
+    description: "Bienvenue à Vaelkoropolis, en 2500 : une ville suspendue avec des routes en hauteur, des maglevs et des voitures volantes. On se balade à pied, en voiture ou en moto volante, on entre dans plus de 900 bâtiments et on suit une histoire de 85 missions. Les habitants ont leur vie, leur travail et leurs habitudes. En option, une IA qui tourne sur le PC permet de discuter librement avec eux. C'est la version 5 : le jeu est encore en construction.",
+    images: ["images/monde-vivant-ville.jpg", "images/monde-vivant-rue.jpg"],
+    emoji: "🌆",
+    outils: ["Godot 4", "GDScript", "Blender", "Python"],
+    liens: [
+      { texte: "Télécharger le jeu (Windows)", url: "https://github.com/vaelkor/monde-vivant/releases/latest/download/Monde-Vivant-Windows.zip" },
+      { texte: "Page du jeu et installation", url: "https://github.com/vaelkor/monde-vivant" },
+    ],
+  },
+
+  {
     titre: "Bouche-à-Crayon",
     type: "Jeu",
     statut: "Terminé",
