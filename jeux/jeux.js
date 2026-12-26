@@ -45,10 +45,13 @@ function phase(p,ms){ S.p=p; S.pas++; S.duree=ms||0; S.fin=ms?Date.now()+ms:0; }
 function ajouter(id,n){ vus[id]=Date.now(); n=String(n||'Joueur').slice(0,14); if(!S.j[id]){ if(S.ordre.length>=10) return; S.j[id]={n,pts:0}; S.ordre.push(id); } S.j[id].n=n; S.j[id].abs=false; }
 function gagner(id,x){ if(S.j[id]) S.g[id]=(S.g[id]||0)+Math.round(x); }
 function lancer(k){ if(!JEUX[k]||actifs().length<2) return; S.jeu=k; S.g={}; S.e={}; JEUX[k].init(S.e); }
-function terminer(){ for(const i in S.g) if(S.j[i]) S.j[i].pts+=S.g[i]; phase('bilan'); }
+function terminer(){ for(const i in S.g) if(S.j[i]) S.j[i].pts+=S.g[i]; if(S.mara) S.mara--; phase('bilan',S.mara?8000:0); }
+function auHasard(){ const l=Object.keys(JEUX).filter(k=>k!==S.jeu&&!(S.faits||[]).includes(k)); return l[hasard(l.length)]; }
+function suivantMarathon(){ const k=auHasard(); S.faits.push(k); if(actifs().length<2){ S.mara=0; S.jeu=null; phase('salon'); } else lancer(k); }
 function traiter(id,a){
-  if(a.k==='lancer'){ if(S.p==='salon'||S.p==='bilan') lancer(a.j); }
-  else if(a.k==='menu') { S.jeu=null; phase('salon'); }
+  if(a.k==='lancer'){ if((S.p==='salon'||S.p==='bilan')&&!S.mara) lancer(a.j); }
+  else if(a.k==='marathon'){ if((S.p==='salon'||S.p==='bilan')&&!S.mara&&actifs().length>1){ S.mara=5; S.faits=[]; for(const i of S.ordre) S.j[i].pts=0; suivantMarathon(); } }
+  else if(a.k==='menu') { S.mara=0; S.jeu=null; phase('salon'); }
   else if(S.jeu&&S.p!=='bilan'&&(a.pas===S.pas||JEUX[S.jeu].libre)) JEUX[S.jeu].action(S.e,id,a);
 }
 function agir(a){ if(!S) return; a.pas=S.pas; if(estHote()){ traiter(moi,a); diffuser(); } else { const m={ty:'a',n:++num,a}; fileActions.push(m); envoyer(m); } }
@@ -70,7 +73,7 @@ async function lire(d){
   else if(m.ty==='dm'&&S?.e?.des===moi) toutRenvoyer();
 }
 setInterval(()=>{ if(!estHote()) return;
-  if(S.fin&&Date.now()>=S.fin&&S.jeu){ S.fin=0; JEUX[S.jeu].fin(S.e); diffuser(); } },100);
+  if(S.fin&&Date.now()>=S.fin&&S.jeu){ S.fin=0; if(S.p==='bilan') suivantMarathon(); else JEUX[S.jeu].fin(S.e); diffuser(); } },100);
 setInterval(()=>{ if(!code) return; const t=Date.now();
   if(estHote()){ let ch=false; for(const i of [...S.ordre]) if(i!==moi){ const abs=t-(vus[i]||0)>15000; if(abs!==!!S.j[i].abs){ S.j[i].abs=abs; ch=true; } if(t-(vus[i]||0)>600000&&S.p==='salon'){ S.ordre=S.ordre.filter(x=>x!==i); delete S.j[i]; } } diffuser(); }
   else { envoyer({ty:'vu'});
@@ -163,13 +166,13 @@ function calcul(g){ const r=()=>(g=(g*48271)%2147483647)/2147483647; r();r(); co
 const lettre=c=>c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’`]/g,"'");
 function juste(x,ph){ let n=0; while(n<x.length&&n<ph.length&&lettre(x[n])===lettre(ph[n])) n++; return n; }
 const rang=(a,b)=>`<div class="rang"><span>${a}</span><b>${b}</b></div>`;
-const saisie=t=>`<form class="ligne" data-f="1"><input id="rep" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="${t}" aria-label="${t}"><button class="pri">OK</button></form>`;
+const saisie=(t,max=30,mode='text')=>`<form class="ligne" data-f="1"><input id="rep" maxlength="${max}" inputmode="${mode}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="${t}" aria-label="${t}"><button class="pri">OK</button></form>`;
 
 /* ---------- Affichage : seules les parties qui changent sont refaites ---------- */
 let loc={}, ancien={};
 function vueMenu(){ const seul=actifs().length<2; return {a:seul?`<div class="carte centre"><h2>Invite quelqu'un pour commencer</h2><p>Envoie le lien, ou donne ce code :</p><div class="gros" style="letter-spacing:.12em">${esc(code)}</div></div>`:'<h2>On joue à quoi ?</h2>',
-  b:`<div class="liste">${seul?'':'<button data-h="1" class="pri" style="background:var(--j)"><i>🎲</i>Au hasard</button>'}${Object.entries(JEUX).map(([k,j])=>`<button data-j="${k}" ${seul?'disabled':''}><i>${j.ico}</i>${j.nom}<small>${j.txt}</small></button>`).join('')}</div>`}; }
-function vueBilan(){ const t=S.ordre.filter(i=>S.g[i]).sort((a,b)=>S.g[b]-S.g[a]); return {a:`<div class="carte"><h2>${JEUX[S.jeu].ico} ${t.length?(S.g[t[0]]===S.g[t[1]]?'Égalité !':'🏆 '+nom(t[0])+' gagne !'):'Zéro partout !'}</h2>${S.ordre.map(i=>rang(nom(i),'+'+(+S.g[i]||0))).join('')}</div>`,b:`<div class="choix"><button data-j="${S.jeu}">🔁 Rejouer</button><button data-h="1" class="pri">🎲 Au hasard</button></div>`}; }
+  b:`<div class="liste">${seul?'':'<button data-h="1" class="pri" style="background:var(--j)"><i>🎲</i>Au hasard</button><button data-z="1"><i>🏆</i>Marathon<small>5 jeux surprise à la suite, points remis à zéro</small></button>'}${Object.entries(JEUX).map(([k,j])=>`<button data-j="${k}" ${seul?'disabled':''}><i>${j.ico}</i>${j.nom}<small>${j.txt}</small></button>`).join('')}</div>`}; }
+function vueBilan(){ const t=S.ordre.filter(i=>S.g[i]).sort((a,b)=>S.g[b]-S.g[a]); return {a:`<div class="carte"><h2>${JEUX[S.jeu].ico} ${t.length?(S.g[t[0]]===S.g[t[1]]?'Égalité !':'🏆 '+nom(t[0])+' gagne !'):'Zéro partout !'}</h2>${S.ordre.map(i=>rang(nom(i),'+'+(+S.g[i]||0))).join('')}</div>`,b:S.mara?`<h2 class="centre">Encore ${+S.mara} jeu(x), ça repart tout de suite…</h2>`:`<div class="choix"><button data-j="${S.jeu}">🔁 Rejouer</button><button data-h="1" class="pri">🎲 Au hasard</button></div>`}; }
 function rendre(){
   if(!S) return; if(loc.m!==S.e.i||loc.jeu!==S.jeu){ loc.m=S.e.i; loc.jeu=S.jeu; loc.tap=loc.trop=false; }
   const jh=S.ordre.map(i=>`<span class="jo ${S.j[i].abs?'abs':''} ${i===moi?'moi':''}">${nom(i)} <b>${+S.j[i].pts}</b></span>`).join(''); if($('joueurs').innerHTML0!==jh) $('joueurs').innerHTML=$('joueurs').innerHTML0=jh;
@@ -207,12 +210,13 @@ function recevoirDessin(m){ if(!S||!Array.isArray(m.s)||m.pas<D.pas) return; if(
 /* ---------- Boutons ---------- */
 document.addEventListener('pointerdown',e=>{ if(e.target.id!=='pad'||loc.tap||S.e.r[moi]!==undefined) return; loc.tap=true; const vert=S.p==='vert'&&loc.t0; loc.trop=!vert; agir({m:S.e.i,ms:vert?performance.now()-loc.t0:-1}); rendre(); });
 $('scene').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.disabled) return; const d=b.dataset;
+  if(d.x) return JEUX[S.jeu].local(d.x); if(d.z) return agir({k:'marathon'});
   if(d.j) agir({k:'lancer',j:d.j}); else if(d.h){ const l=Object.keys(JEUX).filter(k=>k!==S.jeu); agir({k:'lancer',j:l[hasard(l.length)]}); }
   else if(d.a){ const a=JSON.parse(d.a); if(['quiz','pfc','prefere'].includes(S.jeu)){ if(loc[S.pas]!==undefined) return; loc[S.pas]=a.c; } agir(a); rendre(); }
   else if(d.k){ const q=calcul(S.e.g+loc.n*7919); if(+d.k===q.v){ loc.s++; agir({s:loc.s}); } else loc.bloc=Date.now()+1000; loc.n++; rendre(); }
   else if(d.c){ pinceau.c=+d.c; rendre(); } else if(d.t){ pinceau.t=+d.t; rendre(); }
   else if(d.u){ garder(); if(d.u==='1'){ let i=D.p.length-1; while(i>0&&!D.p[i][4]) i--; D.p.length=Math.max(0,i); } else D.p=[]; D.gen++; toutTracer(); toutRenvoyer(); } });
-$('scene').addEventListener('submit',e=>{ e.preventDefault(); const c=$('rep'), x=c.value.trim(); if(x) agir({x}); c.value=''; c.focus(); });
+$('scene').addEventListener('submit',e=>{ e.preventDefault(); if(e.target.dataset.f==='3') return agir({v:[...e.target.querySelectorAll('input')].map(i=>i.value.trim())}); const c=$('rep'), x=c.value.trim(); if(x) agir({x}); c.value=''; c.focus(); });
 $('scene').addEventListener('input',e=>{ if(e.target.id!=='frappe') return; const ph=PHRASES[S.e.q[S.e.i]]; let x=e.target.value; if(x.length-loc.fx.length>15) x=e.target.value=loc.fx; loc.fx=x; const n=juste(x,ph), av=Math.floor(n/ph.length*5)*20;
   if(n===ph.length){ loc.ok=S.pas; agir({ms:performance.now()-loc.ft}); } else if(av>loc.fa){ loc.fa=av; agir({av}); } rendre(); });
 $('reac').onclick=e=>{ if(e.target.tagName!=='BUTTON'||Date.now()-(loc.re||0)<300) return; loc.re=Date.now(); const r=e.target.textContent; voler(r,'toi'); envoyer({ty:'r',r}); };

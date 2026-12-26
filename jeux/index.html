@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nuit blanche : 10 mini-jeux à plusieurs</title>
-<meta name="description" content="10 petits jeux en ligne, à 2 ou plus. Crée un salon, envoie le lien, jouez.">
-<meta property="og:title" content="Viens jouer avec moi !"><meta property="og:description" content="10 mini-jeux à plusieurs, sans compte ni installation.">
+<title>Nuit blanche : 18 mini-jeux à plusieurs</title>
+<meta name="description" content="18 petits jeux en ligne, à 2 ou plus. Crée un salon, envoie le lien, jouez.">
+<meta property="og:title" content="Viens jouer avec moi !"><meta property="og:description" content="18 mini-jeux à plusieurs, sans compte ni installation.">
 <meta name="theme-color" content="#17153a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='82' font-size='82'>🌙</text></svg>">
 <style>
@@ -43,11 +43,15 @@ canvas{width:100%;aspect-ratio:4/3;background:#fff;border-radius:16px;touch-acti
 form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
 #reac{position:fixed;inset:auto 0 0;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#17153a00,#17153a 35%)}#reac button{background:var(--c);padding:7px 11px;font-size:1.3rem}
 .vol{position:fixed;bottom:70px;font-size:2.4rem;pointer-events:none;animation:vol 2.4s ease-out forwards;text-align:center}.vol small{display:block;font-size:.8rem}
+.mer{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-width:430px;width:100%;margin:auto;background:#1d4e89;padding:6px;border-radius:14px}.mer button{aspect-ratio:1;padding:0;border-radius:6px;background:#2f6db5;font-size:1rem;opacity:1}.mer.petite{max-width:210px}.mer.petite button{font-size:.6rem;border-radius:3px}.mer .bat{background:#d8dbe6}.mer .eau{background:#17386a}.mer .touche{background:#e98a3a}.mer .coule{background:#b3263f}
+.mots{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:270px;margin:auto}.mots i{aspect-ratio:1;display:grid;place-items:center;font:750 1.5rem system-ui;border-radius:8px;background:var(--c)}.mots.mini{width:85px;gap:2px;margin-top:5px}.mots.mini i{border-radius:3px}.mots .k0{background:#4a4770}.mots .k1{background:#c79a1b}.mots .k2{background:#1c8a5c}
+.grand{width:100%;min-height:32vh;font-size:2rem;border-radius:24px}.simon{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:360px;width:100%;margin:auto}.simon button{aspect-ratio:1;opacity:.45;border-radius:24px}.simon .lum{opacity:1;box-shadow:0 0 0 5px #fff}
+.terrain{position:relative;height:52vh;background:var(--c);border-radius:20px}.terrain button{position:absolute;width:19%;max-width:76px;aspect-ratio:1;padding:0;background:none;font-size:2.7rem}
 @keyframes vol{to{transform:translateY(-58vh);opacity:0}}
 @media(prefers-reduced-motion:reduce){.vol{animation-duration:1.5s;animation-name:fondu}@keyframes fondu{to{opacity:0}}}
 </style></head><body>
 <main id="accueil">
-  <h1>🌙 Nuit blanche</h1><p>10 petits jeux à faire à plusieurs, chacun sur son téléphone ou son PC.</p>
+  <h1>🌙 Nuit blanche</h1><p>18 petits jeux à faire à plusieurs, chacun sur son téléphone ou son PC.</p>
   <div class="carte"><label for="pseudo">Ton pseudo</label><input id="pseudo" maxlength="14" autocomplete="nickname" placeholder="Ex : Loulou">
     <button class="pri" id="creer">Créer un salon</button></div>
   <form class="carte" id="rejoindre"><label for="code">Tu as un code ?</label><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Code du salon"><button>Rejoindre</button></form>
@@ -58,5 +62,5 @@ form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
   <div id="joueurs"></div><main id="scene"></main>
   <div id="reac"><button>😂</button><button>😱</button><button>👏</button><button>😈</button><button>😴</button><button>❤️</button></div>
 </div>
-<script src="banque.js"></script><script src="jeux.js"></script>
+<script src="banque.js?v=2"></script><script src="jeux.js?v=2"></script><script src="jeux2.js?v=2"></script>
 </body></html>

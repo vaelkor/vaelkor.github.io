@@ -1,0 +1,67 @@
+'use strict';
+// Deuxième série de jeux. Même modèle que dans jeux.js : init, action, fin, vue.
+const classer=(r,sens=1)=>Object.entries(r).filter(x=>x[1]!==null).sort((a,b)=>sens*(a[1]-b[1])).forEach(([p],i)=>gagner(p,place[Math.min(i,3)]));
+const suiteAlea=(g,n,k)=>{ const t=[]; for(let i=0;i<n;i++){ g=(g*48271)%2147483647; t.push(Math.floor(g/2147483647*k)); } return t; };
+function placerFlotte(){ const l=[]; const pris=new Set(); for(const n of [4,3,3,2]) for(;;){ const v=hasard(2), x=hasard(v?8:9-n), y=hasard(v?9-n:8), c=[...Array(n).keys()].map(k=>(y+(v?k:0))*8+x+(v?0:k)); if(c.every(q=>!pris.has(q))){ c.forEach(q=>pris.add(q)); l.push(c); break; } } return l; }
+function couleurs(essai,mot){ const r=Array(5).fill(0), reste=[...mot]; for(let i=0;i<5;i++) if(essai[i]===mot[i]){ r[i]=2; reste[i]=''; } for(let i=0;i<5;i++) if(!r[i]){ const j=reste.indexOf(essai[i]); if(j>=0){ r[i]=1; reste[j]=''; } } return r; }
+Object.assign(JEUX,{
+ naval:{ico:'🚢',nom:'Bataille navale',txt:'Duel : coule les 4 bateaux',
+  init(e){ e.d=melange(actifs()).sort((a,b)=>(S.duels[a]||0)-(S.duels[b]||0)).slice(0,2); for(const i of e.d) S.duels[i]=(S.duels[i]||0)+1; e.b=[placerFlotte(),placerFlotte()]; e.x=[[],[]]; e.ok={}; e.t=0; phase('place',30000); },
+  tirer(e,c){ e.x[e.t].push(c); const f=e.b[1-e.t].flat(); if(f.every(q=>e.x[e.t].includes(q))){ e.g=e.t; gagner(e.d[e.t],150); gagner(e.d[1-e.t],e.x[1-e.t].filter(q=>e.b[e.t].flat().includes(q)).length*8); return phase('res',7000); } if(!f.includes(c)) e.t=1-e.t; phase('tour',30000); },
+  action(e,p,a){ const k=e.d.indexOf(p); if(k<0) return; if(S.p==='place'){ if(a.c===-1&&!e.ok[p]) e.b[k]=placerFlotte(); if(a.c===-2){ e.ok[p]=1; if(e.d.every(i=>e.ok[i])) phase('tour',30000); } } else if(S.p==='tour'&&k===e.t&&Number.isInteger(a.c)&&a.c>=0&&a.c<64&&!e.x[k].includes(a.c)) this.tirer(e,a.c); },
+  fin(e){ if(S.p==='place') phase('tour',30000); else if(S.p==='tour') this.tirer(e,melange(Array(64).keys()).find(c=>!e.x[e.t].includes(c))); else terminer(); },
+  vue(e){ const k=e.d.indexOf(moi), pl=S.p==='place', montre=S.p==='res';
+   const grille=(j,cible,petit)=>{ const f=e.b[j].flat(), t=e.x[1-j], voir=montre||j===k; return `<div class="mer ${petit?'petite':''}">${[...Array(64).keys()].map(c=>{ const h=t.includes(c), n=f.includes(c), coule=n&&e.b[j].find(b=>b.includes(c)).every(q=>t.includes(q)); return `<button ${cible?`data-a='{"c":${c}}'`:'disabled'} aria-label="Case ${'ABCDEFGH'[c%8]}${(c>>3)+1}" class="${h?(n?(coule?'coule':'touche'):'eau'):n&&voir?'bat':''}">${h?(n?'💥':'•'):''}</button>`; }).join('')}</div>`; };
+   if(pl) return k<0?{a:`<h2 class="centre">${nom(e.d[0])} et ${nom(e.d[1])} placent leurs bateaux</h2>`}:{a:'<h2 class="centre">Tes bateaux</h2>',b:grille(k),c:e.ok[moi]?'<p class="centre">En attente de l\'autre…</p>':`<div class="choix"><button data-a='{"c":-1}'>🔀 Changer</button><button class="pri" data-a='{"c":-2}'>C'est bon</button></div>`};
+   const mien=k===e.t; return {a:`<h2 class="centre">${montre?`🏆 ${nom(e.d[e.g])} gagne !`:mien?'À toi de tirer !':nom(e.d[e.t])+' vise…'}</h2>`,b:k<0?`<p class="centre">Mer de ${nom(e.d[0])}</p>`+grille(0,false,true):grille(1-k,mien&&!montre),c:k<0?`<p class="centre">Mer de ${nom(e.d[1])}</p>`+grille(1,false,true):'<p class="centre">Tes bateaux</p>'+grille(k,false,true)}; }},
+ mot:{ico:'🟩',nom:'Mot secret',txt:'5 lettres, 6 essais, chacun sa grille',
+  init(e){ e.q=tirer(MOTS5.length,2); e.i=0; this.tour(e); }, tour(e){ e.r={}; e.ok={}; phase('go',180000); },
+  fini:(e,i)=>e.ok[i]||(e.r[i]||[]).length>=6,
+  action(e,p,a){ if(S.p!=='go'||this.fini(e,p)) return; const x=norme5(a.x); if(!/^[a-z]{5}$/.test(x)) return; (e.r[p]??=[]).push(x); if(x===MOTS5[e.q[e.i]]){ gagner(p,110-10*e.r[p].length+(Object.keys(e.ok).length?0:30)); e.ok[p]=1; } if(actifs().every(i=>this.fini(e,i))) phase('res',5000); },
+  fin(e){ if(S.p==='go') phase('res',5000); else if(++e.i<2) this.tour(e); else terminer(); },
+  vue(e){ const m=MOTS5[e.q[e.i]], g=(i,l)=>`<div class="mots ${l?'':'mini'}">${[...Array(6).keys()].map(k=>{ const x=(e.r[i]||[])[k], c=x?couleurs(x,m):[]; return [...Array(5).keys()].map(j=>`<i class="k${x?c[j]:''}">${x&&l?x[j].toUpperCase():''}</i>`).join(''); }).join('')}</div>`;
+   return {a:`<h2 class="centre">${S.p==='res'?'C\'était : '+m.toUpperCase():`Mot ${e.i+1} sur 2`}</h2>`,b:g(moi,true),c:S.p==='res'?'':this.fini(e,moi)?`<p class="centre">${e.ok[moi]?'✅ Trouvé !':'Plus d\'essai…'} On attend les autres.</p>`:saisie('Un mot de 5 lettres',5),d:`<p class="centre">🟩 bien placée · 🟨 mal placée. Sans accents.</p>`,e:`<div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center">${S.ordre.filter(i=>i!==moi).map(i=>`<div class="centre">${nom(i)}${g(i,false)}</div>`).join('')}</div>`}; }},
+ combien:{ico:'🎯',nom:'Combien ?',txt:'Le plus proche du bon nombre gagne',
+  init(e){ e.q=tirer(COMBIEN.length,6); e.i=0; this.tour(e); }, tour(e){ e.r={}; phase('q',30000); },
+  action(e,p,a){ const n=Number(String(a.x??'').replace(/[\s.,]/g,'')); if(S.p==='q'&&e.r[p]===undefined&&a.x&&n>=0&&n<1e12){ e.r[p]=n; if(tous(e.r)) this.res(e); } },
+  res(e){ const b=COMBIEN[e.q[e.i]][1], d={}; for(const p in e.r){ d[p]=Math.abs(e.r[p]-b); if(!d[p]) gagner(p,50); } classer(d); phase('res',5500); },
+  fin(e){ if(S.p==='q') this.res(e); else if(++e.i<6) this.tour(e); else terminer(); },
+  vue(e){ const q=COMBIEN[e.q[e.i]], f=n=>(+n).toLocaleString('fr'); return {t:`<p>${e.i+1} sur 6</p><h2>${esc(q[0])}</h2>`,b:S.p==='res'?`<div class="carte"><p>Réponse</p><div class="gros">${q[1]>1700&&q[1]<2100?q[1]:f(q[1])}</div>${Object.keys(e.r).sort((a,b)=>Math.abs(e.r[a]-q[1])-Math.abs(e.r[b]-q[1])).map(i=>rang(nom(i),q[1]>1700&&q[1]<2100?+e.r[i]:f(e.r[i]))).join('')}</div>`:e.r[moi]!==undefined?'<h2 class="centre">✅ Réponse envoyée</h2>':saisie('Ton nombre',13,'numeric')}; }},
+ chrono:{ico:'⏱️',nom:'Chrono caché',txt:'Arrête-toi pile, sans voir le temps',
+  init(e){ e.i=0; this.tour(e); }, tour(e){ e.r={}; e.c=4+hasard(6); phase('go',30000); },
+  action(e,p,a){ if(S.p==='go'&&e.r[p]===undefined&&a.ms>0&&a.ms<30000){ e.r[p]=Math.round(a.ms); if(tous(e.r)) this.res(e); } },
+  res(e){ const d={}; for(const p in e.r) d[p]=Math.abs(e.r[p]-e.c*1000); classer(d); phase('res',4500); },
+  fin(e){ if(S.p==='go') this.res(e); else if(++e.i<3) this.tour(e); else terminer(); },
+  local(){ if(loc.cp!==S.pas){ loc.cp=S.pas; loc.ct=performance.now(); } else if(!loc.cf&&performance.now()-loc.ct>300){ loc.cf=S.pas; agir({ms:performance.now()-loc.ct}); } },
+  vue(e){ if(S.p==='res') return {a:`<div class="carte"><h2>Il fallait ${e.c} secondes</h2>${Object.keys(e.r).sort((a,b)=>Math.abs(e.r[a]-e.c*1000)-Math.abs(e.r[b]-e.c*1000)).map(i=>rang(nom(i),(e.r[i]/1000).toFixed(2).replace('.',',')+' s')).join('')||'<p>Personne n\'a joué !</p>'}</div>`};
+   if(loc.cf&&loc.cf!==S.pas) loc.cf=0; const lance=loc.cp===S.pas, f=e.r[moi]!==undefined||loc.cf===S.pas; return {a:`<p class="centre">Manche ${e.i+1} sur 3</p><h2 class="centre">Appuie, compte ${e.c} secondes dans ta tête, puis appuie encore</h2>`,b:`<button class="grand ${f?'':lance?'bon':'pri'}" data-x="1" ${f?'disabled':''}>${f?'C\'est noté 🤫':lance?'STOP':'DÉPART'}</button>`}; }},
+ simon:{ico:'🎹',nom:'Suite de couleurs',txt:'Retiens la suite, elle s\'allonge',
+  init(e){ e.g=1+hasard(1e9); e.s={}; e.f={}; phase('go',90000); },
+  action(e,p,a){ if(S.p!=='go') return; if(a.s>(e.s[p]||0)&&a.s<60) e.s[p]=Math.round(a.s); if(a.f){ e.f[p]=1; if(tous(e.f)) this.res(); } },
+  res(){ phase('res',2500); }, fin(e){ if(S.p==='go') return this.res(); for(const p in e.s) gagner(p,e.s[p]*15); terminer(); },
+  local(x){ const s=loc.si; if(!s||s.g!==S.e.g||s.fin||performance.now()<s.t) return; const b=suiteAlea(s.g,s.n,4)[s.pos]; allumer(+x,220); if(+x!==b){ s.fin=1; agir({f:1}); } else if(++s.pos===s.n){ agir({s:s.n}); s.n++; montrerSuite(700); } rendre(); },
+  vue(e){ if(S.p==='go'&&loc.si?.g!==e.g){ loc.si={g:e.g,n:1,pos:0}; setTimeout(()=>montrerSuite(500),0); } const s=loc.si; return {a:`<h2 class="centre">${S.p==='res'?'Terminé !':!s||s.fin?'Raté ! On attend les autres…':performance.now()<s.t?'Regarde bien…':'À toi !'}</h2>`,b:`<div class="simon">${['#e63946','#2b7fff','#ffd60a','#2a9d5c'].map((c,i)=>`<button data-x="${i}" id="si${i}" style="background:${c}" aria-label="${['Rouge','Bleu','Jaune','Vert'][i]}"></button>`).join('')}</div>`,c:`<div class="carte">${S.ordre.map(i=>rang(nom(i)+(e.f[i]?' ❌':''),+(e.s[i]||0))).join('')}</div>`}; }},
+ cibles:{ico:'🐱',nom:'Attrape le chat',txt:'25 chats à toucher, le plus vite possible',
+  init(e){ e.g=1+hasard(1e9); e.a={}; e.r={}; phase('go',45000); },
+  action(e,p,a){ if(S.p!=='go'||e.r[p]) return; if(a.ms>1500&&a.ms<60000){ e.r[p]=Math.round(a.ms); e.a[p]=25; if(tous(e.r)) this.res(e); } else if(a.av>(e.a[p]||0)&&a.av<25) e.a[p]=Math.round(a.av); },
+  res(e){ classer(e.r); for(const p in e.a) if(!e.r[p]) gagner(p,e.a[p]); phase('res',5000); }, fin(e){ if(S.p==='go') this.res(e); else terminer(); },
+  local(){ const c=loc.ci; if(!c||c.n>=25) return; if(!c.n) c.t=performance.now(); c.n++; if(c.n===25) agir({ms:performance.now()-c.t}); else if(c.n%5===0) agir({av:c.n}); rendre(); },
+  vue(e){ if(S.p==='res') return {a:`<div class="carte"><h2>Résultat</h2>${S.ordre.map(i=>rang(nom(i),e.r[i]?(e.r[i]/1000).toFixed(2).replace('.',',')+' s':(+e.a[i]||0)+' chats')).join('')}</div>`}; if(loc.ci?.g!==e.g) loc.ci={g:e.g,n:0}; const n=loc.ci.n, p=suiteAlea(e.g,52,81); return {a:`<p class="centre">${n>=25?'✅ Fini ! On attend les autres.':n?`${n} sur 25`:'Le chrono part au premier chat'}</p>`,b:`<div class="terrain">${n<25?`<button data-x="1" style="left:${p[n*2]}%;top:${p[n*2+1]}%" aria-label="Chat">🐱</button>`:''}</div>`,c:S.ordre.map(i=>`<p>${nom(i)}</p><div class="barre"><i style="width:${(+e.a[i]||0)*4}%;background:var(--v)"></i></div>`).join('')}; }},
+ mensonge:{ico:'🤥',nom:'Deux vérités, un mensonge',txt:'Trouve ce que l\'autre a inventé',
+  init(e){ e.t={}; e.i=-1; phase('ecrit',150000); },
+  suite(e){ const l=S.ordre.filter(i=>e.t[i]); if(++e.i>=l.length) return terminer(); e.qui=l[e.i]; e.r={}; e.o=melange([0,1,2]); phase('vote',35000); },
+  action(e,p,a){ if(S.p==='ecrit'&&!e.t[p]&&Array.isArray(a.v)&&a.v.length===3&&a.v.every(x=>String(x).trim())){ e.t[p]=a.v.map(x=>String(x).slice(0,90)); if(tous(e.t)) this.suite(e); }
+   else if(S.p==='vote'&&p!==e.qui&&e.r[p]===undefined&&[0,1,2].includes(a.c)){ e.r[p]=a.c; if(a.c===2) gagner(p,60); else gagner(e.qui,40); if(actifs().every(i=>i===e.qui||e.r[i]!==undefined)) phase('res',7000); } },
+  fin(e){ if(S.p==='vote') phase('res',7000); else this.suite(e); },
+  vue(e){ if(S.p==='ecrit') return {a:'<h2>Écris deux choses vraies et une fausse sur toi</h2>',b:e.t[moi]?'<p class="centre">✅ Envoyé ! On attend les autres.</p>':`<form data-f="3" style="display:grid;gap:10px">${['Une vérité','Une autre vérité','Ton mensonge 🤫'].map(x=>`<input maxlength="90" autocomplete="off" required placeholder="${x}" aria-label="${x}">`).join('')}<button class="pri">Envoyer</button></form>`,d:`<p class="centre">${Object.keys(e.t).length} sur ${actifs().length} ont fini</p>`};
+   const r=S.p==='res', a=e.qui===moi, m=e.r[moi]; return {a:`<h2>${a?'Les autres cherchent ton mensonge…':`Quel est le mensonge de ${nom(e.qui)} ?`}</h2>`,c:`<div style="display:grid;gap:10px">${e.o.map(i=>`<button data-a='{"c":${i}}' ${a||r||m!==undefined?'disabled style="opacity:1"':''} class="${r?(i===2?'bon':''):m===i?'sel':''}">${esc(e.t[e.qui][i])}${r?'<br><small>'+(i===2?'🤥 Le mensonge ! ':'')+S.ordre.filter(p=>e.r[p]===i).map(nom).join(', ')+'</small>':''}</button>`).join('')}</div>`}; }},
+ defi:{ico:'😈',nom:'Action ou vérité',txt:'Chacun son tour, l\'autre valide',
+  init(e){ e.q=melange(actifs()); e.i=0; e.sv=tirer(VERITES.length,VERITES.length); e.sa=tirer(ACTIONS.length,ACTIONS.length); this.tour(e); },
+  tour(e){ if(e.i>=Math.max(8,e.q.length*2)) return terminer(); e.qui=e.q[e.i%e.q.length]; if(!S.j[e.qui]||S.j[e.qui].abs){ if(!e.q.some(i=>S.j[i]&&!S.j[i].abs)) return terminer(); e.i++; return this.tour(e); } phase('choix',40000); },
+  action(e,p,a){ if(S.p==='choix'&&p===e.qui&&(a.c===0||a.c===1)){ e.c=a.c; e.n=a.c?e.sa[e.i%e.sa.length]:e.sv[e.i%e.sv.length]; phase('fait',150000); } else if(S.p==='fait'&&(a.c===2&&p!==e.qui||a.c===3)){ if(a.c===2) gagner(e.qui,30); e.i++; this.tour(e); } },
+  fin(e){ e.i++; this.tour(e); },
+  vue(e){ const m=e.qui===moi; return S.p==='choix'?{a:`<h2 class="centre">${m?'À toi : action ou vérité ?':nom(e.qui)+' choisit…'}</h2>`,b:m?`<div class="choix"><button data-a='{"c":1}'>😈 Action</button><button data-a='{"c":0}'>😇 Vérité</button></div>`:''}:{a:`<div class="carte centre"><p>${e.c?'😈 Action':'😇 Vérité'} pour ${nom(e.qui)}</p><h2>${esc((e.c?ACTIONS:VERITES)[e.n])}</h2></div>`,b:`<div class="choix">${m?'':`<button class="pri" data-a='{"c":2}'>✅ C'est fait</button>`}<button data-a='{"c":3}'>⏭️ Passer</button></div>${m?'<p class="centre">L\'autre valide quand c\'est fait.</p>':''}`}; }}
+});
+const norme5=x=>String(x??'').toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[^a-z]/g,'');
+function allumer(i,ms){ const b=$('si'+i); if(!b) return; b.classList.add('lum'); setTimeout(()=>b.classList.remove('lum'),ms); }
+function montrerSuite(d){ const s=loc.si, l=suiteAlea(s.g,s.n,4), pas=Math.max(300,560-s.n*20); s.pos=0; s.t=performance.now()+d+l.length*pas; l.forEach((c,i)=>setTimeout(()=>{ if(loc.si===s&&S.jeu==='simon') allumer(c,pas-110); },d+i*pas)); rendre(); }
