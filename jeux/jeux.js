@@ -70,6 +70,8 @@ async function lire(d){
   else if(m.ty==='a'){ vus[m.de]=Date.now(); if(estHote()&&S.j[m.de]&&m.n>(S.ack[m.de]||0)){ S.ack[m.de]=m.n; traiter(m.de,m.a); diffuser(); } }
   else if(m.ty==='r'&&S?.j[m.de]) voler(m.r,S.j[m.de].n);
   else if(m.ty==='c'&&S?.j[m.de]&&typeof m.x==='string') message(S.j[m.de].n,m.x.slice(0,200),false);
+  else if(m.ty==='v') recevoirAuto(m);
+  else if(m.ty==='vh') recevoirChoc(m);
   else if(m.ty==='d') recevoirDessin(m);
   else if(m.ty==='dm'&&S?.e?.des===moi) toutRenvoyer();
   else if(m.ty==='cd') recevoirCroquis(m);
