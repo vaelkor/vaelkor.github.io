@@ -58,7 +58,7 @@ const PROJETS = [
     type: "Jeu",
     statut: "Terminé",
     date: "2026",
-    resume: "32 mini-jeux en ligne à plusieurs, pour les nuits où personne ne dort.",
+    resume: "34 mini-jeux en ligne à plusieurs, pour les nuits où personne ne dort.",
     description: "On crée un salon, on envoie le lien, et on joue de 2 à 10, chacun sur son téléphone ou son PC, sans compte. Il y a dessine et devine, réflexe, quiz éclair, puissance 4, paires, pierre feuille ciseaux, calcul turbo, course de frappe, tu préfères, films en emojis, bataille navale, mot secret, action ou vérité et d'autres, plus un mode marathon. Les points s'additionnent d'un jeu à l'autre.",
     images: [],
     emoji: "🌙",
