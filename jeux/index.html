@@ -63,11 +63,11 @@ form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
   <p id="info" role="status"></p>
 </main>
 <div id="salon" hidden>
-  <header><button id="inviter">🔗 Inviter</button><span id="net" role="status"></span><button id="menu">Menu des jeux</button></header>
+  <header><button id="inviter">🔗 Inviter</button><button id="parler">💬 Chat<span id="nonlus" hidden></span></button><button id="menu">Menu</button></header><div id="net" role="status"></div>
   <div id="joueurs"></div><main id="scene"></main>
-  <section id="chat" hidden aria-label="Discussion"><div class="tete"><b>💬 Discussion</b><button id="fermer" aria-label="Fermer la discussion">✕</button></div><div id="fil" role="log"><p id="vide">Écris le premier message !</p></div><form class="ligne" id="ecrire"><input id="texte" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Ton message…" aria-label="Ton message"><button class="pri">Envoyer</button></form></section>
+  <section id="chat" hidden aria-label="Discussion"><div class="tete"><b>💬 Chat</b><button id="fermer" aria-label="Fermer la discussion">✕</button></div><div id="fil" role="log"><p id="vide">Écris le premier message !</p></div><form class="ligne" id="ecrire"><input id="texte" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Ton message…" aria-label="Ton message"><button class="pri">Envoyer</button></form></section>
   <button id="apercu" hidden></button>
-  <div id="reac"><button id="parler" aria-label="Ouvrir la discussion">💬<span id="nonlus" hidden></span></button><button>😂</button><button>😱</button><button>👏</button><button>😈</button><button>😴</button><button>❤️</button></div>
+  <div id="reac"><button>😂</button><button>😱</button><button>👏</button><button>😈</button><button>😴</button><button>❤️</button></div>
 </div>
-<script src="banque.js?v=3"></script><script src="jeux.js?v=3"></script><script src="jeux2.js?v=3"></script>
+<script src="banque.js?v=3"></script><script src="jeux.js?v=4"></script><script src="jeux2.js?v=3"></script>
 </body></html>
