@@ -1,10 +1,11 @@
 'use strict';
 /* Bagarre et Dino : même moteur temps réel que jeux4.js, avec des boutons à eux (data-cmd). */
+const PIEGES_TOUCHES=['sol','air','trou','piece','bouclier','brouillard','rafale','turbo'];
 let ordre=null; // dernier coup demandé : {c, t}
 function commander(c){ if(!enAuto()) return; if(c==='h'||c==='b') touches[c]=1; else if(S.jeu==='dino') JEUX.dino.poser(c); else ordre={c,t:performance.now()}; }
 document.addEventListener('pointerdown',e=>{ const b=e.target.closest?.('[data-cmd]'); if(!b) return; e.preventDefault(); b.doigt=e.pointerId; commander(b.dataset.cmd); });
 for(const t of ['pointerup','pointercancel']) document.addEventListener(t,e=>{ for(const b of document.querySelectorAll('[data-cmd=h],[data-cmd=b]')) if(b.doigt===e.pointerId){ b.doigt=null; touches[b.dataset.cmd]=0; } });
-const CODES={combat:{Space:'poing',KeyJ:'poing',KeyE:'pied',KeyK:'pied',KeyR:'super',KeyL:'super'},dino:Object.fromEntries(['sol','air','trou','piece','bouclier','brouillard'].flatMap((c,k)=>[['Digit'+(k+1),c],['Numpad'+(k+1),c]]))};
+const CODES={combat:{Space:'poing',KeyJ:'poing',KeyE:'pied',KeyK:'pied',KeyR:'super',KeyL:'super'},dino:Object.fromEntries(PIEGES_TOUCHES.flatMap((c,k)=>[['Digit'+(k+1),c],['Numpad'+(k+1),c]]))};
 document.addEventListener('keydown',e=>{ const c=CODES[S?.jeu]?.[e.code]; if(!c||e.repeat||!enAuto()||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; e.preventDefault(); if(S.jeu==='dino'&&JEUX.dino.coureur(S.e)===moi) return; commander(c); });
 
 /* ---------- Bagarre ---------- f : 1 poing, 2 garde, 3 pied, 4 super */
@@ -21,7 +22,8 @@ function bagarreur(x,o,t){ const s=o.a<0?-1:1, av=t-o.tf, c=COUPS[o.f], p=c&&av<
 
 /* ---------- Dino ---------- la position x du coureur est la distance parcourue ; 50 = 1 mètre */
 /* Pièges et bonus : 0 au sol, 1 en l'air, 2 trou, 3 pièce, 4 bouclier, 5 brouillard */
-const PIEGES=['sol','air','trou','piece','bouclier','brouillard'];
+const PIEGES=PIEGES_TOUCHES, RECHARGE={6:5000,7:8000};
+const VITESSES=[['🐢','Tranquille',.9],['🏃','Normal',1.2],['🚀','Rapide',1.55],['💀','Infernal',2]];
 /* Un monde : n nom, c couleurs [ciel haut, ciel bas, relief, sol, bord], r relief, s piège au sol, a piège en l'air, d décor, m météo, g gravité, v vitesse */
 const MONDES=[
  {n:'Désert',c:['#bfe6f5','#fdebc8','#e0b070','#d9a066','#8a5a34'],r:'dunes',s:'🌵',a:'🦅',d:'🐫🌴'},
@@ -57,7 +59,7 @@ const FAMILLES=[['Animaux','🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 �
  ['Engins','🚗 🚕 🚓 🚑 🚒 🚜 🏎️ 🚌 🛴 🛵 🏍️ 🚲 🚀 🛸 🚂 🛹 🛒'],
  ['Objets','⚽ 🏀 🎸 🎁 💎 ⭐ 🧸 💡 🌵 ⛄ 🗿 👑 🧦 🧻']];
 const SKINS=['🦖 maison',...FAMILLES.flatMap(f=>f[1].split(' '))], ROULE=new Set(FAMILLES[3][1].split(' ')), POLICE='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
-const monde=()=>MONDES[S.e.mo]||MONDES[0], vitDino=t=>Math.min(740,310+t*9)*(monde().v||1), gravite=()=>2600*(monde().g||1), enLAir=()=>1660/gravite();
+const monde=()=>MONDES[S.e.mo]||MONDES[0], vitDino=t=>Math.min(1100,Math.min(740,310+t*12)*(monde().v||1)*(VITESSES[S.e.vi]||VITESSES[1])[2]), gravite=()=>2600*(monde().g||1), enLAir=()=>1660/gravite();
 function emo(x,c,a,b,t,sens=1){ x.save(); x.translate(a,b); x.scale(sens,1); x.font=t+'px '+POLICE; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#fff'; x.fillText(c,0,0); x.restore(); }
 function dinosaure(x,y,bas,t,mort){ x.save(); x.translate(140,y); const c='#3ddc97', f='#1c8a5c', m=y<600||mort?0:Math.sin(t/45)*9; x.lineCap='round'; x.strokeStyle=f; x.lineWidth=11; x.beginPath(); x.moveTo(-9,-22); x.lineTo(-9+m,-5); x.moveTo(9,-22); x.lineTo(9-m,-5); x.stroke(); x.fillStyle=c;
   if(bas){ x.beginPath(); x.roundRect(-34,-36,60,24,12); x.fill(); x.beginPath(); x.roundRect(14,-42,38,22,8); x.fill(); x.fillStyle='#fff'; forme(x,[36,-35,5]); x.fillStyle='#111'; forme(x,[38,-35,2.5]); }
@@ -83,45 +85,48 @@ function meteo(x,M,D,t){ if(!M.m) return; const m=M.m, n=m==='pluie'?60:34; for(
 const apercus={};
 function apercuMonde(k){ if(apercus[k]) return apercus[k]; const c=document.createElement('canvas'); c.width=200; c.height=120; const x=c.getContext('2d'), M=MONDES[k]; x.scale(.34,.34); x.translate(0,-300); fondMonde(x,M,300,900); emo(x,M.s,300,570,70); emo(x,M.a,440,470,70); return apercus[k]=c.toDataURL('image/jpeg',.8); }
 function fondMonde(x,M,D,t){ const g=x.createLinearGradient(0,0,0,600); g.addColorStop(0,M.c[0]); g.addColorStop(1,M.c[1]); x.fillStyle=g; x.fillRect(0,0,800,800); if(!M.m||M.m==='petales'){ x.fillStyle='#fff6'; for(let k=0;k<4;k++){ const a=((k*260-D*.1)%1040+1040)%1040-120; forme(x,[a,170+k%2*70,24]); forme(x,[a+28,160+k%2*70,32]); forme(x,[a+60,172+k%2*70,22]); } }
-  relief(x,M,D); const d=[...new Intl.Segmenter().segment(M.d)].map(q=>q.segment), pas=D*.45, n=Math.floor(pas/310); for(let k=-1;k<4;k++){ const q=((n+k)%d.length+d.length)%d.length; emo(x,d[q],(n+k)*310-pas+90,556,84); }
+  relief(x,M,D); const d=[...new Intl.Segmenter().segment(M.d)].map(q=>q.segment), pas=D*.45, n=Math.floor(pas/310); x.globalAlpha=.32; for(let k=-1;k<4;k++){ const q=((n+k)%d.length+d.length)%d.length; emo(x,d[q],(n+k)*310-pas+90,556,84); } x.globalAlpha=1;
   x.fillStyle=M.c[3]; x.fillRect(0,600,800,200); x.fillStyle=M.c[4]; x.fillRect(0,600,800,10); x.globalAlpha=.35; for(let k=0;k<14;k++){ const a=((k*67-D)%938+938)%938-60; x.fillRect(a,632+k*37%140,28,5); } x.globalAlpha=1; meteo(x,M,D,t); }
 
 TEMPS_REEL.add('dino');
-TR.dino={ depart:()=>({x:0,y:600,l:0}), monde(w){ w.pieges=[]; w.derP=0; w.derB=0; w.pose=0; w.dons=0; w.brou=0; w.derBrou=-1e9; w.bou=0; w.inv=0; ordre=null; },
- pas(m,dt,t){ if(JEUX.dino.coureur(S.e)!==moi) return; const v=vitDino(W.t), bas=!!touches.b; m.vx=v; m.x+=v*dt; if(m.y>=600&&(touches.h||touches.t)&&!bas){ m.vy=-830; m.y=599; } m.vy+=gravite()*(bas?2.2:1)*dt; m.y+=m.vy*dt;
+TR.dino={ depart:()=>({x:0,y:600,l:0}), monde(w){ w.pieges=[]; w.derP=0; w.derG=1; w.tx=1e9; w.tf=0; w.recu={}; w.rech={}; w.derB=0; w.pose=0; w.dons=0; w.brou=0; w.derBrou=-1e9; w.bou=0; w.inv=0; ordre=null; },
+ pas(m,dt,t){ if(JEUX.dino.coureur(S.e)!==moi) return; if(m.x>W.tx){ W.tx=1e9; W.tf=t+4000; } const v=vitDino(W.t)*(W.tf>t?1.3:1), bas=!!touches.b; m.vx=v; m.x+=v*dt; if(m.y>=600&&(touches.h||touches.t)&&!bas){ m.vy=-830; m.y=599; } m.vy+=gravite()*(bas?2.2:1)*dt; m.y+=m.vy*dt;
   const dansTrou=W.pieges.some(p=>p[1]===2&&Math.abs(p[0]-m.x)<52); if(m.y>=600&&!dansTrou||W.inv>t&&m.y>600){ m.y=600; m.vy=0; }
-  if(m.x-W.derP>v*2.4&&W.t>1) JEUX.dino.accepter(hasard(3));
+  if(m.x+720-W.derP>v*1.35&&W.t>.6) JEUX.dino.accepter(hasard(3));
   const haut=m.y-(bas?38:76); let perdu=m.y>625; W.pieges=W.pieges.filter(p=>{ const d=Math.abs(p[0]-m.x), g=p[1]; if(p[0]<m.x-300) return false; if(g===3&&d<42&&haut<530&&m.y>440){ m.l++; eclats(140,m.y-50,10,'#ffd166'); return false; } if(g===4&&d<42&&haut<530&&m.y>440){ W.bou=1; eclats(140,m.y-50,16,'#6cc5ff'); return false; } if(W.inv<t&&(g===0&&d<31&&m.y>552||g===1&&d<38&&m.y>512&&haut<546)) perdu=true; return true; });
   if(perdu&&W.bou){ W.bou=0; W.inv=t+1100; perdu=false; W.sec=8; eclats(140,m.y-40,30,'#6cc5ff'); if(m.y>600){ m.y=599; m.vy=-760; } }
-  m.f=(bas?1:0)+(W.bou?2:0)+(W.brou>t?4:0)+(W.inv>t?8:0); if(perdu){ m.mort=3; m.tm=t; eclats(140,Math.min(m.y,640)-40,30,'#ffd166'); envoiTR(); agir({ko:1,d:Math.round(m.x+m.l*500)}); } },
+  m.f=(bas?1:0)+(W.bou?2:0)+(W.brou>t?4:0)+(W.inv>t?8:0)+(W.tf>t?16:0); if(perdu){ m.mort=3; m.tm=t; eclats(140,Math.min(m.y,640)-40,30,'#ffd166'); envoiTR(); agir({ko:1,d:Math.round(m.x+m.l*500)}); } },
  texte(e){ return nomBrut(JEUX.dino.coureur(e))+' : '+Math.round((e.di.at(-1)||0)/50)+' m'; },
  dessin(x,t,dt,e){ const o=W.j[JEUX.dino.coureur(e)], M=monde(); if(!o) return; const D=o.x, vt=o.f&1, moiC=o===W.moi; fondMonde(x,M,D,t);
   for(const [px,g] of W.pieges){ const a=140+px-D, fl=Math.sin(t/130+px)*7; if(g===2){ x.fillStyle='#0c0a20'; x.fillRect(a-62,600,124,200); x.fillStyle=M.c[4]; x.fillRect(a-66,600,5,46); x.fillRect(a+61,600,5,46); } else if(g===0) emo(x,M.s,a,571,66); else if(g===1) emo(x,M.a,a,526+fl*.5,60); else { x.fillStyle=g===3?'#ffd16666':'#6cc5ff66'; forme(x,[a,496+fl,33]); emo(x,g===3?'🪙':'🛡️',a,497+fl,44); } }
   if(!(o.f&8)||o.mort||Math.floor(t/90)%2) coureurDessin(x,Math.min(o.y,760),vt&&!o.mort,t,o.mort,e.sk); if(o.f&2&&!o.mort){ x.strokeStyle='#6cc5ff'; x.lineWidth=5; x.beginPath(); x.arc(140,o.y-40,56,0,7); x.stroke(); }
+  if(o.f&16&&!o.mort){ x.fillStyle='#ffffffaa'; for(let k=0;k<12;k++) x.fillRect(800-((t*2.2+k*173)%1000),120+k*41,130,4); }
   if(o.f&4&&!o.mort){ const g=x.createLinearGradient(230,0,430,0); g.addColorStop(0,'#dfe3ee00'); g.addColorStop(1,moiC?'#dfe3eefa':'#dfe3ee88'); x.fillStyle=g; x.fillRect(230,0,570,800); }
   x.font='800 44px system-ui'; x.textAlign='right'; x.textBaseline='alphabetic'; x.lineWidth=8; x.lineJoin='round'; x.strokeStyle='#0c0a20'; const s=Math.round((D+o.l*500)/50)+' m'; x.strokeText(s,775,60); x.fillStyle='#fff'; x.fillText(s,775,60); if(o.l){ x.font='800 30px system-ui'; const q='pièces : '+Math.round(o.l); x.strokeText(q,775,102); x.fillStyle='#ffd166'; x.fillText(q,775,102); }
-  const att=t-W.pose<650; for(const b of document.querySelectorAll('.pieger')){ const non=att||b.dataset.cmd==='brouillard'&&W.dons<2; b.style.opacity=non?.45:1; } }};
+  const att=t-W.pose<280; for(const b of document.querySelectorAll('.pieger')){ const non=att||b.dataset.cmd==='brouillard'&&W.dons<2||t<(W.rech[PIEGES.indexOf(b.dataset.cmd)]||0); b.style.opacity=non?.45:1; } }};
 const nomBrut=i=>S.j[i]?.n||'?';
 
 { const {voitures,...reste}=JEUX; for(const k in JEUX) delete JEUX[k];
 Object.assign(JEUX,{voitures,
  dino:{ico:'🦖',nom:'Cours, dino !',txt:'26 mondes, 140 persos : un court, l\'autre pose les pièges',
   coureur:e=>e.q[e.i%e.q.length], maitre:e=>{ const n=e.q.length; for(let k=1;k<n;k++){ const i=e.q[(e.i+k)%n]; if(enVie(i)) return i; } return e.q[(e.i+1)%n]; },
-  init(e){ e.q=melange(actifs()); e.i=0; e.gr=1+hasard(1e6); e.di=[]; e.b={}; this.manche(e); }, manche(e){ e.m={}; e.sk=-1; e.mo=-1; phase('choix',40000); },
+  init(e){ e.q=melange(actifs()); e.i=0; e.vi=2; e.gr=1+hasard(1e6); e.di=[]; e.b={}; this.manche(e); }, manche(e){ e.m={}; e.sk=-1; e.mo=-1; phase('choix',40000); },
   pret(e){ if(e.sk<0) e.sk=hasard(SKINS.length); if(e.mo<0) e.mo=hasard(MONDES.length); phase('pret',2600); },
   noter(e,d){ const p=this.coureur(e); d=Math.max(0,Math.min(90000,+d||0)); e.di.push(d); e.b[p]=Math.max(e.b[p]||0,d); gagner(p,d/250); phase('res',3400); },
-  action(e,p,a){ if(S.p==='choix'){ if(p===this.coureur(e)&&Number.isInteger(a.s)&&a.s>=-2&&a.s<SKINS.length&&a.s!==-1) e.sk=a.s<0?hasard(SKINS.length):a.s; if(p===this.maitre(e)&&Number.isInteger(a.w)&&a.w>=-2&&a.w<MONDES.length&&a.w!==-1) e.mo=a.w<0?hasard(MONDES.length):a.w; if(e.sk>=0&&e.mo>=0) this.pret(e); } else if(S.p==='course'&&a.ko&&p===this.coureur(e)) this.noter(e,a.d); },
+  action(e,p,a){ if(S.p==='choix'){ if(p===this.maitre(e)&&VITESSES[a.v]) e.vi=a.v; if(p===this.coureur(e)&&Number.isInteger(a.s)&&a.s>=-2&&a.s<SKINS.length&&a.s!==-1) e.sk=a.s<0?hasard(SKINS.length):a.s; if(p===this.maitre(e)&&Number.isInteger(a.w)&&a.w>=-2&&a.w<MONDES.length&&a.w!==-1) e.mo=a.w<0?hasard(MONDES.length):a.w; if(e.sk>=0&&e.mo>=0) this.pret(e); } else if(S.p==='course'&&a.ko&&p===this.coureur(e)) this.noter(e,a.d); },
   fin(e){ if(S.p==='choix') this.pret(e); else if(S.p==='pret') phase('course',80000); else if(S.p==='course'){ const o=W?.j[this.coureur(e)]; this.noter(e,o?o.x+o.l*500:0); } else { const n=e.q.length*(e.q.length<4?2:1); do e.i++; while(e.i<n&&!enVie(this.coureur(e))); if(e.i>=n||e.q.filter(enVie).length<2){ const h=Math.max(...Object.values(e.b)); for(const i in e.b) if(e.b[i]===h) gagner(i,60); return terminer(); } this.manche(e); } },
-  poser(c){ const g=PIEGES.indexOf(c), t=performance.now(), p=this.coureur(S.e); if(g<0||S.p!=='course'||!W?.pas||p===moi||!S.e.q.includes(moi)||t-W.pose<650||g===5&&W.dons<2) return; W.pose=t; if(g===5) W.dons=0; else if(g>2) W.dons++; envoyer({ty:'th',p:W.pas,a:p,k:[g]}); },
+  poser(c){ const g=PIEGES.indexOf(c), t=performance.now(), p=this.coureur(S.e); if(g<0||S.p!=='course'||!W?.pas||p===moi||!S.e.q.includes(moi)||t-W.pose<280||g===5&&W.dons<2||t<(W.rech[g]||0)) return; W.pose=t; if(RECHARGE[g]) W.rech[g]=t+RECHARGE[g]; if(g===5) W.dons=0; else if(g===3||g===4) W.dons++; envoyer({ty:'th',p:W.pas,a:p,k:[g]}); },
   /* Chez le coureur : tout arrive au bord de l'écran, et deux pièges restent assez loin pour pouvoir sauter puis retomber */
-  accepter(g){ const m=W.moi, v=vitDino(W.t), t=performance.now(); if(![0,1,2,3,4,5].includes(g)) return; if(g===5){ if(t-W.derBrou>7000){ W.derBrou=t; W.brou=t+3000; } return; } const bon=g>2, x=bon?Math.max(m.x+720,W.derP+v*.5,W.derB+v*.6):Math.max(m.x+720,W.derP+v*(enLAir()+.34),W.derB+v*.5); if(x>m.x+720+v*1.3||W.pieges.length>8) return; if(bon) W.derB=x; else W.derP=x; W.pieges.push([Math.round(x),g]); envoiTR(); },
+  accepter(g){ const m=W.moi, t=performance.now(), v=vitDino(W.t)*(W.tf>t||W.tx<1e9?1.3:1); if(!PIEGES[g]) return; if(RECHARGE[g]){ if(t-(W.recu[g]||-1e9)<RECHARGE[g]-600) return; W.recu[g]=t; if(g===7) W.tx=Math.max(m.x,W.derP+60); else for(let k=0;k<3;k++) this.accepter(hasard(3)); return; } if(g===5){ if(t-W.derBrou>7000){ W.derBrou=t; W.brou=t+3000; } return; } const bon=g>2, x=bon?Math.max(m.x+720,W.derP+v*.5,W.derB+v*.6):Math.max(m.x+720,W.derP+v*this.ecart(W.derG,g),W.derB+v*.3); if(x>m.x+720+v*2.4||W.pieges.length>13) return; if(bon) W.derB=x; else { W.derP=x; W.derG=g; } W.pieges.push([Math.round(x),g]); envoiTR(); },
+  /* Temps minimum entre deux pièges : juste de quoi retomber (ou se relever) */
+  ecart(av,g){ const A=enLAir(); return av===1?(g===1?.2:.36):g===1?A*.8+.12:A+.16; },
   vue(e){ const c=this.coureur(e), tel=matchMedia('(pointer:coarse)').matches, joue=e.q.includes(moi);
    if(S.p==='choix'){ const mt=this.maitre(e); if(c===moi) return {a:`<h2 class="centre">🦖 Tu cours ! Choisis ton perso</h2>${e.sk>=0?`<p class="centre">C'est choisi ! ${nom(mt)} choisit le monde…</p>`:''}`,b:e.sk>=0?`<div class="gros centre">${SKINS[e.sk].split(' ')[0]}</div>`:`<button class="pri" style="width:100%;margin-bottom:10px" data-a='{"s":-2}'>🎲 Au hasard</button>${(()=>{ let n=0; return `<div class="skins"><button data-a='{"s":0}' class="mais">🦖 Le dino maison</button></div>`+FAMILLES.map(f=>`<p>${f[0]}</p><div class="skins">${f[1].split(' ').map(q=>`<button data-a='{"s":${++n}}' aria-label="Perso ${n}">${q}</button>`).join('')}</div>`).join(''); })()}`};
-    if(mt===moi) return {a:`<h2 class="centre">😈 Tu poses les pièges ! Choisis le monde</h2>${e.mo>=0?`<p class="centre">C'est choisi ! ${nom(c)} choisit son perso…</p>`:''}`,b:e.mo>=0?`<div class="gros centre">${MONDES[e.mo].s}</div>`:`<button class="pri" style="width:100%;margin-bottom:10px" data-a='{"w":-2}'>🎲 Au hasard</button><div class="pistes mondes">${MONDES.map((M,k)=>`<button data-a='{"w":${k}}'><img src="${apercuMonde(k)}" alt="" width="200" height="120">${esc(M.n)}</button>`).join('')}</div>`};
+    if(mt===moi) return {a:`<h2 class="centre">😈 Tu poses les pièges ! Choisis le monde</h2>${e.mo>=0?`<p class="centre">C'est choisi ! ${nom(c)} choisit son perso…</p>`:''}`,b:e.mo>=0?`<div class="gros centre">${MONDES[e.mo].s}</div>`:`<p>Vitesse</p><div class="vit">${VITESSES.map((q,k)=>`<button data-a='{"v":${k}}' class="${k===e.vi?'pri':''}">${q[0]}<br>${q[1]}</button>`).join('')}</div><p>Monde</p><button class="pri" style="width:100%;margin-bottom:10px" data-a='{"w":-2}'>🎲 Au hasard</button><div class="pistes mondes">${MONDES.map((M,k)=>`<button data-a='{"w":${k}}'><img src="${apercuMonde(k)}" alt="" width="200" height="120">${esc(M.n)}</button>`).join('')}</div>`};
     return {a:`<h2 class="centre">${nom(c)} choisit son perso, ${nom(mt)} choisit le monde…</h2>`}; }
    if(!loc.tr){ loc.tr=1; requestAnimationFrame(boucleTR); } const M=monde();
    return {a:`<div class="centre"><b>${c===moi?'🏃 À toi de courir !':`😈 Piège ${nom(c)} !`} ${esc(M.n)}</b><p>${e.q.map(i=>`${nom(i)} <b>${Math.round((e.b[i]||0)/50)} m</b>`).join(' · ')}</p></div>`,v:'<canvas id="route" width="800" height="800" role="img" aria-label="La course"></canvas>',
-    k:!joue?'<p class="centre">Tu joueras au prochain match !</p>':c===moi?`<div class="boutons"><button data-cmd="b">⬇️ Baisse</button><button data-cmd="h" class="pri">⬆️ Saute</button></div>${tel?'':'<p class="centre">↑ ou Espace pour sauter, ↓ pour te baisser</p>'}`:`<div class="boutons six">${[['sol',M.s,'Au sol'],['air',M.a,'En l\'air'],['trou','🕳️','Trou'],['piece','🪙','Pièce'],['bouclier','🛡️','Bouclier'],['brouillard','🌫️','Brouillard']].map((q,k)=>`<button class="pieger ${k===3||k===4?'don':''}" data-cmd="${q[0]}">${q[1]} ${q[2]}</button>`).join('')}</div><p class="centre">${tel?'':'Clique, ou touches 1 à 6. '}2 bonus offerts = 1 brouillard</p>`}; }},
+    k:!joue?'<p class="centre">Tu joueras au prochain match !</p>':c===moi?`<div class="boutons"><button data-cmd="b">⬇️ Baisse</button><button data-cmd="h" class="pri">⬆️ Saute</button></div>${tel?'':'<p class="centre">↑ ou Espace pour sauter, ↓ pour te baisser</p>'}`:`<div class="boutons six">${[['sol',M.s,'Au sol'],['air',M.a,'En l\'air'],['trou','🕳️','Trou'],['piece','🪙','Pièce'],['bouclier','🛡️','Bouclier'],['brouillard','🌫️','Brouillard'],['rafale','💥','Rafale'],['turbo','⏩','Turbo']].map((q,k)=>`<button class="pieger ${k===3||k===4?'don':''}" data-cmd="${q[0]}">${q[1]}<br>${q[2]}</button>`).join('')}</div><p class="centre">${tel?'':'Clique, ou touches 1 à 8. '}2 bonus offerts = 1 brouillard</p>`}; }},
  combat:tempsReel('combat',{ico:'🥊',nom:'Bagarre',txt:'Poing, pied, garde et super coup !',vie:1,but:3,duree:70000,
   zone:tel=>`${tel?'<div class="volant"><div id="manette">🕹️ ← → bouge<br>↑ saute, ↓ garde</div>':'<div>'}<div class="boutons coups"><button data-cmd="poing">👊 Poing</button><button data-cmd="pied">🦵 Pied</button><button data-cmd="super" class="pri">⚡ Super</button></div></div>${tel?'':'<p class="centre">Flèches ou ZQSD (↓ = garde). <b>Espace</b> poing, <b>E</b> pied, <b>R</b> super</p>'}`,
   depart:(k,n)=>({x:n>2?120+k/(n-1)*560:k?580:220,y:600,a:k<n/2?1:-1,en:0}), monde(){ ordre=null; },

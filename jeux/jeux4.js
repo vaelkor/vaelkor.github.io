@@ -44,7 +44,7 @@ function subirTR(m,k,t){ if(m.mort||k.length<3||!k.every(Number.isFinite)) retur
 function recevoirTR(m){ if(!W||!TR[S?.jeu]||m.p!==W.pas||!Array.isArray(m.e)||m.e.length<8||!m.e.every(Number.isFinite)) return; const o=W.j[m.de], t=performance.now(); if(!o||m.de===moi||m.n<=(o.n||0)) return;
   const [x,y,a,vx,vy,l,mort,f]=m.e; Object.assign(o,{n:m.n,r:t,c:{x,y,a},vx,vy,l}); if(f!==o.f){ o.f=f; o.tf=t; } if(o.tr) o.tr.push([x,y,f]);
   if(mort&&!o.mort){ o.mort=mort; o.tm=t; if(mort!==3){ o.x=x; o.y=y; } if(mort===2) eclats(x,y,45,'#ffb02e'); }
-  if(S.jeu==='dino'&&m.de===JEUX.dino.coureur(S.e)&&Array.isArray(m.g)) W.pieges=m.g.slice(0,9).filter(p=>Array.isArray(p)&&p.every(Number.isFinite));
+  if(S.jeu==='dino'&&m.de===JEUX.dino.coureur(S.e)&&Array.isArray(m.g)) W.pieges=m.g.slice(0,16).filter(p=>Array.isArray(p)&&p.every(Number.isFinite));
   const b=W.b; if(b&&Array.isArray(m.b)&&m.b.length===4&&m.b.every(Number.isFinite)&&S.e.q.includes(m.pr)&&(m.c>W.c||m.c===W.c&&W.pr!==moi&&m.de===W.pr)){ W.c=m.c; W.pr=m.pr; const px=b.x+b.dx, py=b.y+b.dy; [b.x,b.y,b.vx,b.vy]=m.b; b.x+=b.vx*.05; b.y+=b.vy*.05; b.dx=px-b.x; b.dy=py-b.y; if(Math.hypot(b.dx,b.dy)>200) b.dx=b.dy=0; } }
 function toucheTR(m){ const o=TR[S?.jeu]; if(!o||S.p!=='course'||!W?.moi||m.p!==W.pas||m.a!==moi||!W.j[m.de]||!Array.isArray(m.k)) return; const t=performance.now(), k=m.k.map(Number); if(o.recu) return o.recu(W.moi,W.j[m.de],k,t,m.de); if(t-(W.choc[m.de]||0)<(o.delai||350)) return; W.choc[m.de]=t; subirTR(W.moi,k,t); eclats(W.moi.x,W.moi.y,12,'#fff3b0'); }
 /* Deux corps ronds qui se cognent : le choc est appliqué chez moi et envoyé à l'autre */
