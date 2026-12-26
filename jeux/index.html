@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nuit blanche : 20 mini-jeux à plusieurs</title>
-<meta name="description" content="20 petits jeux en ligne, à 2 ou plus. Crée un salon, envoie le lien, jouez.">
-<meta property="og:title" content="Viens jouer avec moi !"><meta property="og:description" content="20 mini-jeux à plusieurs, sans compte ni installation.">
+<title>Nuit blanche : 32 mini-jeux à plusieurs</title>
+<meta name="description" content="32 petits jeux en ligne, à 2 ou plus. Crée un salon, envoie le lien, jouez.">
+<meta property="og:title" content="Viens jouer avec moi !"><meta property="og:description" content="32 mini-jeux à plusieurs, sans compte ni installation.">
 <meta name="theme-color" content="#17153a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='82' font-size='82'>🌙</text></svg>">
 <style>
@@ -55,11 +55,16 @@ form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
 .notes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.notes button{padding:10px 0}.expo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}figcaption{padding:6px 2px;text-align:center}figcaption b{color:var(--j)}
 #route{aspect-ratio:1;width:min(100%,62dvh);margin:auto;background:#0c0a20}.volant{display:grid;grid-template-columns:1fr 104px;gap:10px;height:132px}#manette{display:grid;place-items:center;background:var(--c);border:2px dashed var(--c2);border-radius:20px;color:var(--g);touch-action:none;-webkit-user-select:none;user-select:none}#turbo{touch-action:none}
 .pistes{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}.pistes button{padding:6px 6px 9px;font-size:.85rem;line-height:1.2;background:var(--c)}.pistes img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:10px;margin-bottom:6px}
+#table{width:auto;max-width:100%;height:min(64dvh,700px);aspect-ratio:11/20;margin:auto}
+.ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:340px;width:100%;margin:auto}.ttt button{aspect-ratio:1;padding:0;font-size:3rem;background:var(--c)}
+.cage{display:grid;grid-template-columns:repeat(3,1fr);max-width:480px;margin:auto;border:9px solid #f7f4ff;border-bottom:0;border-radius:8px 8px 0 0;background:#1f7a4a}.cage button{border-radius:0;height:92px;padding:0;font-size:2.6rem;background:#ffffff14;border:1px solid #ffffff40}.vole{display:inline-block;animation:vole .45s ease-out}@keyframes vole{from{transform:translateY(130px) scale(1.8)}}
+#jauge{position:relative;height:30px;border-radius:10px;background:linear-gradient(90deg,#b3263f 10%,#c79a1b 10% 39%,#1c8a5c 39% 61%,#c79a1b 61% 90%,#b3263f 90%)}#jcur{position:absolute;top:-5px;width:8px;height:40px;background:#fff;border-radius:4px;animation:jcur .85s linear infinite alternate}@keyframes jcur{from{left:0}to{left:calc(100% - 8px)}}
+.ech{display:grid;grid-template-columns:repeat(8,1fr);max-width:min(560px,66dvh);width:100%;margin:auto;border:4px solid var(--c2);border-radius:8px}.ech button{aspect-ratio:1;min-width:0;padding:0;border-radius:0;font-size:min(8.6vw,2.6rem);line-height:1;background:#d9d3ee;font-family:"Segoe UI Symbol","Noto Sans Symbols2",sans-serif}.ech .fon{background:#7d74b8}.ech .bl{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 3px #000}.ech .no{color:#14101f}.ech .der{box-shadow:inset 0 0 0 4px #ffd16699}.ech .choi{background:#6cc5ff}.ech .pos{box-shadow:inset 0 0 0 5px #3ddc97}.ech .ech1{background:#ff6b81}
 @keyframes vol{to{transform:translateY(-58vh);opacity:0}}
 @media(prefers-reduced-motion:reduce){.vol{animation-duration:1.5s;animation-name:fondu}@keyframes fondu{to{opacity:0}}}
 </style></head><body>
 <main id="accueil">
-  <h1>🌙 Nuit blanche</h1><p>20 petits jeux à faire à plusieurs, chacun sur son téléphone ou son PC.</p>
+  <h1>🌙 Nuit blanche</h1><p>32 petits jeux à faire à plusieurs, chacun sur son téléphone ou son PC.</p>
   <div class="carte"><label for="pseudo">Ton pseudo</label><input id="pseudo" maxlength="14" autocomplete="nickname" placeholder="Ex : Loulou">
     <button class="pri" id="creer">Créer un salon</button></div>
   <form class="carte" id="rejoindre"><label for="code">Tu as un code ?</label><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Code du salon"><button>Rejoindre</button></form>
@@ -72,5 +77,5 @@ form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
   <button id="apercu" hidden></button>
   <div id="reac"><button>😂</button><button>😱</button><button>👏</button><button>😈</button><button>😴</button><button>❤️</button></div>
 </div>
-<script src="banque.js?v=5"></script><script src="jeux.js?v=6"></script><script src="jeux2.js?v=6"></script><script src="jeux3.js?v=1"></script>
+<script src="banque.js?v=5"></script><script src="jeux.js?v=7"></script><script src="jeux2.js?v=6"></script><script src="jeux3.js?v=2"></script><script src="jeux4.js?v=1"></script>
 </body></html>

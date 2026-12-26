@@ -46,7 +46,7 @@ function ajouter(id,n){ vus[id]=Date.now(); n=String(n||'Joueur').slice(0,14); i
 function gagner(id,x){ if(S.j[id]) S.g[id]=(S.g[id]||0)+Math.round(x); }
 function lancer(k){ if(!JEUX[k]||actifs().length<2) return; S.jeu=k; S.g={}; S.e={}; JEUX[k].init(S.e); }
 function terminer(){ for(const i in S.g) if(S.j[i]) S.j[i].pts+=S.g[i]; if(S.mara) S.mara--; phase('bilan',S.mara?8000:0); }
-function auHasard(){ const l=Object.keys(JEUX).filter(k=>k!==S.jeu&&!(S.faits||[]).includes(k)); return l[hasard(l.length)]; }
+function auHasard(){ const l=Object.keys(JEUX).filter(k=>k!==S.jeu&&!JEUX[k].long&&!(S.faits||[]).includes(k)); return l[hasard(l.length)]; }
 function suivantMarathon(){ const k=auHasard(); S.faits.push(k); if(actifs().length<2){ S.mara=0; S.jeu=null; phase('salon'); } else lancer(k); }
 function traiter(id,a){
   if(a.k==='lancer'){ if((S.p==='salon'||S.p==='bilan')&&!S.mara) lancer(a.j); }
@@ -71,6 +71,8 @@ async function lire(d){
   else if(m.ty==='r'&&S?.j[m.de]) voler(m.r,S.j[m.de].n);
   else if(m.ty==='c'&&S?.j[m.de]&&typeof m.x==='string') message(S.j[m.de].n,m.x.slice(0,200),false);
   else if(m.ty==='v') recevoirAuto(m);
+  else if(m.ty==='t') recevoirTR(m);
+  else if(m.ty==='th') toucheTR(m);
   else if(m.ty==='vh') recevoirChoc(m);
   else if(m.ty==='d') recevoirDessin(m);
   else if(m.ty==='dm'&&S?.e?.des===moi) toutRenvoyer();

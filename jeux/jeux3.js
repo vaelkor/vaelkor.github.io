@@ -60,7 +60,7 @@ Object.assign(JEUX,{voitures:{ico:'🚗',nom:'Autos-tamponneuses',txt:'Rouge con
 /* ---------- Commandes ---------- */
 const touches={}, stick={id:null,x:0,y:0,dx:0,dy:0}; let veutTurbo=0;
 const TOUCHES={ArrowUp:'h',KeyW:'h',ArrowDown:'b',KeyS:'b',ArrowLeft:'g',KeyA:'g',ArrowRight:'d',KeyD:'d',Space:'t'};
-const enAuto=()=>S?.jeu==='voitures'&&(S.p==='pret'||S.p==='course'||S.p==='res');
+const TEMPS_REEL=new Set(['voitures']), enAuto=()=>TEMPS_REEL.has(S?.jeu)&&(S.p==='pret'||S.p==='course'||S.p==='res');
 document.addEventListener('keydown',e=>{ const k=TOUCHES[e.code]; if(!k||!enAuto()||e.ctrlKey||e.altKey||e.metaKey||/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; e.preventDefault(); if(k==='t'&&!e.repeat) veutTurbo=performance.now(); touches[k]=1; });
 document.addEventListener('keyup',e=>{ const k=TOUCHES[e.code]; if(!k) return; touches[k]=0; if(enAuto()&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) e.preventDefault(); });
 addEventListener('blur',()=>{ for(const k in touches) touches[k]=0; stick.id=null; stick.dx=stick.dy=0; });
@@ -104,7 +104,7 @@ function conduire(p,dt,t,maintenant){
 }
 let derAuto=0;
 function boucleAuto(){
-  const toile=$('route'); if(!enAuto()||!toile){ loc.auto=0; return; } requestAnimationFrame(boucleAuto);
+  const toile=$('route'); if(S?.jeu!=='voitures'||!enAuto()||!toile){ loc.auto=0; return; } requestAnimationFrame(boucleAuto);
   const maintenant=performance.now(), dt=Math.min(.05,(maintenant-derAuto)/1000), e=S.e; derAuto=maintenant;
   if(!V||V.i!==e.i||V.n!==e.n||V.match!==e.q.join()||S.p==='pret'&&V.pas){ preparerAuto(e); V.match=e.q.join(); }
   if(S.p==='course'&&V.pas!==S.pas){ V.pas=S.pas; V.dep=maintenant-Math.max(0,COURSE-(fin-Date.now())); veutTurbo=0; }
