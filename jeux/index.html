@@ -47,6 +47,11 @@ form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
 .mots{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:270px;margin:auto}.mots i{aspect-ratio:1;display:grid;place-items:center;font:750 1.5rem system-ui;border-radius:8px;background:var(--c)}.mots.mini{width:85px;gap:2px;margin-top:5px}.mots.mini i{border-radius:3px}.mots .k0{background:#4a4770}.mots .k1{background:#c79a1b}.mots .k2{background:#1c8a5c}
 .grand{width:100%;min-height:32vh;font-size:2rem;border-radius:24px}.simon{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:360px;width:100%;margin:auto}.simon button{aspect-ratio:1;opacity:.45;border-radius:24px}.simon .lum{opacity:1;box-shadow:0 0 0 5px #fff}
 .terrain{position:relative;height:52vh;background:var(--c);border-radius:20px}.terrain button{position:absolute;width:19%;max-width:76px;aspect-ratio:1;padding:0;background:none;font-size:2.7rem}
+#reac button{padding:7px;font-size:1.2rem}#parler{position:relative;box-shadow:inset 0 0 0 2px var(--j)}#nonlus{position:absolute;top:-7px;right:-5px;min-width:21px;background:var(--r);color:#2b0009;border-radius:99px;font-size:.78rem;padding:1px 5px}
+#chat{position:fixed;z-index:3;inset:auto 0 0;max-width:760px;margin:auto;height:min(62dvh,520px);display:flex;flex-direction:column;gap:8px;background:#1f1c48;border-radius:20px 20px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 40px #000a}
+.tete{display:flex;justify-content:space-between;align-items:center}.tete button{padding:7px 14px}#fil{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px}#ecrire button{flex:none}
+.bul{align-self:flex-start;max-width:85%;background:var(--c2);border-radius:14px;padding:7px 12px}.bul small{display:block;color:var(--j)}.bul.moi{align-self:flex-end;background:#2c5fa8}
+#apercu{position:fixed;z-index:2;inset:auto 14px calc(68px + env(safe-area-inset-bottom));max-width:480px;margin:auto;text-align:left;font-weight:400;background:#2c5fa8;box-shadow:0 6px 24px #0009;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes vol{to{transform:translateY(-58vh);opacity:0}}
 @media(prefers-reduced-motion:reduce){.vol{animation-duration:1.5s;animation-name:fondu}@keyframes fondu{to{opacity:0}}}
 </style></head><body>
@@ -60,7 +65,9 @@ form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
 <div id="salon" hidden>
   <header><button id="inviter">🔗 Inviter</button><span id="net" role="status"></span><button id="menu">Menu des jeux</button></header>
   <div id="joueurs"></div><main id="scene"></main>
-  <div id="reac"><button>😂</button><button>😱</button><button>👏</button><button>😈</button><button>😴</button><button>❤️</button></div>
+  <section id="chat" hidden aria-label="Discussion"><div class="tete"><b>💬 Discussion</b><button id="fermer" aria-label="Fermer la discussion">✕</button></div><div id="fil" role="log"><p id="vide">Écris le premier message !</p></div><form class="ligne" id="ecrire"><input id="texte" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Ton message…" aria-label="Ton message"><button class="pri">Envoyer</button></form></section>
+  <button id="apercu" hidden></button>
+  <div id="reac"><button id="parler" aria-label="Ouvrir la discussion">💬<span id="nonlus" hidden></span></button><button>😂</button><button>😱</button><button>👏</button><button>😈</button><button>😴</button><button>❤️</button></div>
 </div>
-<script src="banque.js?v=2"></script><script src="jeux.js?v=2"></script><script src="jeux2.js?v=2"></script>
+<script src="banque.js?v=3"></script><script src="jeux.js?v=3"></script><script src="jeux2.js?v=3"></script>
 </body></html>

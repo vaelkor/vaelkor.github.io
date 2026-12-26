@@ -69,6 +69,7 @@ async function lire(d){
   } else if(m.ty==='vu') vus[m.de]=Date.now();
   else if(m.ty==='a'){ vus[m.de]=Date.now(); if(estHote()&&S.j[m.de]&&m.n>(S.ack[m.de]||0)){ S.ack[m.de]=m.n; traiter(m.de,m.a); diffuser(); } }
   else if(m.ty==='r'&&S?.j[m.de]) voler(m.r,S.j[m.de].n);
+  else if(m.ty==='c'&&S?.j[m.de]&&typeof m.x==='string') message(S.j[m.de].n,m.x.slice(0,200),false);
   else if(m.ty==='d') recevoirDessin(m);
   else if(m.ty==='dm'&&S?.e?.des===moi) toutRenvoyer();
 }
@@ -207,6 +208,14 @@ function recevoirDessin(m){ if(!S||!Array.isArray(m.s)||m.pas<D.pas) return; if(
   if(m.deb>D.p.length){ if(Date.now()-demande>1000){ demande=Date.now(); envoyer({ty:'dm'}); } return; }
   const n=D.p.length, s=m.s.slice(n-m.deb).map(p=>p.map(Number)); D.p.push(...s); const t=$('toile'); if(t&&s.length) tracer(t.getContext('2d'),n); }
 
+/* ---------- Discussion ---------- */
+let nonlus=0, minApercu;
+function chat(o){ $('chat').hidden=!o; if(o){ nonlus=0; $('nonlus').hidden=$('apercu').hidden=true; $('fil').scrollTop=1e9; $('texte').focus(); } else $('texte').blur(); }
+function message(n,x,mien){ $('vide')?.remove(); const d=document.createElement('div'); d.className='bul'+(mien?' moi':''); if(!mien){ const s=document.createElement('small'); s.textContent=n; d.append(s); } d.append(x); $('fil').append(d); while($('fil').children.length>150) $('fil').firstChild.remove(); $('fil').scrollTop=1e9;
+  if(!mien&&$('chat').hidden){ $('nonlus').textContent=++nonlus; $('nonlus').hidden=false; $('apercu').textContent='💬 '+n+' : '+x; $('apercu').hidden=false; clearTimeout(minApercu); minApercu=setTimeout(()=>$('apercu').hidden=true,5000); } }
+$('fermer').onclick=()=>chat(false); $('apercu').onclick=()=>chat(true); document.addEventListener('keydown',e=>{ if(e.key==='Escape') chat(false); });
+$('ecrire').onsubmit=e=>{ e.preventDefault(); const x=$('texte').value.trim(); if(!x) return; if(ws?.readyState!==1){ $('texte').placeholder='Pas de connexion, réessaie…'; return; } $('texte').value=''; message('',x,true); envoyer({ty:'c',x}); $('texte').focus(); };
+
 /* ---------- Boutons ---------- */
 document.addEventListener('pointerdown',e=>{ if(e.target.id!=='pad'||loc.tap||S.e.r[moi]!==undefined) return; loc.tap=true; const vert=S.p==='vert'&&loc.t0; loc.trop=!vert; agir({m:S.e.i,ms:vert?performance.now()-loc.t0:-1}); rendre(); });
 $('scene').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.disabled) return; const d=b.dataset;
@@ -219,7 +228,7 @@ $('scene').addEventListener('click',e=>{ const b=e.target.closest('button'); if(
 $('scene').addEventListener('submit',e=>{ e.preventDefault(); if(e.target.dataset.f==='3') return agir({v:[...e.target.querySelectorAll('input')].map(i=>i.value.trim())}); const c=$('rep'), x=c.value.trim(); if(x) agir({x}); c.value=''; c.focus(); });
 $('scene').addEventListener('input',e=>{ if(e.target.id!=='frappe') return; const ph=PHRASES[S.e.q[S.e.i]]; let x=e.target.value; if(x.length-loc.fx.length>15) x=e.target.value=loc.fx; loc.fx=x; const n=juste(x,ph), av=Math.floor(n/ph.length*5)*20;
   if(n===ph.length){ loc.ok=S.pas; agir({ms:performance.now()-loc.ft}); } else if(av>loc.fa){ loc.fa=av; agir({av}); } rendre(); });
-$('reac').onclick=e=>{ if(e.target.tagName!=='BUTTON'||Date.now()-(loc.re||0)<300) return; loc.re=Date.now(); const r=e.target.textContent; voler(r,'toi'); envoyer({ty:'r',r}); };
+$('reac').onclick=e=>{ if(e.target.closest('#parler')) return chat(true); if(e.target.tagName!=='BUTTON'||Date.now()-(loc.re||0)<300) return; loc.re=Date.now(); const r=e.target.textContent; voler(r,'toi'); envoyer({ty:'r',r}); };
 $('menu').onclick=()=>{ if(S.p==='bilan'||confirm('Arrêter ce jeu pour tout le monde ?')) agir({k:'menu'}); };
 $('inviter').onclick=async()=>{ const url=location.origin+location.pathname+'#'+code; try{ if(navigator.share&&matchMedia('(pointer:coarse)').matches) return await navigator.share({title:'Viens jouer !',text:'Viens jouer avec moi, code '+code,url}); await navigator.clipboard.writeText(url); $('net').textContent='Lien copié !'; setTimeout(()=>{ if($('net').textContent==='Lien copié !') $('net').textContent=''; },2500); }catch(e){ if(e.name!=='AbortError') prompt('Copie ce lien :',url); } };
 function entrerSalon(){ $('accueil').hidden=true; $('salon').hidden=false; history.replaceState(null,'','#'+code); mem.s('nbCode',code); mem.s('nbCree',createur?1:0); }
