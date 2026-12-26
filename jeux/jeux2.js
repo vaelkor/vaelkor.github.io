@@ -60,8 +60,38 @@ Object.assign(JEUX,{
   tour(e){ if(e.i>=Math.max(8,e.q.length*2)) return terminer(); e.qui=e.q[e.i%e.q.length]; if(!S.j[e.qui]||S.j[e.qui].abs){ if(!e.q.some(i=>S.j[i]&&!S.j[i].abs)) return terminer(); e.i++; return this.tour(e); } phase('choix',40000); },
   action(e,p,a){ if(S.p==='choix'&&p===e.qui&&(a.c===0||a.c===1)){ e.c=a.c; e.n=a.c?e.sa[e.i%e.sa.length]:e.sv[e.i%e.sv.length]; phase('fait',150000); } else if(S.p==='fait'&&(a.c===2&&p!==e.qui||a.c===3)){ if(a.c===2) gagner(e.qui,30); e.i++; this.tour(e); } },
   fin(e){ e.i++; this.tour(e); },
-  vue(e){ const m=e.qui===moi; return S.p==='choix'?{a:`<h2 class="centre">${m?'À toi : action ou vérité ?':nom(e.qui)+' choisit…'}</h2>`,b:m?`<div class="choix"><button data-a='{"c":1}'>😈 Action</button><button data-a='{"c":0}'>😇 Vérité</button></div>`:''}:{a:`<div class="carte centre"><p>${e.c?'😈 Action':'😇 Vérité'} pour ${nom(e.qui)}</p><h2>${esc((e.c?ACTIONS:VERITES)[e.n])}</h2></div>`,b:`<div class="choix">${m?'':`<button class="pri" data-a='{"c":2}'>✅ C'est fait</button>`}<button data-a='{"c":3}'>⏭️ Passer</button></div>${m?'<p class="centre">L\'autre valide quand c\'est fait.</p>':''}`}; }}
+  vue(e){ const m=e.qui===moi; return S.p==='choix'?{a:`<h2 class="centre">${m?'À toi : action ou vérité ?':nom(e.qui)+' choisit…'}</h2>`,b:m?`<div class="choix"><button data-a='{"c":1}'>😈 Action</button><button data-a='{"c":0}'>😇 Vérité</button></div>`:''}:{a:`<div class="carte centre"><p>${e.c?'😈 Action':'😇 Vérité'} pour ${nom(e.qui)}</p><h2>${esc((e.c?ACTIONS:VERITES)[e.n])}</h2></div>`,b:`<div class="choix">${m?'':`<button class="pri" data-a='{"c":2}'>✅ C'est fait</button>`}<button data-a='{"c":3}'>⏭️ Passer</button></div>${m?'<p class="centre">L\'autre valide quand c\'est fait.</p>':''}`}; }},
+ concours:{ico:'🖼️',nom:'Concours de dessin',txt:'Même sujet pour tous, puis on se note',
+  init(e){ e.q=melange(actifs()); e.i=0; e.s1=tirer(SUJETS.length,6); e.s2=tirer(SUJETS2.length,3); this.tour(e); },
+  tour(e){ for(let k=0;k<e.q.length;k++){ e.qui=e.q[(e.i+k)%e.q.length]; if(S.j[e.qui]&&!S.j[e.qui].abs) break; } e.p=[SUJETS[e.s1[e.i*2]],SUJETS[e.s1[e.i*2+1]],SUJETS2[e.s2[e.i]]]; e.x=''; e.ok={}; e.n={}; e.r={}; e.m={}; e.l=[]; phase('sujet',30000); },
+  croquer(e,x){ e.x=x; phase('croque',100000); e.k=S.pas; },
+  ramasser(e){ phase('envoi',6000); },
+  noter(e){ if(++e.j>=e.l.length) return this.resultat(e); e.r={}; phase('note',20000); },
+  clore(e){ const v=Object.values(e.r); e.m[e.l[e.j]]=v.length?v.reduce((a,b)=>a+b,0)/v.length:0; this.noter(e); },
+  resultat(e){ const h=Math.max(0,...Object.values(e.m)); for(const i in e.m) gagner(i,e.m[i]*20+(e.m[i]===h&&h?30:0)); e.l.sort((a,b)=>e.m[b]-e.m[a]); phase('res',14000); },
+  exposer(e){ e.l=melange(Object.keys(e.n).filter(i=>e.n[i]>0)); e.j=-1; this.noter(e); },
+  action(e,p,a){
+   if(S.p==='sujet'&&p===e.qui){ const x=typeof a.x==='string'?a.x.trim().slice(0,80):e.p[a.c]; if(x) this.croquer(e,x); }
+   else if(S.p==='croque'&&a.ok){ e.ok[p]=1; if(tous(e.ok)) this.ramasser(e); }
+   else if(S.p==='envoi'&&e.n[p]===undefined&&Number.isInteger(a.n)&&a.n>=0&&a.n<=5001){ e.n[p]=a.n; if(tous(e.n)) this.exposer(e); }
+   else if(S.p==='note'&&p!==e.l[e.j]&&e.r[p]===undefined&&[1,2,3,4,5].includes(a.c)){ e.r[p]=a.c; if(actifs().every(i=>i===e.l[e.j]||e.r[i]!==undefined)) this.clore(e); } },
+  fin(e){ if(S.p==='sujet') this.croquer(e,e.p[hasard(3)]); else if(S.p==='croque') this.ramasser(e); else if(S.p==='envoi') this.exposer(e); else if(S.p==='note') this.clore(e); else if(++e.i<3) this.tour(e); else terminer(); },
+  vue(e){ const t=`<p>Manche ${e.i+1} sur 3</p>`, sujet=`<h2>« ${esc(e.x)} »</h2>`, toile=i=>`<canvas class="vign" data-q="${esc(i)}" width="1000" height="750" role="img" aria-label="Dessin"></canvas>`;
+   if(S.p!=='sujet'&&S.p!=='croque'&&loc.liv!==e.k){ loc.liv=e.k; setTimeout(livrer,0); }
+   if(S.p==='sujet') return e.qui===moi?{a:t+'<h2>Choisis ce que tout le monde va dessiner</h2>',b:`<div style="display:grid;gap:10px">${e.p.map((x,i)=>`<button data-a='{"c":${i}}'>${esc(x)}</button>`).join('')}</div>`,d:'<p>Ou invente un thème ou une phrase :</p>',e:saisie('Ton idée…',80)}:{a:`<div class="centre">${t}<h2>${nom(e.qui)} choisit le sujet…</h2></div>`};
+   if(S.p==='croque') return {a:`<div class="centre">${t}<p>Tout le monde dessine :</p>${sujet}</div>`,c:'<canvas id="toile" width="1000" height="750"></canvas>',o:e.ok[moi]?'<h2 class="centre">✅ Dessin rendu ! On attend les autres.</h2>':outils(),d:e.ok[moi]?'':`<button class="pri" style="width:100%" data-a='{"ok":1}'>J'ai fini</button>`,f:`<p class="centre">${Object.keys(e.ok).length} sur ${actifs().length} ont fini</p>`};
+   if(S.p==='envoi') return {a:'<h2 class="centre">Stop ! On ramasse les dessins… ✋</h2>'};
+   if(S.p==='note'){ const q=e.l[e.j], m=q===moi; return {a:`<div class="centre"><p>Dessin ${e.j+1} sur ${e.l.length}</p>${sujet}</div>`,v:toile(q),n:m?'<h2 class="centre">C\'est le tien ! Les autres le notent… 🤞</h2>':e.r[moi]?`<h2 class="centre">Ta note : ${'⭐'.repeat(+e.r[moi])}</h2>`:`<p class="centre">Ta note ?</p><div class="notes">${[1,2,3,4,5].map(n=>`<button data-a='{"c":${n}}' aria-label="${n} sur 5">${n}<br>⭐</button>`).join('')}</div>`}; }
+   return {a:`<div class="centre">${t}${sujet}</div>`,v:e.l.length?`<div class="expo">${e.l.map((i,k)=>`<figure>${toile(i)}<figcaption>${k===0||e.m[i]===e.m[e.l[0]]?'🏆 ':''}${nom(i)} <b>${(+e.m[i]).toFixed(1).replace('.',',')} ⭐</b></figcaption></figure>`).join('')}</div>`:'<h2 class="centre">Personne n\'a dessiné ! 😅</h2>'}; }}
 });
 const norme5=x=>String(x??'').toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[^a-z]/g,'');
 function allumer(i,ms){ const b=$('si'+i); if(!b) return; b.classList.add('lum'); setTimeout(()=>b.classList.remove('lum'),ms); }
 function montrerSuite(d){ const s=loc.si, l=suiteAlea(s.g,s.n,4), pas=Math.max(300,560-s.n*20); s.pos=0; s.t=performance.now()+d+l.length*pas; l.forEach((c,i)=>setTimeout(()=>{ if(loc.si===s&&S.jeu==='simon') allumer(c,pas-110); },d+i*pas)); rendre(); }
+
+/* Concours : chaque dessin est envoyé en entier à la fin, rangé par manche et par auteur ; ce qui manque est redemandé. */
+const croquis={}; let redemande=0;
+function envoyerCroquis(k,a,deb){ const o=croquis[k+':'+a]; if(o) for(let i=deb;i<o.length;i+=250) envoyer({ty:'cd',k,a,deb:i,s:o.slice(i,i+250)}); }
+function livrer(){ const e=S.e, k=e.k; for(const c in croquis) if(!c.startsWith(k+':')) delete croquis[c]; const p=croquis[k+':'+moi]=D.pas===k?D.p.slice(0,5001):[]; envoyerCroquis(k,moi,0); if(S.p==='envoi') agir({n:p.length}); }
+function recevoirCroquis(m){ if(S?.jeu!=='concours'||m.k!==S.e.k||m.a===moi||!S.j[m.a]||!Array.isArray(m.s)) return; const o=croquis[m.k+':'+m.a]??=[]; if(m.deb<=o.length&&o.length<5001) o.push(...m.s.slice(o.length-m.deb).map(p=>p.map(Number))); }
+function peindre(){ if(S.jeu!=='concours') return; for(const t of document.querySelectorAll('canvas[data-q]')){ const a=t.dataset.q, o=croquis[S.e.k+':'+a]||[]; if(t.vu!==o.length){ t.vu=o.length; const x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,1000,750); tracer(x,0,o); }
+  if(a!==moi&&o.length<S.e.n[a]&&Date.now()-redemande>1200){ redemande=Date.now(); envoyer({ty:'cdm',k:S.e.k,a,deb:o.length}); } } }

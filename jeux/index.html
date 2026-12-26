@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nuit blanche : 18 mini-jeux à plusieurs</title>
-<meta name="description" content="18 petits jeux en ligne, à 2 ou plus. Crée un salon, envoie le lien, jouez.">
-<meta property="og:title" content="Viens jouer avec moi !"><meta property="og:description" content="18 mini-jeux à plusieurs, sans compte ni installation.">
+<title>Nuit blanche : 19 mini-jeux à plusieurs</title>
+<meta name="description" content="19 petits jeux en ligne, à 2 ou plus. Crée un salon, envoie le lien, jouez.">
+<meta property="og:title" content="Viens jouer avec moi !"><meta property="og:description" content="19 mini-jeux à plusieurs, sans compte ni installation.">
 <meta name="theme-color" content="#17153a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='82' font-size='82'>🌙</text></svg>">
 <style>
@@ -52,11 +52,12 @@ form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
 .tete{display:flex;justify-content:space-between;align-items:center}.tete button{padding:7px 14px}#fil{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px}#ecrire button{flex:none}
 .bul{align-self:flex-start;max-width:85%;background:var(--c2);border-radius:14px;padding:7px 12px}.bul small{display:block;color:var(--j)}.bul.moi{align-self:flex-end;background:#2c5fa8}
 #apercu{position:fixed;z-index:2;inset:auto 14px calc(68px + env(safe-area-inset-bottom));max-width:480px;margin:auto;text-align:left;font-weight:400;background:#2c5fa8;box-shadow:0 6px 24px #0009;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.notes button{padding:10px 0}.expo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}figcaption{padding:6px 2px;text-align:center}figcaption b{color:var(--j)}
 @keyframes vol{to{transform:translateY(-58vh);opacity:0}}
 @media(prefers-reduced-motion:reduce){.vol{animation-duration:1.5s;animation-name:fondu}@keyframes fondu{to{opacity:0}}}
 </style></head><body>
 <main id="accueil">
-  <h1>🌙 Nuit blanche</h1><p>18 petits jeux à faire à plusieurs, chacun sur son téléphone ou son PC.</p>
+  <h1>🌙 Nuit blanche</h1><p>19 petits jeux à faire à plusieurs, chacun sur son téléphone ou son PC.</p>
   <div class="carte"><label for="pseudo">Ton pseudo</label><input id="pseudo" maxlength="14" autocomplete="nickname" placeholder="Ex : Loulou">
     <button class="pri" id="creer">Créer un salon</button></div>
   <form class="carte" id="rejoindre"><label for="code">Tu as un code ?</label><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Code du salon"><button>Rejoindre</button></form>
@@ -69,5 +70,5 @@ form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
   <button id="apercu" hidden></button>
   <div id="reac"><button>😂</button><button>😱</button><button>👏</button><button>😈</button><button>😴</button><button>❤️</button></div>
 </div>
-<script src="banque.js?v=3"></script><script src="jeux.js?v=4"></script><script src="jeux2.js?v=3"></script>
+<script src="banque.js?v=5"></script><script src="jeux.js?v=5"></script><script src="jeux2.js?v=5"></script>
 </body></html>

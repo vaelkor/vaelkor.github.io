@@ -72,6 +72,8 @@ async function lire(d){
   else if(m.ty==='c'&&S?.j[m.de]&&typeof m.x==='string') message(S.j[m.de].n,m.x.slice(0,200),false);
   else if(m.ty==='d') recevoirDessin(m);
   else if(m.ty==='dm'&&S?.e?.des===moi) toutRenvoyer();
+  else if(m.ty==='cd') recevoirCroquis(m);
+  else if(m.ty==='cdm'&&S&&(m.a===moi||estHote()&&(!S.j[m.a]||S.j[m.a].abs))) envoyerCroquis(m.k,m.a,+m.deb||0);
 }
 setInterval(()=>{ if(!estHote()) return;
   if(S.fin&&Date.now()>=S.fin&&S.jeu){ S.fin=0; if(S.p==='bilan') suivantMarathon(); else JEUX[S.jeu].fin(S.e); diffuser(); } },100);
@@ -99,7 +101,7 @@ const JEUX={
    const indice=[...m].map((c,i)=>c===' '||c==='-'?c:(i===0&&fin-Date.now()<35000)?c:'_').join('');
    return {a:d?`<div class="centre">Dessine : <span class="mot" style="letter-spacing:0">${m}</span></div>`:`<div class="centre"><p>${nom(e.des)} dessine</p><div class="mot">${indice}</div></div>`,
     c:'<canvas id="toile" width="1000" height="750"></canvas>',
-    o:d?`<div class="outils">${COUL.map((c,i)=>`<button data-c="${i}" class="${i===pinceau.c?'on':''}" style="background:${c}" aria-label="Couleur ${i+1}">${i===COUL.length-1?'🧽':''}</button>`).join('')}${TAILLES.map((t,i)=>`<button data-t="${i}" class="${i===pinceau.t?'on':''}" aria-label="Taille ${i+1}" style="font-size:${10+i*8}px">●</button>`).join('')}<button data-u="1" aria-label="Annuler">↩️</button><button data-u="0" aria-label="Tout effacer">🗑️</button></div>`:e.r[moi]?`<h2 class="centre">✅ Trouvé ! +${+e.r[moi]}</h2>`:saisie('Ta réponse…'),
+    o:d?outils():e.r[moi]?`<h2 class="centre">✅ Trouvé ! +${+e.r[moi]}</h2>`:saisie('Ta réponse…'),
     f:`<p>${e.f.map(([p,x])=>`<b>${nom(p)}</b> : ${esc(x)}`).join('<br>')}</p>`}; }},
  reflexe:{ico:'⚡',nom:'Réflexe',txt:'Tape dès que ça devient vert',libre:true,
   init(e){ e.i=0; this.tour(e); }, tour(e){ e.r={}; phase('attente',1800+hasard(4000)); },
@@ -166,6 +168,7 @@ function calcul(g){ const r=()=>(g=(g*48271)%2147483647)/2147483647; r();r(); co
   const c=new Set([v]); while(c.size<4){ const x=v+Math.floor(r()*21)-10; if(x>=0) c.add(x); } return {t,v,c:[...c].sort((x,y)=>x-y)}; }
 const lettre=c=>c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’`]/g,"'");
 function juste(x,ph){ let n=0; while(n<x.length&&n<ph.length&&lettre(x[n])===lettre(ph[n])) n++; return n; }
+const outils=()=>`<div class="outils">${COUL.map((c,i)=>`<button data-c="${i}" class="${i===pinceau.c?'on':''}" style="background:${c}" aria-label="Couleur ${i+1}">${i===COUL.length-1?'🧽':''}</button>`).join('')}${TAILLES.map((t,i)=>`<button data-t="${i}" class="${i===pinceau.t?'on':''}" aria-label="Taille ${i+1}" style="font-size:${10+i*8}px">●</button>`).join('')}<button data-u="1" aria-label="Annuler">↩️</button><button data-u="0" aria-label="Tout effacer">🗑️</button></div>`;
 const rang=(a,b)=>`<div class="rang"><span>${a}</span><b>${b}</b></div>`;
 const saisie=(t,max=30,mode='text')=>`<form class="ligne" data-f="1"><input id="rep" maxlength="${max}" inputmode="${mode}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="${t}" aria-label="${t}"><button class="pri">OK</button></form>`;
 
@@ -183,6 +186,7 @@ function rendre(){
   const sc=$('scene'); for(const k in ancien) if(!(k in v)){ $('z-'+k)?.remove(); delete ancien[k]; }
   let avant=null; for(const k in v){ let d=$('z-'+k); if(!d){ d=document.createElement('section'); d.id='z-'+k; } if(avant?avant.nextSibling!==d:sc.firstChild!==d) avant?avant.after(d):sc.prepend(d);
     if(ancien[k]!==v[k]){ d.innerHTML=ancien[k]=v[k]; if(k==='c'&&v[k].startsWith('<canvas')) preparerToile(); const c=d.querySelector('input'); if(c&&matchMedia('(pointer:fine)').matches) c.focus(); } avant=d; }
+  peindre();
   if($('temps')) $('temps').style.width=Math.max(0,Math.min(100,(fin-Date.now())/S.duree*100))+'%';
 }
 setInterval(()=>{ if(S&&!$('salon').hidden) rendre(); },250);
@@ -194,17 +198,17 @@ let pinceau={c:0,t:1}, D={pas:-1,gen:0,p:[]}, envoye=0, trace=false, demande=0;
 // Un point = [x, y, couleur, taille, début de trait]
 const pasDessin=()=>S.p==='res'?S.pas-1:S.pas;
 function garder(){ if(D.pas!==pasDessin()){ D={pas:pasDessin(),gen:0,p:[]}; envoye=0; trace=false; } }
-function tracer(x,de){ for(let i=de;i<D.p.length;i++){ const [a,b,c,t,n]=D.p[i], q=n?[a,b]:D.p[i-1]||[a,b]; x.strokeStyle=COUL[c]||'#111'; x.lineWidth=TAILLES[t]||14; x.lineCap='round'; x.beginPath(); x.moveTo(q[0],q[1]); x.lineTo(a+.01,b); x.stroke(); } }
+function tracer(x,de,l=D.p){ for(let i=de;i<l.length;i++){ const [a,b,c,t,n]=l[i], q=n?[a,b]:l[i-1]||[a,b]; x.strokeStyle=COUL[c]||'#111'; x.lineWidth=TAILLES[t]||14; x.lineCap='round'; x.beginPath(); x.moveTo(q[0],q[1]); x.lineTo(a+.01,b); x.stroke(); } }
 function toutTracer(){ const t=$('toile'); if(!t) return; const x=t.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,1000,750); tracer(x,0); }
 function point(e,n){ const t=$('toile'), r=t.getBoundingClientRect(), b=v=>Math.round(v); D.p.push([b((e.clientX-r.left)/r.width*1000),b((e.clientY-r.top)/r.height*750),pinceau.c,pinceau.t,n?1:0]); tracer(t.getContext('2d'),D.p.length-1); }
-function preparerToile(){ garder(); toutTracer(); const t=$('toile'), ok=()=>S.p==='dessin'&&S.e.des===moi&&D.p.length<9000;
+function preparerToile(){ garder(); toutTracer(); const t=$('toile'), ok=()=>S.p==='dessin'&&S.e.des===moi&&D.p.length<9000||S.p==='croque'&&!S.e.ok[moi]&&D.p.length<5000;
   t.onpointerdown=e=>{ if(!ok()) return; e.preventDefault(); garder(); try{ t.setPointerCapture(e.pointerId); }catch{} trace=e.pointerId; point(e,true); };
   t.onpointermove=e=>{ if(trace!==e.pointerId||!ok()) return; const l=e.getCoalescedEvents?.().filter((_,i,a)=>i===a.length-1||i%3===0)||[]; for(const c of l.length?l:[e]) point(c); };
   t.onpointerup=t.onpointercancel=()=>trace=false; }
 function morceau(){ do{ const s=D.p.slice(envoye,envoye+250); envoyer({ty:'d',pas:D.pas,gen:D.gen,deb:envoye,s}); envoye+=s.length; }while(envoye<D.p.length); }
-function toutRenvoyer(){ envoye=0; morceau(); }
+function toutRenvoyer(){ if(S.p!=='dessin') return; envoye=0; morceau(); }
 let top0=0; setInterval(()=>{ if(S?.p!=='dessin'||S.e.des!==moi) return; garder(); if(envoye<D.p.length||Date.now()-top0>2000){ top0=Date.now(); morceau(); } },90);
-function recevoirDessin(m){ if(!S||!Array.isArray(m.s)||m.pas<D.pas) return; if(m.pas!==D.pas||m.gen>D.gen){ D={pas:m.pas,gen:m.gen,p:[]}; toutTracer(); } if(m.gen<D.gen) return;
+function recevoirDessin(m){ if(S?.jeu!=='dessin'||!Array.isArray(m.s)||m.pas<D.pas) return; if(m.pas!==D.pas||m.gen>D.gen){ D={pas:m.pas,gen:m.gen,p:[]}; toutTracer(); } if(m.gen<D.gen) return;
   if(m.deb>D.p.length){ if(Date.now()-demande>1000){ demande=Date.now(); envoyer({ty:'dm'}); } return; }
   const n=D.p.length, s=m.s.slice(n-m.deb).map(p=>p.map(Number)); D.p.push(...s); const t=$('toile'); if(t&&s.length) tracer(t.getContext('2d'),n); }
 
