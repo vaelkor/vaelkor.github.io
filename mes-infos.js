@@ -54,6 +54,21 @@ const PROJETS = [
   },
 
   {
+    titre: "Nuit blanche",
+    type: "Jeu",
+    statut: "Terminé",
+    date: "2026",
+    resume: "10 mini-jeux en ligne à plusieurs, pour les nuits où personne ne dort.",
+    description: "On crée un salon, on envoie le lien, et on joue de 2 à 10, chacun sur son téléphone ou son PC, sans compte. Il y a dessine et devine, réflexe, quiz éclair, puissance 4, paires, pierre feuille ciseaux, calcul turbo, course de frappe, tu préfères et les films en emojis. Les points s'additionnent d'un jeu à l'autre.",
+    images: [],
+    emoji: "🌙",
+    outils: ["HTML", "CSS", "JavaScript", "MQTT"],
+    liens: [
+      { texte: "Jouer à Nuit blanche", url: "jeux/" },
+    ],
+  },
+
+  {
     titre: "Bouche-à-Crayon",
     type: "Jeu",
     statut: "Terminé",
