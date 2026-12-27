@@ -47,7 +47,12 @@ const estHote=()=>S?.hote===moi, actifs=()=>S.ordre.filter(i=>!S.j[i].abs), vus=
 const tous=r=>actifs().every(i=>r[i]!==undefined);
 function diffuser(){ if(!estHote()) return; S.v++; S.reste=S.fin?Math.max(0,S.fin-Date.now()):0; fin=S.fin; envoyer({ty:'s',s:S}); rendre(); }
 function phase(p,ms){ S.p=p; S.pas++; S.duree=ms||0; S.fin=ms?Date.now()+ms:0; }
-function ajouter(id,n){ vus[id]=Date.now(); n=String(n||'Joueur').slice(0,14); if(!S.j[id]){ if(S.ordre.length>=10) return; S.j[id]={n,pts:0}; S.ordre.push(id); } S.j[id].n=n; S.j[id].abs=false; }
+/* Même pseudo qu'un joueur déconnecté : le nouveau reprend sa place et ses points, l'ancien disparaît.
+   Les pages donnent signe de vie toutes les 3 s : au-delà de 7 s de silence, l'ancien est considéré parti. */
+function remplacerAncien(id){ const x=S.j[id]; if(!x||x.bot) return false; const v=S.ordre.find(i=>i!==id&&i!==moi&&i!==S.hote&&!S.j[i].bot&&norme(S.j[i].n)===norme(x.n)&&(S.j[i].abs||Date.now()-(vus[i]||0)>7000)&&Date.now()-(vus[id]||0)<7000); if(!v) return false;
+  const enJeu=S.p!=='salon', engage=enJeu&&JSON.stringify([S.e,S.g]).includes(id); if(engage||enJeu&&S.p!=='bilan'&&(['imposteur','tetris','survie'].includes(S.jeu)||PILOTE[S.jeu])) return false; // trop tard pour cette partie : ce sera fait au retour au menu
+  const ack=S.ack[id]; S.j[v].pts+=x.pts; S.j[v].n=x.n; S.j[v].abs=false; delete S.j[id]; delete S.ack[id]; delete S.ack[v]; S.ordre=S.ordre.filter(i=>i!==id); S=JSON.parse(JSON.stringify(S).replaceAll(JSON.stringify(v),JSON.stringify(id))); if(ack!==undefined) S.ack[id]=ack; delete vus[v]; return true; }
+function ajouter(id,n){ vus[id]=Date.now(); n=String(n||'Joueur').slice(0,14); if(!S.j[id]){ const plein=S.ordre.length>=10; S.j[id]={n,pts:0}; S.ordre.push(id); if(!remplacerAncien(id)&&plein){ delete S.j[id]; S.ordre.pop(); return; } } S.j[id].n=n; S.j[id].abs=false; }
 function gagner(id,x){ if(S.j[id]) S.g[id]=(S.g[id]||0)+Math.round(x); }
 function lancer(k){ if(!JEUX[k]||actifs().length<2) return; S.jeu=k; S.g={}; S.e={}; JEUX[k].init(S.e); }
 function terminer(){ for(const i in S.g) if(S.j[i]) S.j[i].pts+=S.g[i]; if(S.mara) S.mara--; phase('bilan',S.mara?8000:0); }
@@ -88,7 +93,7 @@ async function lire(d){
 setInterval(()=>{ if(!estHote()) return;
   if(S.fin&&Date.now()>=S.fin&&S.jeu){ S.fin=0; if(S.p==='bilan') suivantMarathon(); else JEUX[S.jeu].fin(S.e); diffuser(); } },100);
 setInterval(()=>{ if(!code) return; const t=Date.now();
-  if(estHote()){ let ch=false; for(const i of [...S.ordre]) if(i!==moi){ const abs=t-(vus[i]||0)>15000; if(abs!==!!S.j[i].abs){ S.j[i].abs=abs; ch=true; } if(t-(vus[i]||0)>600000&&S.p==='salon'){ S.ordre=S.ordre.filter(x=>x!==i); delete S.j[i]; } } diffuser(); }
+  if(estHote()){ let ch=false; for(const i of [...S.ordre]) if(i!==moi){ const abs=t-(vus[i]||0)>15000; if(abs!==!!S.j[i].abs){ S.j[i].abs=abs; ch=true; } if(t-(vus[i]||0)>600000&&S.p==='salon'){ S.ordre=S.ordre.filter(x=>x!==i); delete S.j[i]; } } for(const i of [...S.ordre]) if(S.j[i]&&!S.j[i].abs) remplacerAncien(i); diffuser(); }
   else { envoyer({ty:'vu'});
     if(S&&t-vuHote>12000){ const suite=actifs().filter(i=>i!==S.hote&&!S.j[i].bot); const rang=suite.indexOf(moi); if(rang>=0&&t-vuHote>12000+rang*5000){ S.j[S.hote].abs=true; prendreLaMain(); diffuser(); } }
     if(!S&&t-entre>5000){ if(createur) nouveau(); else { envoyer({ty:'coucou',n:pseudo,bot:robot?1:0}); $('info').textContent='Je cherche le salon '+code+'… Vérifie le code, et que ton pote a bien la page ouverte.'; } } } },3000);
