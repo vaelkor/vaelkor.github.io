@@ -7,6 +7,7 @@ const norme=t=>String(t).toLowerCase().replace(/œ/g,'oe').normalize('NFD').repl
 const mem={ g:k=>{ try{ return sessionStorage.getItem(k+window.name); }catch{ return null; } }, s:(k,v)=>{ try{ sessionStorage.setItem(k+window.name,v); }catch{} } };
 const moi=mem.g('nbId')||[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join(''); mem.s('nbId',moi);
 
+const robot=window.name==='robot'&&parent!==window; // cette page est celle du robot (jeux8.js)
 /* ---------- Connexion : messages chiffrés avec le code du salon ---------- */
 let S=null, code='', pseudo='', cle, sujet, ws, fin=0, vuHote=0, fileActions=[], num=Date.now(), createur=false, entre=0;
 async function preparer(){
@@ -29,13 +30,13 @@ function brancher(){
     for(;;){ let i=1,l=0,k=1,o; do{ if(i>=tampon.length) return; o=tampon[i++]; l+=(o&127)*k; k*=128; }while(o&128);
       if(tampon.length<i+l) return; const type=tampon[0]>>4, corps=tampon.slice(i,i+l); tampon=tampon.slice(i+l);
       if(type===2) paquet(0x82,[0,1,...champ(sujet),0]);
-      if(type===9){ $('net').textContent=''; envoyer({ty:'coucou',n:pseudo}); if(estHote()) diffuser(); }
+      if(type===9){ $('net').textContent=''; envoyer({ty:'coucou',n:pseudo,bot:robot?1:0}); if(estHote()) diffuser(); }
       if(type===3) file=file.then(()=>lire(corps.slice(2+corps[0]*256+corps[1]))).catch(()=>{}); }
   };
   w.onclose=()=>{ if(w!==ws) return; $('net').textContent='Connexion coupée, je réessaie…'; setTimeout(()=>{ if(w===ws) brancher(); },2000); };
 }
 setInterval(()=>{ if(ws?.readyState===1) paquet(0xC0,[]); },25000);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&code){ if(!estHote()) vuHote=Date.now(); if(ws?.readyState>1) brancher(); else envoyer({ty:'coucou',n:pseudo}); } });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&code){ if(!estHote()) vuHote=Date.now(); if(ws?.readyState>1) brancher(); else envoyer({ty:'coucou',n:pseudo,bot:robot?1:0}); } });
 
 /* ---------- Un joueur est l'arbitre (l'hôte) ; s'il part, le suivant le remplace ---------- */
 const estHote=()=>S?.hote===moi, actifs=()=>S.ordre.filter(i=>!S.j[i].abs), vus={};
@@ -51,21 +52,22 @@ function suivantMarathon(){ const k=auHasard(); S.faits.push(k); if(actifs().len
 function traiter(id,a){
   if(a.k==='lancer'){ if((S.p==='salon'||S.p==='bilan')&&!S.mara) lancer(a.j); }
   else if(a.k==='marathon'){ if((S.p==='salon'||S.p==='bilan')&&!S.mara&&actifs().length>1){ S.mara=5; S.faits=[]; for(const i of S.ordre) S.j[i].pts=0; suivantMarathon(); } }
+  else if(a.k==='sansRobot'){ if(S.p==='salon'){ for(const i of S.ordre.filter(i=>S.j[i].bot)) delete S.j[i]; S.ordre=S.ordre.filter(i=>S.j[i]); } }
   else if(a.k==='menu') { S.mara=0; S.jeu=null; phase('salon'); }
   else if(S.jeu&&S.p!=='bilan'&&(a.pas===S.pas||JEUX[S.jeu].libre)) JEUX[S.jeu].action(S.e,id,a);
 }
 function agir(a){ if(!S) return; a.pas=S.pas; if(estHote()){ traiter(moi,a); diffuser(); } else { const m={ty:'a',n:++num,a}; fileActions.push(m); envoyer(m); } }
-function prendreLaMain(){ S.hote=moi; S.v+=1000; S.fin=fin; for(const i of S.ordre) vus[i]=Date.now(); }
+function prendreLaMain(){ if(robot) return; S.hote=moi; S.v+=1000; S.fin=fin; for(const i of S.ordre) vus[i]=Date.now(); }
 async function lire(d){
   const m=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},cle,d.slice(12)))); if(m.de===moi) return;
   if(m.ty==='s'){
     if(S&&m.s.v<=S.v&&!(m.s.v===S.v&&m.s.hote<S.hote)) return;
     const premier=!S; S=m.s; vuHote=Date.now(); fin=S.reste?Date.now()+S.reste:0; S.fin=fin; $('info').textContent='';
-    fileActions=fileActions.filter(x=>x.n>(S.ack[moi]||0)); if(premier) entrerSalon(); if(!S.j[moi]) envoyer({ty:'coucou',n:pseudo}); rendre();
+    fileActions=fileActions.filter(x=>x.n>(S.ack[moi]||0)); if(premier) entrerSalon(); if(!S.j[moi]) envoyer({ty:'coucou',n:pseudo,bot:robot?1:0}); rendre();
   } else if(m.ty==='coucou'){
     if(!S) return; vus[m.de]=Date.now();
-    if(m.de===S.hote&&actifs().filter(i=>i!==m.de)[0]===moi) prendreLaMain();
-    if(estHote()){ ajouter(m.de,m.n); diffuser(); }
+    if(m.de===S.hote&&actifs().filter(i=>i!==m.de&&!S.j[i].bot)[0]===moi) prendreLaMain();
+    if(estHote()){ ajouter(m.de,m.n); if(m.bot&&S.j[m.de]) S.j[m.de].bot=1; diffuser(); }
   } else if(m.ty==='vu') vus[m.de]=Date.now();
   else if(m.ty==='a'){ vus[m.de]=Date.now(); if(estHote()&&S.j[m.de]&&m.n>(S.ack[m.de]||0)){ S.ack[m.de]=m.n; traiter(m.de,m.a); diffuser(); } }
   else if(m.ty==='r'&&S?.j[m.de]) voler(m.r,S.j[m.de].n);
@@ -84,8 +86,8 @@ setInterval(()=>{ if(!estHote()) return;
 setInterval(()=>{ if(!code) return; const t=Date.now();
   if(estHote()){ let ch=false; for(const i of [...S.ordre]) if(i!==moi){ const abs=t-(vus[i]||0)>15000; if(abs!==!!S.j[i].abs){ S.j[i].abs=abs; ch=true; } if(t-(vus[i]||0)>600000&&S.p==='salon'){ S.ordre=S.ordre.filter(x=>x!==i); delete S.j[i]; } } diffuser(); }
   else { envoyer({ty:'vu'});
-    if(S&&t-vuHote>12000){ const suite=actifs().filter(i=>i!==S.hote); const rang=suite.indexOf(moi); if(rang>=0&&t-vuHote>12000+rang*5000){ S.j[S.hote].abs=true; prendreLaMain(); diffuser(); } }
-    if(!S&&t-entre>5000){ if(createur) nouveau(); else { envoyer({ty:'coucou',n:pseudo}); $('info').textContent='Je cherche le salon '+code+'… Vérifie le code, et que ton pote a bien la page ouverte.'; } } } },3000);
+    if(S&&t-vuHote>12000){ const suite=actifs().filter(i=>i!==S.hote&&!S.j[i].bot); const rang=suite.indexOf(moi); if(rang>=0&&t-vuHote>12000+rang*5000){ S.j[S.hote].abs=true; prendreLaMain(); diffuser(); } }
+    if(!S&&t-entre>5000){ if(createur) nouveau(); else { envoyer({ty:'coucou',n:pseudo,bot:robot?1:0}); $('info').textContent='Je cherche le salon '+code+'… Vérifie le code, et que ton pote a bien la page ouverte.'; } } } },3000);
 setInterval(()=>{ for(const m of fileActions) envoyer(m); },1500);
 function nouveau(){ S={v:1,hote:moi,ordre:[],j:{},ack:{},duels:{},p:'salon',pas:0,jeu:null,e:{},g:{}}; ajouter(moi,pseudo); entrerSalon(); diffuser(); }
 
@@ -178,7 +180,7 @@ const saisie=(t,max=30,mode='text')=>`<form class="ligne" data-f="1"><input id="
 
 /* ---------- Affichage : seules les parties qui changent sont refaites ---------- */
 let loc={}, ancien={};
-function vueMenu(){ const seul=actifs().length<2; return {a:seul?`<div class="carte centre"><h2>Invite quelqu'un pour commencer</h2><p>Envoie le lien, ou donne ce code :</p><div class="gros" style="letter-spacing:.12em">${esc(code)}</div></div>`:'<h2>On joue à quoi ?</h2>',
+function vueMenu(){ const seul=actifs().length<2; return {a:seul?`<div class="carte centre"><h2>Invite quelqu'un pour commencer</h2><p>Envoie le lien, ou donne ce code :</p><div class="gros" style="letter-spacing:.12em">${esc(code)}</div></div><button class="pri large" data-bo="1">🤖 Jouer contre le robot</button>`:'<h2>On joue à quoi ?</h2>'+(pageRobot?'<button class="large" data-bo="0">🤖 Renvoyer le robot</button>':''),
   b:`<div class="liste">${seul?'':'<button data-h="1" class="pri" style="background:var(--j)"><i>🎲</i>Au hasard</button><button data-z="1"><i>🏆</i>Marathon<small>5 jeux surprise à la suite, points remis à zéro</small></button>'}${Object.entries(JEUX).map(([k,j])=>`<button data-j="${k}" ${seul?'disabled':''}><i>${j.ico}</i>${j.nom}<small>${j.txt}</small></button>`).join('')}</div>`}; }
 function vueBilan(){ const t=S.ordre.filter(i=>S.g[i]).sort((a,b)=>S.g[b]-S.g[a]); return {a:`<div class="carte"><h2>${JEUX[S.jeu].ico} ${t.length?(S.g[t[0]]===S.g[t[1]]?'Égalité !':'🏆 '+nom(t[0])+' gagne !'):'Zéro partout !'}</h2>${S.ordre.map(i=>rang(nom(i),'+'+(+S.g[i]||0))).join('')}</div>`,b:S.mara?`<h2 class="centre">Encore ${+S.mara} jeu(x), ça repart tout de suite…</h2>`:`<div class="choix"><button data-j="${S.jeu}">🔁 Rejouer</button><button data-h="1" class="pri">🎲 Au hasard</button></div>`}; }
 function rendre(){
@@ -189,7 +191,7 @@ function rendre(){
   if(S.duree>4500&&S.jeu&&S.p!=='attente') v.z=`<div class="barre"><i id="temps"></i></div>`;
   const sc=$('scene'); for(const k in ancien) if(!(k in v)){ $('z-'+k)?.remove(); delete ancien[k]; }
   let avant=null; for(const k in v){ let d=$('z-'+k); if(!d){ d=document.createElement('section'); d.id='z-'+k; } if(avant?avant.nextSibling!==d:sc.firstChild!==d) avant?avant.after(d):sc.prepend(d);
-    if(ancien[k]!==v[k]){ d.innerHTML=ancien[k]=v[k]; if(k==='c'&&v[k].startsWith('<canvas')) preparerToile(); const c=d.querySelector('input'); if(c&&matchMedia('(pointer:fine)').matches) c.focus(); } avant=d; }
+    if(ancien[k]!==v[k]){ d.innerHTML=ancien[k]=v[k]; if(k==='c'&&v[k].startsWith('<canvas')) preparerToile(); const c=d.querySelector('input'); if(c&&!robot&&matchMedia('(pointer:fine)').matches) c.focus(); } avant=d; }
   peindre();
   if($('temps')) $('temps').style.width=Math.max(0,Math.min(100,(fin-Date.now())/S.duree*100))+'%';
 }
@@ -227,7 +229,7 @@ $('ecrire').onsubmit=e=>{ e.preventDefault(); const x=$('texte').value.trim(); i
 /* ---------- Boutons ---------- */
 document.addEventListener('pointerdown',e=>{ if(e.target.id!=='pad'||loc.tap||S.e.r[moi]!==undefined) return; loc.tap=true; const vert=S.p==='vert'&&loc.t0; loc.trop=!vert; agir({m:S.e.i,ms:vert?performance.now()-loc.t0:-1}); rendre(); });
 $('scene').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.disabled) return; const d=b.dataset;
-  if(d.x) return JEUX[S.jeu].local(d.x); if(d.z) return agir({k:'marathon'});
+  if(d.bo){ d.bo==='1'?robotVient():robotPart(); b.disabled=true; if(d.bo==='1') b.textContent='🤖 Il arrive…'; return; } if(d.x) return JEUX[S.jeu].local(d.x); if(d.z) return agir({k:'marathon'});
   if(d.j) agir({k:'lancer',j:d.j}); else if(d.h){ const l=Object.keys(JEUX).filter(k=>k!==S.jeu); agir({k:'lancer',j:l[hasard(l.length)]}); }
   else if(d.a){ const a=JSON.parse(d.a); if(['quiz','pfc','prefere'].includes(S.jeu)){ if(loc[S.pas]!==undefined) return; loc[S.pas]=a.c; } agir(a); rendre(); }
   else if(d.k){ const q=calcul(S.e.g+loc.n*7919); if(+d.k===q.v){ loc.s++; agir({s:loc.s}); } else loc.bloc=Date.now()+1000; loc.n++; rendre(); }
@@ -257,4 +259,4 @@ $('creer').onclick=async()=>{ const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; await e
 $('rejoindre').onsubmit=e=>{ e.preventDefault(); const c=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,''); if(entre&&!S){ entre=0; const w=ws; ws=null; w?.close(); } entrer(c,mem.g('nbCode')===c&&mem.g('nbCree')==='1'); };
 try{ $('pseudo').value=localStorage.getItem('nbPseudo')||''; }catch{}
 const lien=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
-if(lien){ $('code').value=lien; $('rejoindre').parentElement.insertBefore($('rejoindre'),$('info')); $('rejoindre').querySelector('button').className='pri'; $('creer').className=''; $('info').textContent='Tu es invité ! Écris ton pseudo, puis Rejoindre.'; if(mem.g('nbCode')===lien&&$('pseudo').value) $('rejoindre').requestSubmit(); }
+if(lien&&!robot){ $('code').value=lien; $('rejoindre').parentElement.insertBefore($('rejoindre'),$('info')); $('rejoindre').querySelector('button').className='pri'; $('creer').className=''; $('info').textContent='Tu es invité ! Écris ton pseudo, puis Rejoindre.'; if(mem.g('nbCode')===lien&&$('pseudo').value) $('rejoindre').requestSubmit(); }

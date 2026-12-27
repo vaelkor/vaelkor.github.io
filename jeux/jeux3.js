@@ -109,9 +109,9 @@ function boucleAuto(){
   if(!V||V.i!==e.i||V.n!==e.n||V.match!==e.q.join()||S.p==='pret'&&V.pas){ preparerAuto(e); V.match=e.q.join(); }
   if(S.p==='course'&&V.pas!==S.pas){ V.pas=S.pas; V.dep=maintenant-Math.max(0,COURSE-(fin-Date.now())); veutTurbo=0; }
   const t=V.pas?(maintenant-V.dep)/1000:0, p=PISTES[V.n];
-  if(S.p==='course'&&V.pas){ for(let r=dt;r>0;r-=.0125) conduire(p,Math.min(.0125,r),t,maintenant); if(V.moi&&maintenant-V.env>(V.moi.mort?500:65)) envoiAuto(); }
+  if(S.p==='course'&&V.pas){ if(robot) piloter(V.moi,maintenant); for(let r=dt;r>0;r-=.0125) conduire(p,Math.min(.0125,r),t,maintenant); if(V.moi&&maintenant-V.env>(V.moi.mort?500:65)) envoiAuto(); }
   for(const id in V.a){ const o=V.a[id]; if(!o.c||o.mort) continue; const av=S.p==='course'?Math.min(.25,(maintenant-o.r)/1000+.05):0, k=Math.min(1,dt*16), tx=o.c.x+o.vx*av, ty=o.c.y+o.vy*av; if(Math.hypot(tx-o.x,ty-o.y)>220){ o.x=tx; o.y=ty; } o.x+=(tx-o.x)*k; o.y+=(ty-o.y)*k; o.a+=angle(o.c.a-o.a)*k; }
-  dessinerAuto(toile.getContext('2d'),p,t,dt,maintenant);
+  if(!robot) dessinerAuto(toile.getContext('2d'),p,t,dt,maintenant);
 }
 
 /* ---------- Image ---------- */

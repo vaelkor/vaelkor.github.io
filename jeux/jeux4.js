@@ -58,8 +58,9 @@ function boucleTR(){
   if(!W||W.cle!==cle||S.p==='pret'&&W.pas){ W={cle,pas:0,num:0,j:{},moi:null,choc:{},et:[],sec:0,env:0,dep:0}; e.q.forEach((id,k)=>{ W.j[id]={x:400,y:400,a:0,vx:0,vy:0,l:100,mort:0,f:0,tf:0,gl:0,hs:0,k,coul:AUTOS[k],...o.depart(k,e.q.length,e)}; }); W.moi=W.j[moi]||null; o.monde?.(W,e); Object.assign(doigt,{dx:0,dy:0,abs:null}); }
   if(S.p==='course'&&W.pas!==S.pas){ W.pas=S.pas; W.dep=t-Math.max(0,S.duree-(fin-Date.now())); veutTurbo=0; }
   W.t=W.pas?(t-W.dep)/1000:0; const joue=S.p==='course'&&W.pas;
-  if(joue){ if(W.moi) for(let r=dt;r>0&&!W.moi.mort;r-=.0125) o.pas(W.moi,Math.min(.0125,r),t); o.commun?.(dt,t); if(W.moi&&t-W.env>(W.moi.mort?500:65)) envoiTR(); }
+  if(joue){ if(robot) piloter(W.moi,t); if(W.moi) for(let r=dt;r>0&&!W.moi.mort;r-=.0125) o.pas(W.moi,Math.min(.0125,r),t); o.commun?.(dt,t); if(W.moi&&t-W.env>(W.moi.mort?500:65)) envoiTR(); }
   for(const id in W.j){ const q=W.j[id]; if(id===moi||!q.c||q.mort) continue; const av=joue?Math.min(.25,(t-q.r)/1000+.05):0, k=Math.min(1,dt*16), x=q.c.x+q.vx*av, y=q.c.y+q.vy*av; if(Math.hypot(x-q.x,y-q.y)>220){ q.x=x; q.y=y; } q.x+=(x-q.x)*k; q.y+=(y-q.y)*k; q.a+=angle(q.c.a-q.a)*k; }
+  if(robot){ W.et=[]; return; }
   const x=toile.getContext('2d'); x.save(); W.sec=Math.max(0,W.sec-dt*40); if(W.sec&&!calme.matches) x.translate((Math.random()-.5)*W.sec,(Math.random()-.5)*W.sec); const tourne=o.balle&&e.q[1]===moi; if(tourne){ x.translate(800,800); x.rotate(Math.PI); } o.dessin(x,t,dt,e);
   W.et=W.et.filter(q=>(q.t-=dt)>0); for(const q of W.et){ q.x+=q.vx*dt; q.y+=q.vy*dt; x.globalAlpha=Math.min(1,q.t*3); x.fillStyle=q.c; x.fillRect(q.x-3,q.y-3,7,7); } x.globalAlpha=1; x.restore();
   if(o.recharge&&W.moi&&!W.moi.mort&&joue){ const c=Math.min(1,1-(W.moi.hs-t)/o.recharge); x.fillStyle='#000a'; x.fillRect(20,774,204,14); x.fillStyle=c>=1?'#ff8a2b':'#8d6a4a'; x.fillRect(22,776,200*c,10); }
@@ -222,7 +223,7 @@ function avancer(s){ const w=s.w, h=1/240, R=w.R; let bouge=false; s.t+=h;
 let vise=null, films={}, derT=0;
 const peutViser=()=>S?.jeu==='golf'?S.p==='jeu'&&S.e.r[moi]&&!S.e.r[moi].f&&!enFilm(moi):S?.jeu==='billard'&&S.p==='tour'&&S.e.d[S.e.t]===moi;
 const enFilm=i=>films[i]&&!films[i].fini;
-function lancerTable(){ if(!loc.tb){ loc.tb=1; requestAnimationFrame(boucleTable); } }
+function lancerTable(){ if(!loc.tb&&!robot){ loc.tb=1; requestAnimationFrame(boucleTable); } }
 $('scene').addEventListener('pointerdown',e=>{ if(e.target.id!=='table'||!peutViser()) return; e.preventDefault(); try{ e.target.setPointerCapture(e.pointerId); }catch{} vise={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,pas:S.pas}; });
 $('scene').addEventListener('pointermove',e=>{ if(vise?.id!==e.pointerId) return; const r=$('table')?.getBoundingClientRect(); if(!r) return; vise.dx=(e.clientX-vise.x)*440/r.width; vise.dy=(e.clientY-vise.y)*440/r.width; });
 document.addEventListener('pointerup',e=>{ if(vise?.id!==e.pointerId) return; const v=vise, f=forceVisee(v); vise=null; if(v.pas!==S.pas||!peutViser()||f<4) return; const a=Math.round(Math.atan2(-v.dy,-v.dx)*1e4)/1e4; agir(S.jeu==='golf'?{a,f,n:S.e.r[moi].n}:{a,f}); });
