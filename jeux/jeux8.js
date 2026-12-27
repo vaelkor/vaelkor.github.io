@@ -1,13 +1,13 @@
 'use strict';
 /* Le robot : une deuxième page cachée (iframe nommée « robot ») qui rejoint le salon comme un vrai joueur.
    CERVEAU = jeux à réponses (renvoie l'action à faire, ou rien) ; PILOTE = jeux en direct (appuie sur les commandes). */
-let pageRobot=null;
+let pageRobot=null, robotAvec=1;
 const robotLa=()=>S&&S.ordre.some(i=>S.j[i].bot);
-function robotVient(){ if(pageRobot||!S||robotLa()&&!S.j[S.ordre.find(i=>S.j[i].bot)].abs) return; const f=pageRobot=document.createElement('iframe'); f.name='robot'; f.title='Robot'; f.inert=true; f.setAttribute('aria-hidden','true'); f.tabIndex=-1;
+function robotVient(){ if(pageRobot||!S||robotLa()&&!S.j[S.ordre.find(i=>S.j[i].bot)].abs) return; robotAvec=Math.max(1,actifs().filter(i=>!S.j[i].bot).length); const f=pageRobot=document.createElement('iframe'); f.name='robot'; f.title='Robot'; f.inert=true; f.setAttribute('aria-hidden','true'); f.tabIndex=-1;
   f.style.cssText='position:fixed;left:0;top:0;width:390px;height:700px;border:0;opacity:0;pointer-events:none;z-index:-1'; f.src='index.html?robot#'+code; document.body.append(f); }
 function robotPart(){ pageRobot?.remove(); pageRobot=null; agir({k:'sansRobot'}); }
 /* Un vrai joueur est arrivé : le robot laisse sa place dès qu'on revient au menu */
-setInterval(()=>{ if(pageRobot&&S?.p==='salon'&&actifs().filter(i=>!S.j[i].bot).length>1) robotPart(); },1000);
+setInterval(()=>{ if(pageRobot&&S?.p==='salon'&&actifs().filter(i=>!S.j[i].bot).length>robotAvec) robotPart(); },1000);
 
 const REPLIQUES=['Bip boup, joker !','Mon chargeur m’a quitté','J’ai mis de l’huile dans mes céréales','Je dors avec une veilleuse','Je parle au grille-pain la nuit','Aucun souvenir, j’ai redémarré','42, comme toujours','Demande à mon cousin l’aspirateur','J’ai peur des flaques','C’est classé secret robot','J’ai pleuré devant une pub de piles','Je triche au Scrabble','Mon mot de passe, c’est « motdepasse »','La pizza froide, sans hésiter','J’ai dansé tout seul dans la cuisine'];
 const VERITES_R=['Je n’ai jamais mangé de pizza','Je pèse zéro gramme','Je ne dors jamais','J’ai peur de l’eau','Mon meilleur ami est un grille-pain'], MENSONGES_R=['J’ai gagné un marathon','J’ai un chat qui s’appelle Boulon','Je sais nager','J’ai mangé trois crêpes ce matin'];

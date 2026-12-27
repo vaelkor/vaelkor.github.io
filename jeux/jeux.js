@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i), enc=new TextEncoder(), dec=new TextDecode
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const hasard=n=>Math.floor(Math.random()*n), melange=t=>{ t=[...t]; for(let i=t.length;i>1;){ const j=hasard(i--); [t[i],t[j]]=[t[j],t[i]]; } return t; };
 const tirer=(n,k)=>melange(Array(n).keys()).slice(0,k);
-const norme=t=>String(t).toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(le|la|les|l|un|une|des) /,'');
+const norme=t=>String(t).toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(le|la|les|l|un|une|des) /,'');
 const mem={ g:k=>{ try{ return sessionStorage.getItem(k+window.name); }catch{ return null; } }, s:(k,v)=>{ try{ sessionStorage.setItem(k+window.name,v); }catch{} } };
 const moi=mem.g('nbId')||[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join(''); mem.s('nbId',moi);
 
@@ -180,8 +180,9 @@ const saisie=(t,max=30,mode='text')=>`<form class="ligne" data-f="1"><input id="
 
 /* ---------- Affichage : seules les parties qui changent sont refaites ---------- */
 let loc={}, ancien={};
-function vueMenu(){ const seul=actifs().length<2; return {a:seul?`<div class="carte centre"><h2>Invite quelqu'un pour commencer</h2><p>Envoie le lien, ou donne ce code :</p><div class="gros" style="letter-spacing:.12em">${esc(code)}</div></div><button class="pri large" data-bo="1">🤖 Jouer contre le robot</button>`:'<h2>On joue à quoi ?</h2>'+(pageRobot?'<button class="large" data-bo="0">🤖 Renvoyer le robot</button>':''),
-  b:`<div class="liste">${seul?'':'<button data-h="1" class="pri" style="background:var(--j)"><i>🎲</i>Au hasard</button><button data-z="1"><i>🏆</i>Marathon<small>5 jeux surprise à la suite, points remis à zéro</small></button>'}${Object.entries(JEUX).map(([k,j])=>`<button data-j="${k}" ${seul?'disabled':''}><i>${j.ico}</i>${j.nom}<small>${j.txt}</small></button>`).join('')}</div>`}; }
+const NEUFS=['bombe','survie','tetris','bac','imposteur']; // affichés en tête du menu
+function vueMenu(){ const seul=actifs().length<2; return {a:seul?`<div class="carte centre"><h2>Invite quelqu'un pour commencer</h2><p>Envoie le lien, ou donne ce code :</p><div class="gros" style="letter-spacing:.12em">${esc(code)}</div></div><button class="pri large" data-bo="1">🤖 Jouer contre le robot</button>`:'<h2>On joue à quoi ?</h2>'+(pageRobot?'<button class="large" data-bo="0">🤖 Renvoyer le robot</button>':actifs().length===2&&!robotLa()?'<button class="large" data-bo="1">🤖 Ajouter le robot pour être 3</button>':''),
+  b:`<div class="liste">${seul?'':'<button data-h="1" class="pri" style="background:var(--j)"><i>🎲</i>Au hasard</button><button data-z="1"><i>🏆</i>Marathon<small>5 jeux surprise à la suite, points remis à zéro</small></button>'}${Object.entries(JEUX).sort((x,y)=>NEUFS.includes(y[0])-NEUFS.includes(x[0])).map(([k,j])=>`<button data-j="${k}" ${seul?'disabled':''}><i>${j.ico}${NEUFS.includes(k)?' <small>🆕</small>':''}</i>${j.nom}<small>${j.txt}</small></button>`).join('')}</div>`}; }
 function vueBilan(){ const t=S.ordre.filter(i=>S.g[i]).sort((a,b)=>S.g[b]-S.g[a]); return {a:`<div class="carte"><h2>${JEUX[S.jeu].ico} ${t.length?(S.g[t[0]]===S.g[t[1]]?'Égalité !':'🏆 '+nom(t[0])+' gagne !'):'Zéro partout !'}</h2>${S.ordre.map(i=>rang(nom(i),'+'+(+S.g[i]||0))).join('')}</div>`,b:S.mara?`<h2 class="centre">Encore ${+S.mara} jeu(x), ça repart tout de suite…</h2>`:`<div class="choix"><button data-j="${S.jeu}">🔁 Rejouer</button><button data-h="1" class="pri">🎲 Au hasard</button></div>`}; }
 function rendre(){
   if(!S) return; if(loc.m!==S.e.i||loc.jeu!==S.jeu){ loc.m=S.e.i; loc.jeu=S.jeu; loc.tap=loc.trop=false; }
