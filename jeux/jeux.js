@@ -242,12 +242,14 @@ $('scene').addEventListener('input',e=>{ if(e.target.id!=='frappe') return; cons
 let dix=REACS.slice(0,10), iDix=-1; // les 10 émojis de la barre, choisis par chacun et gardés sur son appareil
 try{ const g=JSON.parse(localStorage.getItem('nb-dix')); if(Array.isArray(g)&&g.length===10&&new Set(g).size===10&&g.every(r=>REACS.includes(r))) dix=g; }catch{}
 $('grille').innerHTML=REACS.map(r=>`<button>${r}</button>`).join('');
-function barreEmo(){ $('dix').innerHTML=dix.map((r,i)=>`<button${i===iDix?' class="ici"':''}>${r}</button>`).join(''); $('regler').textContent=iDix<0?'✏️ Choisir mes 10':'✅ C’est bon'; $('aide').textContent=iDix<0?'Touche un émoji pour l’envoyer':'Touche une case en bas, puis son nouvel émoji'; for(const b of $('grille').children) b.classList.toggle('pris',iDix>=0&&dix.includes(b.textContent)); }
+function barreEmo(){ $('dix').innerHTML=dix.map((r,i)=>`<button${i===iDix?' class="ici"':''}>${r}</button>`).join(''); $('regler').textContent=iDix<0?'✏️ Choisir mes 10':'✅ C’est bon'; $('aide').textContent=iDix<0?matchMedia('(pointer:fine)').matches?'Clique, ou touches 1 à 0 du clavier':'Touche un émoji pour l’envoyer':'Touche une case en bas, puis son nouvel émoji'; for(const b of $('grille').children) b.classList.toggle('pris',iDix>=0&&dix.includes(b.textContent)); }
 $('plus').onclick=()=>{ const o=$('emojis').hidden; $('emojis').hidden=!o; $('plus').textContent=o?'✕':'➕'; $('plus').setAttribute('aria-expanded',o); iDix=-1; barreEmo(); };
 $('regler').onclick=()=>{ iDix=iDix<0?0:-1; barreEmo(); };
 $('dix').onclick=$('grille').onclick=e=>{ if(e.target.tagName!=='BUTTON') return; const r=e.target.textContent;
   if(iDix>=0){ if(e.currentTarget===$('dix')) iDix=dix.indexOf(r); else { const v=dix.indexOf(r); if(v>=0) dix[v]=dix[iDix]; dix[iDix]=r; iDix=(iDix+1)%10; try{ localStorage.setItem('nb-dix',JSON.stringify(dix)); }catch{} } barreEmo(); return; }
   if(Date.now()-(loc.re||0)<300) return; loc.re=Date.now(); voler(r,'toi'); envoyer({ty:'r',r}); };
+// Raccourcis clavier : touches 1 à 9 puis 0 (rangée du haut, même sans Maj) = les 10 émojis de la barre ; un jeu qui utilise ces touches (dino : pièges) passe avant
+document.addEventListener('keydown',e=>{ const m=/^Digit(\d)$/.exec(e.code); if(!m||!S||iDix>=0||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,dialog')||S.p!=='salon'&&S.p!=='bilan'&&CODES[S.jeu]?.[e.code]) return; e.preventDefault(); $('dix').children[(+m[1]+9)%10].click(); });
 barreEmo();
 $('menu').onclick=()=>{ if(S.p==='bilan'||confirm('Arrêter ce jeu pour tout le monde ?')) agir({k:'menu'}); };
 $('inviter').onclick=async()=>{ const url=location.origin+location.pathname+'#'+code; try{ if(navigator.share&&matchMedia('(pointer:coarse)').matches) return await navigator.share({title:'Viens jouer !',text:'Viens jouer avec moi, code '+code,url}); await navigator.clipboard.writeText(url); $('net').textContent='Lien copié !'; setTimeout(()=>{ if($('net').textContent==='Lien copié !') $('net').textContent=''; },2500); }catch(e){ if(e.name!=='AbortError') prompt('Copie ce lien :',url); } };
