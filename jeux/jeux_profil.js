@@ -7,7 +7,7 @@ const vide={xp:()=>null,avatar:()=>'',ouvrir:()=>{}};
 if(robot) return vide; // la page du robot partage le stockage du joueur : elle n'y touche pas
 
 /* Listes fermées : on peut ajouter à la fin, jamais changer l'ordre (les numéros circulent entre joueurs) */
-const AV='😎 🤪 😈 👻 👽 🤠 🥸 🤓 😴 🤡 💀 🎃 🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🦆 🦉 🐺 🦄 🐝 🦋 🐌 🐢 🐍 🦖 🐙 🦀 🐡 🐬 🦈 🐊 🦥 🦔 🐉 🌵 🍄 🌈 🔥 ⚡ 🍕 🍩 🥑 🍉 🎮 🎸 🚀 ⚽ 👑'.split(' ');
+const AV='😎 🤪 😈 👻 👽 🤠 🥸 🤓 😴 🤡 💀 🎃 🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🦆 🦉 🐺 🦄 🐝 🦋 🐌 🐢 🐍 🦖 🐙 🦀 🐡 🐬 🦈 🐊 🦥 🦔 🐉 🌵 🍄 🌈 🔥 ⚡ 🍕 🍩 🥑 🍉 🎮 🎸 🚀 ⚽ 👑 🍆 🍑 🐐 💩 🍌 🍔 🍟 🧀 💎 🦩'.split(' '); // ajouter seulement à la fin : l'avatar est gardé par son numéro
 const COULS=[['violet','#6c4fd8'],['bleu','#2c6fc9'],['turquoise','#16858a'],['vert','#1f8a57'],['olive','#6d7f1f'],['jaune','#b98a10'],['orange','#c8641b'],['rouge','#b93850'],['rose','#c04a94'],['gris','#59577e']];
 const TITRES=[[1,'Petit nouveau'],[3,'Curieux'],[5,'Habitué'],[8,'Couche-tard'],[12,'Terreur du salon'],[16,'Pro de la nuit'],[20,'Machine'],[25,'Légende'],[35,'Mythe vivant']];
 const avOk=a=>Array.isArray(a)&&a.length===2&&Number.isInteger(a[0])&&Number.isInteger(a[1])&&a[0]>=0&&a[0]<AV.length&&a[1]>=0&&a[1]<COULS.length;
@@ -17,7 +17,7 @@ const CLE='nb-profil', NOMBRES='xp n v s sm df dfm nu ma f5 f8 rb rv rp mar marv
 // n parties, v victoires, s/sm série et record, df/dfm défaites de suite, nu nuit, ma matin, f5 victoires à 5+, f8 parties à 8+, rb parties robot, rv/rp robot battu/perdu,
 // mar/marv marathons finis/gagnés, eg égalités, po gagné de peu, ze zéro point, big double du 2e, rem retour gagnant, co coopération, lo jeux longs, jd jours joués, pj/pjm parties du jour et record, b défis du jour
 let enMemoire=null, bloque=false;
-const depart=[hasard(AV.length),hasard(COULS.length)];
+const depart=[hasard(62),hasard(COULS.length)];
 function propre(o){ if(!o||typeof o!=='object'||Array.isArray(o)) o={}; const d={};
   for(const k of NOMBRES) d[k]=Number.isFinite(o[k])&&o[k]>0?Math.min(1e7,Math.floor(o[k])):0;
   d.av=avOk(o.av)?o.av:depart; d.j={}; if(o.j&&typeof o.j==='object') for(const [k,x] of Object.entries(o.j).slice(0,200)) if(/^[a-z0-9]{1,24}$/i.test(k)&&Number.isFinite(x)&&x>0) d.j[k]=Math.min(1e7,Math.floor(x));
@@ -154,7 +154,7 @@ document.addEventListener('click',e=>{ if(e.target===F){ const r=F.getBoundingCl
   const b=e.target.closest?.('[data-profil]'), a=b?.dataset.profil; if(!a) return;
   if(a==='ouvrir') ouvrir(); else if(a==='fermer') F.close?F.close():F.removeAttribute('open'); else if(a==='look') look($('profil-look').hidden);
   else if(a==='effacer'){ pied(true); F.querySelector('[data-profil=non]').focus(); } else if(a==='non'){ pied(false); F.querySelector('[data-profil=effacer]').focus(); }
-  else if(a==='oui'){ const vu=lire().vu; /* sinon la partie affichée au bilan serait recomptée */ ecrire(propre({vu,av:[hasard(AV.length),hasard(COULS.length)]})); look(false); majBoutons(); ouvrir(); F.scrollTop=0; F.querySelector('[data-profil=fermer]').focus(); }
+  else if(a==='oui'){ const vu=lire().vu; /* sinon la partie affichée au bilan serait recomptée */ ecrire(propre({vu,av:[hasard(62),hasard(COULS.length)]})); look(false); majBoutons(); ouvrir(); F.scrollTop=0; F.querySelector('[data-profil=fermer]').focus(); }
   else { const n=+a.slice(1), d=lire(); d.av=a[0]==='e'?[n,d.av[1]]:[d.av[0],n]; if(!avOk(d.av)) return; d.look=1; verifier(d); ecrire(d); majBoutons(); resume(); } });
 addEventListener('storage',e=>{ if(e.key===CLE||e.key===null){ majBoutons(); if(F.open) resume(); } });
 
