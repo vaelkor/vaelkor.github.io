@@ -236,9 +236,16 @@ $('scene').addEventListener('click',e=>{ const b=e.target.closest('button'); if(
 $('scene').addEventListener('submit',e=>{ e.preventDefault(); if(e.target.dataset.f==='3') return agir({v:[...e.target.querySelectorAll('input')].map(i=>i.value.trim())}); const c=$('rep'), x=c.value.trim(); if(x) agir({x}); c.value=''; c.focus(); });
 $('scene').addEventListener('input',e=>{ if(e.target.id!=='frappe') return; const ph=PHRASES[S.e.q[S.e.i]]; let x=e.target.value; if(x.length-loc.fx.length>15) x=e.target.value=loc.fx; loc.fx=x; const n=juste(x,ph), av=Math.floor(n/ph.length*5)*20;
   if(n===ph.length){ loc.ok=S.pas; agir({ms:performance.now()-loc.ft}); } else if(av>loc.fa){ loc.fa=av; agir({av}); } rendre(); });
-$('emojis').innerHTML=REACS.map(r=>`<button>${r}</button>`).join('');
-$('plus').onclick=e=>{ e.stopPropagation(); const o=$('emojis').hidden; $('emojis').hidden=!o; $('plus').textContent=o?'✕':'➕'; $('plus').setAttribute('aria-expanded',o); };
-$('reac').onclick=$('emojis').onclick=e=>{ if(e.target.tagName!=='BUTTON'||Date.now()-(loc.re||0)<300) return; loc.re=Date.now(); const r=e.target.textContent; voler(r,'toi'); envoyer({ty:'r',r}); };
+let dix=REACS.slice(0,10), iDix=-1; // les 10 émojis de la barre, choisis par chacun et gardés sur son appareil
+try{ const g=JSON.parse(localStorage.getItem('nb-dix')); if(Array.isArray(g)&&g.length===10&&new Set(g).size===10&&g.every(r=>REACS.includes(r))) dix=g; }catch{}
+$('grille').innerHTML=REACS.map(r=>`<button>${r}</button>`).join('');
+function barreEmo(){ $('dix').innerHTML=dix.map((r,i)=>`<button${i===iDix?' class="ici"':''}>${r}</button>`).join(''); $('regler').textContent=iDix<0?'✏️ Choisir mes 10':'✅ C’est bon'; $('aide').textContent=iDix<0?'Touche un émoji pour l’envoyer':'Touche une case en bas, puis son nouvel émoji'; for(const b of $('grille').children) b.classList.toggle('pris',iDix>=0&&dix.includes(b.textContent)); }
+$('plus').onclick=()=>{ const o=$('emojis').hidden; $('emojis').hidden=!o; $('plus').textContent=o?'✕':'➕'; $('plus').setAttribute('aria-expanded',o); iDix=-1; barreEmo(); };
+$('regler').onclick=()=>{ iDix=iDix<0?0:-1; barreEmo(); };
+$('dix').onclick=$('grille').onclick=e=>{ if(e.target.tagName!=='BUTTON') return; const r=e.target.textContent;
+  if(iDix>=0){ if(e.currentTarget===$('dix')) iDix=dix.indexOf(r); else { const v=dix.indexOf(r); if(v>=0) dix[v]=dix[iDix]; dix[iDix]=r; iDix=(iDix+1)%10; try{ localStorage.setItem('nb-dix',JSON.stringify(dix)); }catch{} } barreEmo(); return; }
+  if(Date.now()-(loc.re||0)<300) return; loc.re=Date.now(); voler(r,'toi'); envoyer({ty:'r',r}); };
+barreEmo();
 $('menu').onclick=()=>{ if(S.p==='bilan'||confirm('Arrêter ce jeu pour tout le monde ?')) agir({k:'menu'}); };
 $('inviter').onclick=async()=>{ const url=location.origin+location.pathname+'#'+code; try{ if(navigator.share&&matchMedia('(pointer:coarse)').matches) return await navigator.share({title:'Viens jouer !',text:'Viens jouer avec moi, code '+code,url}); await navigator.clipboard.writeText(url); $('net').textContent='Lien copié !'; setTimeout(()=>{ if($('net').textContent==='Lien copié !') $('net').textContent=''; },2500); }catch(e){ if(e.name!=='AbortError') prompt('Copie ce lien :',url); } };
 function entrerSalon(){ $('accueil').hidden=true; $('salon').hidden=false; history.replaceState(null,'','#'+code); mem.s('nbCode',code); mem.s('nbCree',createur?1:0); }
