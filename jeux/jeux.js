@@ -3,6 +3,10 @@ const $=i=>document.getElementById(i), enc=new TextEncoder(), dec=new TextDecode
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const hasard=n=>Math.floor(Math.random()*n), melange=t=>{ t=[...t]; for(let i=t.length;i>1;){ const j=hasard(i--); [t[i],t[j]]=[t[j],t[i]]; } return t; };
 const tirer=(n,k)=>melange(Array(n).keys()).slice(0,k);
+/* Tirage qui ne radote pas : k numéros parmi les n de la liste « nom », d'abord ceux jamais vus sur cet appareil, puis les plus anciens.
+   utiles = combien seront vraiment montrés (quand on tire toute la liste pour n'en prendre que le début). */
+function tirerNeuf(nom,n,k,utiles=k){ let g={}; try{ g=JSON.parse(localStorage.getItem('nb-vus'))||{}; }catch{} const vus=(Array.isArray(g[nom])?g[nom]:[]).filter(i=>Number.isInteger(i)&&i<n), l=[...melange([...Array(n).keys()].filter(i=>!vus.includes(i))),...vus].slice(0,k), pris=l.slice(0,utiles);
+  g[nom]=[...vus.filter(i=>!pris.includes(i)),...pris]; try{ localStorage.setItem('nb-vus',JSON.stringify(g)); }catch{} return l; }
 const norme=t=>String(t).toLowerCase().replace(/œ/g,'oe').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(le|la|les|l|un|une|des) /,'');
 const mem={ g:k=>{ try{ return sessionStorage.getItem(k+window.name); }catch{ return null; } }, s:(k,v)=>{ try{ sessionStorage.setItem(k+window.name,v); }catch{} } };
 const moi=mem.g('nbId')||[...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join(''); mem.s('nbId',moi);
@@ -95,7 +99,7 @@ function nouveau(){ S={v:1,hote:moi,ordre:[],j:{},ack:{},duels:{},p:'salon',pas:
 const nom=i=>esc(S.j[i]?.n||'?'), place=[100,60,40,20];
 const JEUX={
  dessin:{ico:'🎨',nom:'Dessine et devine',txt:'Un dessine, les autres trouvent le mot',
-  init(e){ const a=actifs(); e.q=melange(a); if(a.length<4) e.q=[...e.q,...e.q]; e.i=0; e.sac=tirer(MOTS.length,e.q.length*3); this.tour(e); },
+  init(e){ const a=actifs(); e.q=melange(a); if(a.length<4) e.q=[...e.q,...e.q]; e.i=0; e.sac=tirerNeuf('MOTS',MOTS.length,e.q.length*3); this.tour(e); },
   tour(e){ while(e.i<e.q.length&&(!S.j[e.q[e.i]]||S.j[e.q[e.i]].abs)) e.i++; if(e.i>=e.q.length) return terminer(); e.des=e.q[e.i]; e.mots=e.sac.slice(e.i*3,e.i*3+3); e.mot=null; e.r={}; e.f=[]; phase('choix',15000); },
   action(e,p,a){
    if(S.p==='choix'&&p===e.des&&e.mots.includes(a.m)){ e.mot=a.m; phase('dessin',80000); }
@@ -118,7 +122,7 @@ const JEUX={
    const fait=e.r[moi]!==undefined||loc.m===e.i&&loc.tap; if(S.p==='vert'&&loc.vert!==S.pas){ loc.vert=S.pas; loc.t0=0; requestAnimationFrame(()=>loc.t0=performance.now()); }
    return {a:`<button id="pad" class="${fait?'fini':S.p==='vert'?'go':''}">${fait?(loc.trop?'Trop tôt ! 😅':'Tapé ! 👌'):S.p==='vert'?'TAPE !':'Attends le vert…'}</button><p class="centre">Manche ${e.i+1} sur 5</p>`}; }},
  quiz:{ico:'🧠',nom:'Quiz éclair',txt:'10 questions, le plus rapide gagne plus',
-  init(e){ e.q=tirer(QUIZ.length,10); e.i=0; this.tour(e); }, tour(e){ e.r={}; e.o=melange([1,2,3,4]); phase('q',15000); },
+  init(e){ e.q=tirerNeuf('QUIZ',QUIZ.length,10); e.i=0; this.tour(e); }, tour(e){ e.r={}; e.o=melange([1,2,3,4]); phase('q',15000); },
   action(e,p,a){ if(S.p!=='q'||e.r[p]!==undefined||!e.o.includes(a.c)) return; e.r[p]=a.c; if(a.c===1) gagner(p,60+40*Math.max(0,S.fin-Date.now())/15000); if(tous(e.r)) phase('rep',4000); },
   fin(e){ if(S.p==='q') phase('rep',4000); else if(++e.i<10) this.tour(e); else terminer(); },
   vue(e){ const q=QUIZ[e.q[e.i]], r=S.p==='rep', mien=e.r[moi]??loc[S.pas];
@@ -132,7 +136,7 @@ const JEUX={
   fin(e){ if(S.p==='res') terminer(); else this.poser(e,melange([0,1,2,3,4,5,6]).find(c=>!e.c[c])); },
   vue(e){ return {a:`<h2 class="centre">${S.p==='res'?(e.g<0?'Match nul !':`🏆 ${nom(e.d[e.g])} gagne !`):`${e.t?'🔴':'🟡'} ${e.d[e.t]===moi?'À toi de jouer !':'Au tour de '+nom(e.d[e.t])}`}</h2><p class="centre">🟡 ${nom(e.d[0])} contre 🔴 ${nom(e.d[1])}</p>`,b:`<div class="p4">${e.c.map((v,i)=>`<button data-a='{"c":${i%7}}' aria-label="Colonne ${i%7+1}" class="p${+v} ${i===e.der?'der':''}"></button>`).join('')}</div>`}; }},
  paires:{ico:'🃏',nom:'Paires',txt:'Retrouve les images identiques',
-  init(e){ e.c=melange([...tirer(IMAGES.length,10)].flatMap(x=>[x,x])); e.pris=[]; e.o=[]; e.q=melange(actifs()); e.t=0; phase('tour',20000); },
+  init(e){ e.c=melange([...tirerNeuf('IMAGES',IMAGES.length,10)].flatMap(x=>[x,x])); e.pris=[]; e.o=[]; e.q=melange(actifs()); e.t=0; phase('tour',20000); },
   suivant(e){ e.o=[]; for(let k=0;k<e.q.length;k++){ e.t=(e.t+1)%e.q.length; if(S.j[e.q[e.t]]&&!S.j[e.q[e.t]].abs) break; } phase('tour',20000); },
   action(e,p,a){ if(S.p!=='tour'||p!==e.q[e.t]||!(a.c>=0&&a.c<20)||e.pris.includes(a.c)||e.o.includes(a.c)) return; e.o.push(a.c);
    if(e.o.length===1) return phase('tour',20000); if(e.c[e.o[0]]===e.c[e.o[1]]){ e.pris.push(...e.o); e.o=[]; gagner(p,30); if(e.pris.length===20) phase('res',2500); else phase('tour',20000); } else phase('montre',1500); },
@@ -151,7 +155,7 @@ const JEUX={
   vue(e){ if(S.p==='res') return {a:'<h2 class="centre">Stop ! ✋</h2>'}; if(loc.cg!==e.g){ loc.cg=e.g; loc.n=0; loc.s=0; loc.bloc=0; } const q=calcul(e.g+loc.n*7919), b=Date.now()<loc.bloc;
    return {a:`<div class="gros centre">${q.t}</div><div class="choix">${q.c.map(x=>`<button data-k="${x}" ${b?'disabled':''} style="font-size:1.6rem">${x}</button>`).join('')}</div><p class="centre">${b?'Raté ! Petite pause…':'Bonnes réponses : '+loc.s}</p>`,s:`<div class="carte">${S.ordre.map(i=>rang(nom(i),i===moi?loc.s:+(e.s[i]||0))).join('')}</div>`}; }},
  frappe:{ico:'⌨️',nom:'Course de frappe',txt:'Recopie la phrase le plus vite',
-  init(e){ e.q=tirer(PHRASES.length,3); e.i=0; this.tour(e); }, tour(e){ e.r={}; e.a={}; phase('go',50000); },
+  init(e){ e.q=tirerNeuf('PHRASES',PHRASES.length,3); e.i=0; this.tour(e); }, tour(e){ e.r={}; e.a={}; phase('go',50000); },
   action(e,p,a){ if(S.p!=='go') return; if(a.ms>0&&!e.r[p]){ e.r[p]=Math.round(a.ms); e.a[p]=100; if(tous(e.r)) this.res(e); } else if(a.av>(e.a[p]||0)&&a.av<100) e.a[p]=Math.round(a.av); },
   res(e){ Object.entries(e.r).sort((a,b)=>a[1]-b[1]).forEach(([p],i)=>gagner(p,place[Math.min(i,3)])); phase('res',4000); },
   fin(e){ if(S.p==='go') this.res(e); else if(++e.i<3) this.tour(e); else terminer(); },
@@ -159,13 +163,13 @@ const JEUX={
    if(loc.fp!==S.pas){ loc.fp=S.pas; loc.ft=performance.now(); loc.fx=''; loc.fa=0; } const n=juste(loc.fx,ph);
    return {a:`<p>Phrase ${e.i+1} sur 3 (accents et majuscules pas obligatoires)</p><div class="phrase carte"><b>${esc(ph.slice(0,n))}</b>${n<loc.fx.length?`<u>${esc(ph.slice(n,n+1))}</u>`+esc(ph.slice(n+1)):esc(ph.slice(n))}</div>`,b:e.r[moi]||loc.ok===S.pas?'<h2 class="centre">✅ Fini !</h2>':'<input id="frappe" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Écris ici…" aria-label="Recopie la phrase">',c:S.ordre.map(i=>`<p>${nom(i)}</p><div class="barre"><i style="width:${+(e.a[i]||0)}%;background:var(--v)"></i></div>`).join('')}; }},
  prefere:{ico:'🤔',nom:'Tu préfères ?',txt:'8 choix : pensez-vous pareil ?',
-  init(e){ e.q=tirer(PREF.length,8); e.i=0; e.m=0; this.tour(e); }, tour(e){ e.r={}; phase('q',25000); },
+  init(e){ e.q=tirerNeuf('PREF',PREF.length,8); e.i=0; e.m=0; this.tour(e); }, tour(e){ e.r={}; phase('q',25000); },
   action(e,p,a){ if(S.p==='q'&&e.r[p]===undefined&&(a.c===0||a.c===1)){ e.r[p]=a.c; if(tous(e.r)) this.res(e); } },
   res(e){ for(const p in e.r) if(Object.keys(e.r).some(q=>q!==p&&e.r[q]===e.r[p])) gagner(p,20); const v=Object.values(e.r); if(v.length>1&&v.every(x=>x===v[0])) e.m++; phase('res',5000); },
   fin(e){ if(S.p==='q') this.res(e); else if(++e.i<8) this.tour(e); else terminer(); },
   vue(e){ const q=PREF[e.q[e.i]], r=S.p==='res', mien=e.r[moi]??loc[S.pas]; return {t:`<p>${e.i+1} sur 8 · tous d'accord : ${+e.m} fois</p><h2>Tu préfères…</h2>`,c:`<div class="choix">${q.map((x,i)=>`<button data-a='{"c":${i}}' style="min-height:130px" class="${mien===i?'sel':''}">${esc(x)}${r?'<br><br>'+(S.ordre.filter(p=>e.r[p]===i).map(nom).join(', ')||'personne'):''}</button>`).join('')}</div>`,d:r?'':`<p class="centre">${Object.keys(e.r).length} sur ${actifs().length} ont choisi</p>`}; }},
  emojis:{ico:'🍿',nom:'Devine en emojis',txt:'Films, dessins animés et jeux vidéo',
-  init(e){ e.q=tirer(EMO.length,8); e.i=0; this.tour(e); }, tour(e){ e.r={}; e.f=[]; phase('q',30000); },
+  init(e){ e.q=tirerNeuf('EMO',EMO.length,8); e.i=0; this.tour(e); }, tour(e){ e.r={}; e.f=[]; phase('q',30000); },
   action(e,p,a){ if(S.p!=='q'||e.r[p]||!a.x) return; if(EMO[e.q[e.i]].slice(1).some(m=>norme(m)===norme(a.x))){ e.r[p]=Math.round(50+50*Math.max(0,S.fin-Date.now())/30000); gagner(p,e.r[p]); if(tous(e.r)) phase('res',3500); } else e.f=[...e.f,[p,String(a.x).slice(0,30)]].slice(-5); },
   fin(e){ if(S.p==='q') phase('res',3500); else if(++e.i<8) this.tour(e); else terminer(); },
   vue(e){ const q=EMO[e.q[e.i]]; return {a:`<p class="centre">${e.i+1} sur 8</p><div class="gros centre">${q[0]}</div>`,b:S.p==='res'?`<h2 class="centre">${esc(q[1][0].toUpperCase()+q[1].slice(1))}</h2><p class="centre">${Object.keys(e.r).map(i=>nom(i)+' +'+e.r[i]).join(' · ')||'Personne n\'a trouvé !'}</p>`:e.r[moi]?`<h2 class="centre">✅ Trouvé ! +${+e.r[moi]}</h2>`:saisie('C\'est quoi ?'),f:S.p==='res'?'':`<p>${e.f.map(([p,x])=>`<b>${nom(p)}</b> : ${esc(x)}`).join('<br>')}</p>`}; }}
@@ -180,7 +184,7 @@ const saisie=(t,max=30,mode='text')=>`<form class="ligne" data-f="1"><input id="
 
 /* ---------- Affichage : seules les parties qui changent sont refaites ---------- */
 let loc={}, ancien={};
-const NEUFS=['bombe','survie','tetris','bac','imposteur'], TETE=['quide','jamais','gage','connais','grill','defi','perso',...NEUFS], rangJeu=k=>(TETE.indexOf(k)+99)%99; // TETE : affichés en premier dans le menu, dans cet ordre
+const NEUFS=['flag','capcap','drague','bombe','survie','tetris','bac','imposteur'], TETE=['flag','capcap','drague','quide','jamais','gage','connais','grill','defi','perso',...NEUFS.slice(3)], rangJeu=k=>(TETE.indexOf(k)+99)%99; // TETE : affichés en premier dans le menu, dans cet ordre
 function vueMenu(){ const seul=actifs().length<2; return {a:seul?`<div class="carte centre"><h2>Invite quelqu'un pour commencer</h2><p>Envoie le lien, ou donne ce code :</p><div class="gros" style="letter-spacing:.12em">${esc(code)}</div></div><button class="pri large" data-bo="1">🤖 Jouer contre le robot</button>`:'<h2>On joue à quoi ?</h2>'+(pageRobot?'<button class="large" data-bo="0">🤖 Renvoyer le robot</button>':actifs().length===2&&!robotLa()?'<button class="large" data-bo="1">🤖 Ajouter le robot pour être 3</button>':''),
   b:`<div class="liste">${seul?'':'<button data-h="1" class="pri" style="background:var(--j)"><i>🎲</i>Au hasard</button><button data-z="1"><i>🏆</i>Marathon<small>5 jeux surprise à la suite, points remis à zéro</small></button>'}${Object.entries(JEUX).sort((x,y)=>rangJeu(x[0])-rangJeu(y[0])).map(([k,j])=>`<button data-j="${k}" ${seul?'disabled':''}><i>${j.ico}${NEUFS.includes(k)?' <small>🆕</small>':''}</i>${j.nom}<small>${j.txt}</small></button>`).join('')}</div>`}; }
 function vueBilan(){ const t=S.ordre.filter(i=>S.g[i]).sort((a,b)=>S.g[b]-S.g[a]); return {a:`<div class="carte"><h2>${JEUX[S.jeu].ico} ${t.length?(S.g[t[0]]===S.g[t[1]]?'Égalité !':'🏆 '+nom(t[0])+' gagne !'):'Zéro partout !'}</h2>${S.ordre.map(i=>rang(nom(i),'+'+(+S.g[i]||0))).join('')}</div>`,b:S.mara?`<h2 class="centre">Encore ${+S.mara} jeu(x), ça repart tout de suite…</h2>`:`<div class="choix"><button data-j="${S.jeu}">🔁 Rejouer</button><button data-h="1" class="pri">🎲 Au hasard</button></div>`}; }

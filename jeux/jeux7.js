@@ -5,9 +5,9 @@ const formulaire=(l,max,b)=>`<form class="fiche" data-f="3">${l.map(t=>`<input m
 const file=(a,n)=>{ let l=[]; const m=melange(a); while(l.length<n) l=[...l,...m]; return l.slice(0,n); };
 Object.assign(JEUX,{
  gage:{ico:'💣',nom:'Balance ou gage',txt:'Réponds, ou subis un gage ridicule',
-  init(e){ const a=actifs(); e.l=file(a,a.length<4?a.length*3:a.length); e.q=tirer(BALANCE.length,e.l.length); e.i=0; this.tour(e); },
+  init(e){ const a=actifs(); e.l=file(a,a.length<4?a.length*3:a.length); e.q=tirerNeuf('BALANCE',BALANCE.length,e.l.length); e.i=0; this.tour(e); },
   tour(e){ while(e.i<e.l.length&&!present(e.l[e.i])) e.i++; if(e.i>=e.l.length||actifs().length<2) return terminer(); e.c=e.l[e.i]; e.x=''; e.g=null; e.ok=null; phase('choix',45000); },
-  gages(e){ e.b=melange(actifs().filter(i=>i!==e.c))[0]; e.tr=tirer(GAGES.length,3); phase('gage',20000); },
+  gages(e){ e.b=melange(actifs().filter(i=>i!==e.c))[0]; e.tr=tirerNeuf('GAGES',GAGES.length,3); phase('gage',20000); },
   action(e,p,a){ if(S.p==='choix'&&p===e.c){ const x=propre(a.x,120); if(x){ e.x=x; gagner(p,50); phase('res',9000); } else if(a.g) this.gages(e); }
    else if(S.p==='gage'&&p===e.b&&e.tr.includes(a.t)){ e.g=a.t; phase('fait',90000); } else if(S.p==='fait'&&p!==e.c&&(a.v===0||a.v===1)){ e.ok=a.v; if(a.v) gagner(e.c,40); phase('res',5000); } },
   fin(e){ if(S.p==='choix') this.gages(e); else if(S.p==='gage'){ e.g=e.tr[0]; phase('fait',90000); } else if(S.p==='fait') phase('res',5000); else { e.i++; this.tour(e); } },
@@ -18,7 +18,7 @@ Object.assign(JEUX,{
    return e.x?{a:t+q,b:`<div class="carte centre"><p>${nom(e.c)} avoue</p><h2>« ${esc(e.x)} »</h2></div>`}:{a:t+`<h2 class="centre">${e.ok?'👏 Gage réussi, +40 !':'🐔 Gage raté, zéro point !'}</h2>`}; }},
  connais:{ico:'🔍',nom:'Tu me connais ?',txt:'Devine ce que l’autre a répondu',
   init(e){ e.o=actifs(); e.r={}; e.p={}; phase('ecrire',75000); },
-  debut(e){ const n=e.o.length, a=e.o.filter(present), l=file(a,n<4?a.length*4:a.length*(n<7?2:1)), q=tirer(CONNAIS.length,l.length); e.l=melange([...l.map((d,i)=>({d,k:q[i]})),...Object.entries(e.p).map(([d,x])=>({d,...x}))]); e.i=0; this.tour(e); },
+  debut(e){ const n=e.o.length, a=e.o.filter(present), l=file(a,n<4?a.length*4:a.length*(n<7?2:1)), q=tirerNeuf('CONNAIS',CONNAIS.length,l.length); e.l=melange([...l.map((d,i)=>({d,k:q[i]})),...Object.entries(e.p).map(([d,x])=>({d,...x}))]); e.i=0; this.tour(e); },
   tour(e){ while(e.i<e.l.length&&!present(e.l[e.i].d)) e.i++; if(e.i>=e.l.length||actifs().length<2) return terminer(); const x=e.l[e.i]; e.r=x.v!==undefined?{[x.d]:x.v}:{}; phase('vote',30000); },
   action(e,p,a){ if(S.p==='ecrire'){ if(!e.o.includes(p)||e.r[p]) return; if(Array.isArray(a.v)){ const v=a.v.map(x=>propre(x,60)); if(v.length!==4||v.some(x=>!x)||new Set(v.slice(1).map(norme)).size<3) return; const m=melange([1,2,3]); e.p[p]={q:v[0],c:m.map(i=>v[i]),v:m.indexOf(1)}; } else if(!a.non) return; e.r[p]=1; if(e.o.every(i=>e.r[i]||!present(i))) this.debut(e); }
    else if(S.p==='vote'&&e.r[p]===undefined&&Number.isInteger(a.c)&&a.c>=0&&a.c<this.item(e).c.length){ e.r[p]=a.c; if(tous(e.r)) this.res(e); } },
@@ -31,7 +31,7 @@ Object.assign(JEUX,{
     b:`<div class="choix">${q.c.map((t,i)=>`<button ${res||fait?'disabled':`data-a='{"c":${i}}'`} class="${res?(i===v?'bon plein':e.r[moi]===i?'faux plein':''):fait&&e.r[moi]===i?'sel plein':''}">${x.q?esc(t):t}</button>`).join('')}</div>`,
     d:res?(v===undefined?`<h2 class="centre">${nom(x.d)} n’a pas répondu 🙄</h2>`:S.ordre.filter(i=>i!==x.d&&e.r[i]!==undefined).map(i=>rang(nom(i),e.r[i]===v?'✅ +50':'❌')).join('')):`<p class="centre">${fait?(m&&x.q?'C’est ta question ! ':'')+'On attend…':m?'Réponds la vérité, en secret':'Devine ce que '+nom(x.d)+' va répondre'}</p>`}; }},
  grill:{ico:'🔥',nom:'Le grill',txt:'60 secondes de questions, un seul joker',
-  init(e){ const a=melange(actifs()); e.l=a.slice(0,5); e.i=0; e.q=tirer(GRILL.length,GRILL.length); e.k=0; this.tour(e); },
+  init(e){ const a=melange(actifs()); e.l=a.slice(0,5); e.i=0; e.q=tirerNeuf('GRILL',GRILL.length,GRILL.length,25*e.l.length); e.k=0; this.tour(e); },
   tour(e){ while(e.i<e.l.length&&!present(e.l[e.i])) e.i++; if(e.i>=e.l.length||actifs().length<2) return terminer(); e.c=e.l[e.i]; e.h=[]; e.jo=1; phase('pret',5000); },
   action(e,p,a){ if(S.p!=='grill'||p!==e.c||a.k2!==undefined&&a.k2!==e.k) return; const x=propre(a.x,60); if(x){ e.h.push([this.q(e),x]); gagner(p,10); e.k++; } else if(a.jo&&e.jo){ e.jo=0; e.h.push([this.q(e),'🃏 joker']); e.k++; } if(e.h.length>=30) phase('res',15000); },
   q:e=>e.q[e.k%e.q.length],
@@ -42,7 +42,7 @@ Object.assign(JEUX,{
    return {a:`<div class="carte centre"><p>${m?'Vite, réponds !':nom(e.c)+' doit répondre'}</p><h2>${GRILL[this.q(e)]}</h2></div>`,o:m?saisie('Réponds vite…',60):'',f:m?(e.jo?`<button class="large" data-a='{"jo":1,"k2":${+e.k}}'>🃏 Joker (un seul !)</button>`:'<p class="centre">Plus de joker 😈</p>'):h(e.h.slice(-5).reverse())}; }},
  perso:{ico:'✍️',nom:'Vos questions',txt:'Écrivez vos questions, tout le monde répond',
   init(e){ e.o=actifs(); e.r={}; e.w=[]; phase('ecrire',90000); },
-  debut(e){ const v=melange(e.w).slice(0,10), n=Math.max(0,6-v.length); e.l=melange([...v,...tirer(BALANCE.length,n)]); e.i=0; this.tour(e); }, tour(e){ if(actifs().length<2) return terminer(); e.r={}; phase('rep',60000); },
+  debut(e){ const v=melange(e.w).slice(0,10), n=Math.max(0,6-v.length); e.l=melange([...v,...tirerNeuf('BALANCE',BALANCE.length,n)]); e.i=0; this.tour(e); }, tour(e){ if(actifs().length<2) return terminer(); e.r={}; phase('rep',60000); },
   action(e,p,a){ if(e.r[p]!==undefined) return; if(S.p==='ecrire'){ if(!e.o.includes(p)||!Array.isArray(a.v)) return; const v=a.v.slice(0,3).map(x=>propre(x,90)).filter(Boolean); if(!v.length) return; e.w.push(...v); e.r[p]=1; if(e.o.every(i=>e.r[i]||!present(i))) this.debut(e); }
    else if(S.p==='rep'){ const x=propre(a.x,120); if(!x&&!a.non) return; e.r[p]=x; if(x) gagner(p,15); if(tous(e.r)) phase('res',12000); } },
   fin(e){ if(S.p==='ecrire') this.debut(e); else if(S.p==='rep') phase('res',12000); else if(++e.i<e.l.length) this.tour(e); else terminer(); },
