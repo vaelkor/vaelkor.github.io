@@ -1,10 +1,10 @@
 'use strict';
 // Installation (PC, Android, iPhone) et mise à jour automatique de l'appli Nuit blanche.
-if(!robot){ const appli=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true, bouton=$('installer'); let invite=null;
+if(!robot){ const appli=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||/NuitBlancheAppli/.test(navigator.userAgent), bouton=$('installer'); let invite=null;
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
   const iphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
   const AIDE=iphone?'Dans Safari : touche Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ».':'Ouvre le menu du navigateur (⋮ ou …), puis « Installer l’application » ou « Ajouter à l’écran d’accueil ». Sur PC, il faut Chrome ou Edge.';
-  bouton.hidden=appli;
+  bouton.hidden=appli; $('pc').hidden=appli||!/Windows/.test(navigator.userAgent);
   addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); invite=e; });
   addEventListener('appinstalled',()=>{ bouton.hidden=true; $('installe').textContent='✅ C’est installé ! Cherche l’icône Nuit blanche.'; });
   bouton.onclick=async()=>{ if(!invite){ $('installe').textContent=AIDE; return; } const i=invite; invite=null; i.prompt(); await i.userChoice; };
