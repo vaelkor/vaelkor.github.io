@@ -79,6 +79,7 @@ async function lire(d){
     if(m.de===S.hote&&actifs().filter(i=>i!==m.de&&!S.j[i].bot)[0]===moi) prendreLaMain();
     if(estHote()){ ajouter(m.de,m.n); if(m.bot&&S.j[m.de]) S.j[m.de].bot=1; diffuser(); }
   } else if(m.ty==='va'){ if(Math.abs(Date.now()-m.t)<DUREE_VA&&m.t>derniereVa){ if(S) demenager(m.c,m.t); else if(codePropre(m.c)!==code){ derniereVa=m.t; code=codePropre(m.c); const v=ws; ws=null; await preparer(); v?.close(); entre=Date.now(); createur=false; brancher(); } } }
+  else if(m.ty==='vo'||m.ty==='vs') recevoirVoix(m);
   else if(m.ty==='vu') vus[m.de]=Date.now();
   else if(m.ty==='a'){ vus[m.de]=Date.now(); if(estHote()&&S.j[m.de]&&m.n>(S.ack[m.de]||0)){ S.ack[m.de]=m.n; traiter(m.de,m.a); diffuser(); } }
   else if(m.ty==='r'&&S?.j[m.de]) [m.r,...(Array.isArray(m.l)?m.l.slice(0,30):[])].forEach((r,i)=>setTimeout(()=>voler(r,S?.j[m.de]?.n||'?'),i*25));
