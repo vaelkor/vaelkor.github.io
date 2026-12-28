@@ -66,6 +66,7 @@ form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
 .fiche{display:grid;gap:10px}.plein:disabled{opacity:1}.gr{align-items:baseline}.gr b{text-align:right;max-width:58%;overflow-wrap:anywhere}#scene h2{overflow-wrap:anywhere}
 @media(pointer:fine){#dix{counter-reset:t}#dix button{position:relative;counter-increment:t}#dix button::after{content:counter(t);position:absolute;top:1px;right:5px;font-size:.62rem;color:var(--g)}#dix button:last-child::after{content:'0'}}
 .pc{display:block;margin-top:10px;padding:13px 16px;border-radius:14px;background:var(--c2);color:var(--t);font-weight:650;text-align:center;text-decoration:none}
+#regl{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 12px}#regl button{padding:9px 14px;font-size:.9rem}#regl-dlg{margin:auto;width:min(420px,calc(100vw - 28px));border:0;border-radius:20px;background:var(--c);color:var(--t);padding:18px}#regl-dlg::backdrop{background:#000a}#regl-form{display:grid;gap:12px}#regl-info{color:var(--j);min-height:1.4em}
 @keyframes vol{to{transform:translateY(-58vh);opacity:0}}
 @media(prefers-reduced-motion:reduce){.vol{animation-duration:1.5s;animation-name:fondu}@keyframes fondu{to{opacity:0}}}
 </style></head><body>
@@ -73,17 +74,17 @@ form.ligne{display:flex;gap:8px}form.ligne button{flex:none}
   <h1>🌙 Nuit blanche</h1><p>54 petits jeux à faire à plusieurs, chacun sur son téléphone ou son PC. Tout seul ? Joue contre le robot 🤖</p>
   <div class="carte"><label for="pseudo">Ton pseudo</label><input id="pseudo" maxlength="14" autocomplete="nickname" placeholder="Ex : Loulou">
     <button class="pri" id="creer">Créer un salon</button></div>
-  <form class="carte" id="rejoindre"><label for="code">Tu as un code ?</label><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Code du salon"><button>Rejoindre</button></form>
+  <form class="carte" id="rejoindre"><label for="code">Tu as un code ?</label><input id="code" maxlength="10" autocomplete="off" autocapitalize="characters" placeholder="Code du salon"><button>Rejoindre</button></form>
   <p id="info" role="status"></p>
   <button id="installer" class="large" hidden>📲 Installer l’appli</button><a id="pc" class="pc" href="appli/NuitBlanche.exe" download hidden>💻 Télécharger l’appli Windows (.exe, 1 Mo)</a><p id="installe" class="aidec" role="status"></p>
 </main>
 <div id="salon" hidden>
   <header><button id="inviter">🔗 Inviter</button><button id="parler">💬 Chat<span id="nonlus" hidden></span></button><button id="menu">Menu</button></header><div id="net" role="status"></div>
-  <div id="joueurs"></div><main id="scene"></main>
+  <div id="joueurs"></div><div id="regl" hidden><button id="ch-pseudo">✏️ Mon pseudo</button><button id="ch-code">✏️ Code</button></div><main id="scene"></main>
   <section id="chat" hidden aria-label="Discussion"><div class="tete"><b>💬 Chat</b><button id="fermer" aria-label="Fermer la discussion">✕</button></div><div id="fil" role="log"><p id="vide">Écris le premier message !</p></div><form class="ligne" id="ecrire"><input id="texte" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Ton message…" aria-label="Ton message"><button class="pri">Envoyer</button></form></section>
   <button id="apercu" hidden></button>
   <div id="reac"><div id="dix" role="group" aria-label="Mes émojis"></div><button id="plus" aria-label="Plus d’émojis" aria-expanded="false" aria-controls="emojis">➕</button></div>
   <div id="emojis" hidden role="group" aria-label="Tous les émojis"><div class="tete"><span id="aide"></span><button id="regler"></button></div><div id="grille"></div></div>
 </div>
-<script src="banque.js?v=8"></script><script src="banque2.js?v=1"></script><script src="jeux.js?v=15"></script><script src="jeux2.js?v=7"></script><script src="jeux3.js?v=3"></script><script src="jeux4.js?v=4"></script><script src="jeux5.js?v=2"></script><script src="jeux6.js?v=2"></script><script src="jeux7.js?v=2"></script><script src="jeux8.js?v=2"></script><script src="jeux9.js?v=1"></script><script src="jeux_bombe.js?v=1"></script><script src="jeux_bac.js?v=1"></script><script src="jeux_tetris.js?v=1"></script><script src="jeux_survie.js?v=1"></script><script src="jeux_imposteur.js?v=1"></script><script src="jeux_revanche.js?v=1"></script><script src="jeux_roue.js?v=1"></script><script src="jeux_defi.js?v=1"></script><script src="jeux_profil.js?v=2"></script><script src="appli.js?v=2"></script>
+<script src="banque.js?v=8"></script><script src="banque2.js?v=1"></script><script src="jeux.js?v=16"></script><script src="jeux2.js?v=7"></script><script src="jeux3.js?v=3"></script><script src="jeux4.js?v=4"></script><script src="jeux5.js?v=2"></script><script src="jeux6.js?v=2"></script><script src="jeux7.js?v=2"></script><script src="jeux8.js?v=2"></script><script src="jeux9.js?v=1"></script><script src="jeux_bombe.js?v=1"></script><script src="jeux_bac.js?v=1"></script><script src="jeux_tetris.js?v=1"></script><script src="jeux_survie.js?v=1"></script><script src="jeux_imposteur.js?v=1"></script><script src="jeux_revanche.js?v=1"></script><script src="jeux_roue.js?v=1"></script><script src="jeux_defi.js?v=1"></script><script src="jeux_profil.js?v=2"></script><script src="jeux_reglages.js?v=1"></script><script src="appli.js?v=2"></script>
 </body></html>

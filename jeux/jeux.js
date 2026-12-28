@@ -22,10 +22,10 @@ async function preparer(){
 const champ=t=>{ const b=enc.encode(t); return [b.length>>8,b.length&255,...b]; };
 function paquet(type,corps){ let n=corps.length; const e=[type]; do{ const o=n%128; n=Math.floor(n/128); e.push(n?o|128:o); }while(n); const u=new Uint8Array(e.length+corps.length); u.set(e); u.set(corps,e.length); ws.send(u); }
 let fileEnvoi=Promise.resolve();
-function envoyer(o){ fileEnvoi=fileEnvoi.then(async()=>{
+function envoyer(o,garde=false){ fileEnvoi=fileEnvoi.then(async()=>{
   if(ws?.readyState!==1) return;
   const iv=crypto.getRandomValues(new Uint8Array(12)), c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},cle,enc.encode(JSON.stringify({...o,de:moi}))));
-  if(ws.readyState===1) paquet(0x30,[...champ(sujet),...iv,...c]); }).catch(()=>{}); }
+  if(ws.readyState===1) paquet(garde?0x31:0x30,[...champ(sujet),...iv,...c]); }).catch(()=>{}); }
 function brancher(){
   let tampon=new Uint8Array(0), file=Promise.resolve(); const w=ws=new WebSocket('wss://broker.hivemq.com:8884/mqtt','mqtt'); w.binaryType='arraybuffer';
   w.onopen=()=>paquet(0x10,[...champ('MQTT'),4,2,0,60,...champ('n'+crypto.getRandomValues(new Uint32Array(2)).join(''))]);
@@ -62,6 +62,7 @@ function traiter(id,a){
   if(a.k==='lancer'){ if((S.p==='salon'||S.p==='bilan')&&!S.mara) lancer(a.j); }
   else if(a.k==='marathon'){ if((S.p==='salon'||S.p==='bilan')&&!S.mara&&actifs().length>1){ S.mara=5; S.faits=[]; for(const i of S.ordre) S.j[i].pts=0; suivantMarathon(); } }
   else if(a.k==='sansRobot'){ if(S.p==='salon'){ for(const i of S.ordre.filter(i=>S.j[i].bot)) delete S.j[i]; S.ordre=S.ordre.filter(i=>S.j[i]); } }
+  else if(a.k==='code'){ const c=codePropre(a.c); if(S.p==='salon'&&c.length>=4&&c!==code) annoncer(c); }
   else if(a.k==='menu') { S.mara=0; S.jeu=null; phase('salon'); }
   else if(S.jeu&&S.p!=='bilan'&&(a.pas===S.pas||JEUX[S.jeu].libre)) JEUX[S.jeu].action(S.e,id,a);
 }
@@ -77,7 +78,8 @@ async function lire(d){
     if(!S) return; vus[m.de]=Date.now();
     if(m.de===S.hote&&actifs().filter(i=>i!==m.de&&!S.j[i].bot)[0]===moi) prendreLaMain();
     if(estHote()){ ajouter(m.de,m.n); if(m.bot&&S.j[m.de]) S.j[m.de].bot=1; diffuser(); }
-  } else if(m.ty==='vu') vus[m.de]=Date.now();
+  } else if(m.ty==='va'){ if(Math.abs(Date.now()-m.t)<DUREE_VA&&m.t>derniereVa){ if(S) demenager(m.c,m.t); else if(codePropre(m.c)!==code){ derniereVa=m.t; code=codePropre(m.c); const v=ws; ws=null; await preparer(); v?.close(); entre=Date.now(); createur=false; brancher(); } } }
+  else if(m.ty==='vu') vus[m.de]=Date.now();
   else if(m.ty==='a'){ vus[m.de]=Date.now(); if(estHote()&&S.j[m.de]&&m.n>(S.ack[m.de]||0)){ S.ack[m.de]=m.n; traiter(m.de,m.a); diffuser(); } }
   else if(m.ty==='r'&&S?.j[m.de]) voler(m.r,S.j[m.de].n);
   else if(m.ty==='c'&&S?.j[m.de]&&typeof m.x==='string') message(S.j[m.de].n,m.x.slice(0,200),false);
@@ -195,7 +197,7 @@ function vueMenu(){ const seul=actifs().length<2; return {a:seul?`<div class="ca
 function vueBilan(){ const t=S.ordre.filter(i=>S.g[i]).sort((a,b)=>S.g[b]-S.g[a]); return {a:`<div class="carte"><h2>${JEUX[S.jeu].ico} ${t.length?(S.g[t[0]]===S.g[t[1]]?'Égalité !':'🏆 '+nom(t[0])+' gagne !'):'Zéro partout !'}</h2>${S.ordre.map(i=>rang(nom(i),'+'+(+S.g[i]||0))).join('')}</div>`,b:S.mara?`<h2 class="centre">Encore ${+S.mara} jeu(x), ça repart tout de suite…</h2>`:`<div class="choix"><button data-j="${S.jeu}">🔁 Rejouer</button><button data-h="1" class="pri">🎲 Au hasard</button></div>`}; }
 function rendre(){
   if(!S) return; if(loc.m!==S.e.i||loc.jeu!==S.jeu){ loc.m=S.e.i; loc.jeu=S.jeu; loc.tap=loc.trop=false; }
-  const jh=S.ordre.map(i=>`<span class="jo ${S.j[i].abs?'abs':''} ${i===moi?'moi':''}">${nom(i)} <b>${+S.j[i].pts}</b></span>`).join(''); if($('joueurs').innerHTML0!==jh) $('joueurs').innerHTML=$('joueurs').innerHTML0=jh;
+  const jh=S.ordre.map(i=>`<span class="jo ${S.j[i].abs?'abs':''} ${i===moi?'moi':''}">${nom(i)} <b>${+S.j[i].pts}</b></span>`).join(''); if($('joueurs').innerHTML0!==jh) $('joueurs').innerHTML=$('joueurs').innerHTML0=jh; $('regl').hidden=S.p!=='salon'; $('ch-code').textContent='✏️ Code : '+code;
   $('menu').hidden=S.p==='salon';
   const v=S.p==='salon'?vueMenu():S.p==='bilan'?vueBilan():JEUX[S.jeu].vue(S.e);
   if(S.duree>4500&&S.jeu&&S.p!=='attente') v.z=`<div class="barre"><i id="temps"></i></div>`;
@@ -270,5 +272,5 @@ async function entrer(c,cree){ pseudo=$('pseudo').value.trim().slice(0,14); if(!
 $('creer').onclick=async()=>{ const a='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; await entrer([...crypto.getRandomValues(new Uint8Array(6))].map(x=>a[x%a.length]).join(''),true); if(entre&&!S&&createur) nouveau(); };
 $('rejoindre').onsubmit=e=>{ e.preventDefault(); const c=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,''); if(entre&&!S){ entre=0; const w=ws; ws=null; w?.close(); } entrer(c,mem.g('nbCode')===c&&mem.g('nbCree')==='1'); };
 try{ $('pseudo').value=localStorage.getItem('nbPseudo')||''; }catch{}
-const lien=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+const lien=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
 if(lien&&!robot){ $('code').value=lien; $('rejoindre').parentElement.insertBefore($('rejoindre'),$('info')); $('rejoindre').querySelector('button').className='pri'; $('creer').className=''; $('info').textContent='Tu es invité ! Écris ton pseudo, puis Rejoindre.'; if(mem.g('nbCode')===lien&&$('pseudo').value) $('rejoindre').requestSubmit(); }

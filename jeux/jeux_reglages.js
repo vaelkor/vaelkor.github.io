@@ -1,0 +1,26 @@
+'use strict';
+// Changer son pseudo ou le code du salon, depuis le menu. Changement de code : on vérifie que le nouveau est libre,
+// l'arbitre l'annonce sur l'ancien salon (message gardé par le relais, pour ceux qui dorment), puis tout le monde déménage.
+const codePropre=x=>String(x??'').toUpperCase().normalize('NFD').replace(/[^A-Z0-9]/g,'').slice(0,10), DUREE_VA=1800000;
+let demenage=false, derniereVa=0; // derniereVa : date du dernier déménagement suivi ; un panneau plus vieux est périmé
+async function clesDe(c){ const b=new Uint8Array(await crypto.subtle.digest('SHA-512',enc.encode('nuit-blanche-1:'+c))); return {k:await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']),s:'nb'+[...b.slice(32,46)].map(x=>x.toString(16).padStart(2,'0')).join('')}; }
+/* Écoute 4 s le salon « c » : rend true s'il est libre, false s'il est occupé, null sans réponse du relais. S'il est libre, enlève un vieux panneau de déménagement. */
+async function codeLibre(c){ const {k,s}=await clesDe(c); return new Promise(ok=>{ const w=new WebSocket('wss://broker.hivemq.com:8884/mqtt','mqtt'); w.binaryType='arraybuffer'; let t=new Uint8Array(0), abonne=false, fini=false;
+  const envoi=(type,corps)=>w.send(new Uint8Array([type,corps.length,...corps])), rendreFin=r=>{ if(fini) return; fini=true; if(r) envoi(0x31,champ(s)); setTimeout(()=>w.close(),300); ok(r); };
+  w.onopen=()=>envoi(0x10,[...champ('MQTT'),4,2,0,60,...champ('n'+crypto.getRandomValues(new Uint32Array(2)).join(''))]); w.onerror=w.onclose=()=>rendreFin(null); setTimeout(()=>{ if(!abonne) rendreFin(null); },8000);
+  w.onmessage=e=>{ const n=new Uint8Array(e.data), u=new Uint8Array(t.length+n.length); u.set(t); u.set(n,t.length); t=u; for(;;){ let i=1,l=0,m=1,o; do{ if(i>=t.length) return; o=t[i++]; l+=(o&127)*m; m*=128; }while(o&128); if(t.length<i+l) return; const type=t[0]>>4, q=t.slice(i,i+l); t=t.slice(i+l);
+    if(type===2) envoi(0x82,[0,1,...champ(s),0]); if(type===9){ abonne=true; setTimeout(()=>rendreFin(true),4000); }
+    if(type===3){ const d=q.slice(2+q[0]*256+q[1]); crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},k,d.slice(12)).then(x=>{ if(JSON.parse(dec.decode(x)).ty!=='va') rendreFin(false); }).catch(()=>{}); } } }; }); }
+function annoncer(c){ if(demenage) return; const m={ty:'va',c,t:Date.now()}; demenage=true; envoyer(m,true); setTimeout(()=>envoyer(m,true),900); setTimeout(()=>{ demenage=false; demenager(c,m.t); },1800); }
+async function demenager(c,t){ c=codePropre(c); if(c.length<4||c===code||demenage||!(t>derniereVa)) return; demenage=true; derniereVa=t; try{ const vieux=ws; ws=null; code=c; await preparer(); vuHote=Date.now(); for(const i of S.ordre) vus[i]=Date.now(); vieux?.close(); brancher(); if(!robot){ history.replaceState(null,'','#'+code); mem.s('nbCode',code); mem.s('nbCree',estHote()?1:0); } rendre(); }finally{ demenage=false; } }
+
+if(!robot){ document.body.insertAdjacentHTML('beforeend','<dialog id="regl-dlg" aria-labelledby="regl-titre"><form id="regl-form"><h2 id="regl-titre"></h2><p id="regl-aide"></p><input id="regl-champ" autocomplete="off" spellcheck="false" aria-labelledby="regl-titre"><p id="regl-info" role="status"></p><div class="choix"><button type="button" id="regl-non">Annuler</button><button class="pri" id="regl-oui">Changer</button></div></form></dialog>');
+  const dlg=$('regl-dlg'), ch=$('regl-champ'), info=$('regl-info'); let quoi='';
+  const ouvrir=q=>{ quoi=q; info.textContent=''; const p=q==='pseudo'; $('regl-titre').textContent=p?'Ton nouveau pseudo':'Nouveau code du salon'; $('regl-aide').textContent=p?'Tes points et ta place ne bougent pas.':'De 4 à 10 lettres ou chiffres. Tout le monde suit tout seul. Un mot facile à deviner peut laisser entrer des inconnus.'; ch.maxLength=p?14:10; ch.style.textTransform=p?'':'uppercase'; ch.value=p?pseudo:code; $('regl-oui').disabled=false; dlg.showModal(); ch.select(); };
+  $('ch-pseudo').onclick=()=>ouvrir('pseudo'); $('ch-code').onclick=()=>ouvrir('code'); $('regl-non').onclick=()=>dlg.close();
+  $('regl-form').onsubmit=async e=>{ e.preventDefault(); if(!S) return dlg.close();
+    if(quoi==='pseudo'){ const n=ch.value.trim().slice(0,14); if(!n){ info.textContent='Écris un pseudo.'; return; } if(actifs().some(i=>i!==moi&&norme(S.j[i].n)===norme(n)&&S.j[i].n.toLowerCase()===n.toLowerCase())){ info.textContent='Ce pseudo est déjà pris dans le salon.'; return; }
+      pseudo=n; try{ localStorage.setItem('nbPseudo',n); }catch{} $('pseudo').value=n; if(estHote()){ ajouter(moi,n); diffuser(); } else envoyer({ty:'coucou',n}); dlg.close(); return; }
+    const c=codePropre(ch.value); if(c.length<4){ info.textContent='Il faut au moins 4 lettres ou chiffres.'; return; } if(c===code) return dlg.close();
+    $('regl-oui').disabled=true; info.textContent='Je vérifie que ce code est libre…'; const r=await codeLibre(c).catch(()=>null); $('regl-oui').disabled=false; if(!dlg.open) return;
+    if(r===false) info.textContent='Ce code est déjà utilisé par un autre salon. Essaie autre chose.'; else if(r===null) info.textContent='La connexion ne répond pas. Réessaie.'; else if(S.p!=='salon') info.textContent='Une partie vient de commencer. Change le code au retour au menu.'; else { agir({k:'code',c}); dlg.close(); } }; }
