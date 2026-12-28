@@ -81,7 +81,7 @@ async function lire(d){
   } else if(m.ty==='va'){ if(Math.abs(Date.now()-m.t)<DUREE_VA&&m.t>derniereVa){ if(S) demenager(m.c,m.t); else if(codePropre(m.c)!==code){ derniereVa=m.t; code=codePropre(m.c); const v=ws; ws=null; await preparer(); v?.close(); entre=Date.now(); createur=false; brancher(); } } }
   else if(m.ty==='vu') vus[m.de]=Date.now();
   else if(m.ty==='a'){ vus[m.de]=Date.now(); if(estHote()&&S.j[m.de]&&m.n>(S.ack[m.de]||0)){ S.ack[m.de]=m.n; traiter(m.de,m.a); diffuser(); } }
-  else if(m.ty==='r'&&S?.j[m.de]) voler(m.r,S.j[m.de].n);
+  else if(m.ty==='r'&&S?.j[m.de]) [m.r,...(Array.isArray(m.l)?m.l.slice(0,30):[])].forEach((r,i)=>setTimeout(()=>voler(r,S?.j[m.de]?.n||'?'),i*25));
   else if(m.ty==='c'&&S?.j[m.de]&&typeof m.x==='string') message(S.j[m.de].n,m.x.slice(0,200),false);
   else if(m.ty==='v') recevoirAuto(m);
   else if(m.ty==='t') recevoirTR(m);
@@ -213,7 +213,9 @@ function rendre(){
   if($('temps')) $('temps').style.width=Math.max(0,Math.min(100,(fin-Date.now())/S.duree*100))+'%';
 }
 setInterval(()=>{ if(S&&!$('salon').hidden) rendre(); },250);
-function voler(r,n){ if(!REACS.includes(r)) return; const d=document.createElement('div'); d.className='vol'; d.style.left=10+hasard(70)+'%'; d.innerHTML=r+`<small>${esc(n)}</small>`; document.body.append(d); setTimeout(()=>d.remove(),2400); }
+function voler(r,n){ if(!REACS.includes(r)) return; const d=document.createElement('div'); d.className='vol'; d.style.left=10+hasard(70)+'%'; d.innerHTML=r+`<small>${esc(n)}</small>`; document.body.append(d); setTimeout(()=>d.remove(),2400); const l=document.getElementsByClassName('vol'); if(l.length>90) l[0].remove(); }
+// Émojis sans limite : le premier part tout de suite, les suivants sont groupés toutes les 120 ms pour ne pas noyer la connexion
+let rafale=null; function partirEmo(r){ voler(r,'toi'); if(rafale){ if(rafale.length<30) rafale.push(r); return; } envoyer({ty:'r',r}); rafale=[]; setTimeout(function vider(){ const l=rafale; if(!l.length||!S){ rafale=null; return; } rafale=[]; envoyer({ty:'r',r:l[0],l:l.slice(1)}); setTimeout(vider,120); },120); }
 
 /* ---------- Dessin ---------- */
 const COUL=['#111111','#e63946','#f4a261','#ffd60a','#2a9d5c','#2b7fff','#9b5de5','#8d5a35','#ffffff'], TAILLES=[6,14,34];
@@ -263,9 +265,9 @@ $('plus').onclick=()=>{ const o=$('emojis').hidden; $('emojis').hidden=!o; $('pl
 $('regler').onclick=()=>{ iDix=iDix<0?0:-1; barreEmo(); };
 $('dix').onclick=$('grille').onclick=e=>{ if(e.target.tagName!=='BUTTON') return; const r=e.target.textContent;
   if(iDix>=0){ if(e.currentTarget===$('dix')) iDix=dix.indexOf(r); else { const v=dix.indexOf(r); if(v>=0) dix[v]=dix[iDix]; dix[iDix]=r; iDix=(iDix+1)%10; try{ localStorage.setItem('nb-dix',JSON.stringify(dix)); }catch{} } barreEmo(); return; }
-  if(Date.now()-(loc.re||0)<300) return; loc.re=Date.now(); voler(r,'toi'); envoyer({ty:'r',r}); };
+  partirEmo(r); };
 // Raccourcis clavier : touches 1 à 9 puis 0 (rangée du haut, même sans Maj) = les 10 émojis de la barre ; un jeu qui utilise ces touches (dino : pièges) passe avant
-document.addEventListener('keydown',e=>{ const m=/^Digit(\d)$/.exec(e.code); if(!m||!S||iDix>=0||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,dialog')||S.p!=='salon'&&S.p!=='bilan'&&CODES[S.jeu]?.[e.code]) return; e.preventDefault(); $('dix').children[(+m[1]+9)%10].click(); });
+document.addEventListener('keydown',e=>{ const m=/^Digit(\d)$/.exec(e.code); if(!m||!S||iDix>=0||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,dialog')||S.p!=='salon'&&S.p!=='bilan'&&CODES[S.jeu]?.[e.code]) return; e.preventDefault(); $('dix').children[(+m[1]+9)%10].click(); });
 barreEmo();
 $('menu').onclick=()=>{ if(S.p==='bilan'||confirm('Arrêter ce jeu pour tout le monde ?')) agir({k:'menu'}); };
 $('inviter').onclick=async()=>{ const url=location.origin+location.pathname+'#'+code; try{ if(navigator.share&&matchMedia('(pointer:coarse)').matches) return await navigator.share({title:'Viens jouer !',text:'Viens jouer avec moi, code '+code,url}); await navigator.clipboard.writeText(url); $('net').textContent='Lien copié !'; setTimeout(()=>{ if($('net').textContent==='Lien copié !') $('net').textContent=''; },2500); }catch(e){ if(e.name!=='AbortError') prompt('Copie ce lien :',url); } };
