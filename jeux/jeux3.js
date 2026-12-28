@@ -1,5 +1,5 @@
 'use strict';
-/* Autos-tamponneuses : rouge contre bleu (et les autres couleurs si on est plus de deux), 16 niveaux.
+/* Autos-tamponneuses : rouge contre bleu (et les autres couleurs si on est plus de deux), 30 niveaux.
    Chacun calcule sa propre voiture et envoie sa position ; un choc vu d'un seul côté est signalé à l'autre.
    L'arbitre ne reçoit que les KO et décide du gagnant. Le terrain fait 800 sur 800.
    Forme = [x,y,rayon] pour un rond, [x,y,largeur,hauteur] pour un rectangle. */
@@ -21,7 +21,21 @@ const PISTES=[
  {n:'Les quatre îles',f:'#4f9a6c',sol:[[190,190,150],[610,190,150],[190,610,150],[610,610,150],[190,140,420,100],[190,560,420,100],[140,190,100,420],[560,190,100,420]]},
  {n:'Le mini-ring',f:'#a34646',sol:[[400,400,235]]},
  {n:'Patinoire à scies',f:'#a9dff5',sol:CARRE,glace:1,scie:[[400,400,210,1.1,0,34],[400,400,210,1.1,2.094,34],[400,400,210,1.1,4.189,34]]},
- {n:'Le chaos',f:'#5b3a6e',sol:ROND,trou:[[400,130,42],[400,670,42]],bump:[[180,400,34],[620,400,34]],lave:[[400,400,62]],barre:[[400,400,165,-1.4]],scie:[[400,400,270,.8,.8,28]]}
+ {n:'Le chaos',f:'#5b3a6e',sol:ROND,trou:[[400,130,42],[400,670,42]],bump:[[180,400,34],[620,400,34]],lave:[[400,400,62]],barre:[[400,400,165,-1.4]],scie:[[400,400,270,.8,.8,28]]},
+ {n:'Le cœur',f:'#b8456b',sol:[[255,270,190],[545,270,190],[175,300,450,230],[265,500,270,130],[340,600,120,120]]},
+ {n:'Le sablier',f:'#a8793a',sol:[[60,40,680,230],[60,530,680,230],[280,240,240,320]]},
+ {n:'Le serpent',f:'#4c8f5f',sol:[[60,60,680,170],[60,60,170,430],[60,320,680,170],[570,320,170,430],[60,580,680,170]]},
+ {n:'Les tapis fous',f:'#54546b',sol:CARRE,tapis:[[60,70,680,130,1],[60,335,680,130,-1],[60,600,680,130,1]]},
+ {n:'Le volcan',f:'#6b3f35',sol:ROND,lave:[[400,400,120]],bump:[[400,190,30],[400,610,30],[190,400,30],[610,400,30]]},
+ {n:'Le moulin double',f:'#5f7f4a',sol:CARRE,barre:[[240,240,140,1.3],[560,560,140,-1.3]]},
+ {n:'Le labyrinthe',f:'#59648a',sol:CARRE,mur:[[400,180,34],[400,270,34],[400,530,34],[400,620,34],[180,400,34],[270,400,34],[530,400,34],[620,400,34]]},
+ {n:'La banquise trouée',f:'#8fcbe8',sol:ROND,glace:1,trou:[[400,400,70],[250,250,40],[550,550,40],[550,250,40],[250,550,40]]},
+ {n:'Le couloir',f:'#7a5a86',sol:[[30,260,740,280]],scie:[[400,400,90,1.6,0,28]]},
+ {n:'Le casino',f:'#1f7a55',sol:ROND,bump:[[400,400,46],[400,220,30],[400,580,30],[220,400,30],[580,400,30],[275,275,26],[525,525,26]]},
+ {n:'Les trois bulles',f:'#3d73a8',sol:[[400,215,185],[215,540,185],[585,540,185],[320,380,160,150]]},
+ {n:'La fonderie',f:'#5d5148',sol:CARRE,lave:[[200,200,60],[600,200,60],[200,600,60],[600,600,60]],barre:[[400,400,130,1.6]]},
+ {n:'Le grand huit',f:'#96527f',sol:[[400,225,190],[400,575,190]],trou:[[400,225,55],[400,575,55]]},
+ {n:'L\'apocalypse',f:'#40304f',sol:CARRE,glace:1,trou:[[150,150,42],[650,650,42]],lave:[[650,150,46],[150,650,46]],barre:[[400,400,150,1.8]],scie:[[400,400,250,-.9,0,30],[400,400,250,-.9,3.14,30]]}
 ];
 const dansForme=(s,x,y)=>s.length===3?Math.hypot(x-s[0],y-s[1])<s[2]:x>s[0]&&x<s[0]+s[2]&&y>s[1]&&y<s[1]+s[3];
 const dansUne=(l,x,y)=>!!l&&l.some(s=>dansForme(s,x,y)), auSol=(p,x,y)=>dansUne(p.sol,x,y)&&!dansUne(p.trou,x,y);
@@ -38,7 +52,7 @@ function departAuto(p,i,n){ const g=Math.PI+i/n*2*Math.PI, vx=400+Math.cos(g)*26
 const RA=27; let V=null;
 const COURSE=45000, zoneA=t=>t<20?999:Math.max(110,560-(t-20)*20);
 { const reste={...JEUX}; for(const k in JEUX) delete JEUX[k];
-Object.assign(JEUX,{voitures:{ico:'🚗',nom:'Autos-tamponneuses',txt:'Rouge contre bleu : fonce et éjecte l\'autre ! 16 niveaux',
+Object.assign(JEUX,{voitures:{ico:'🚗',nom:'Autos-tamponneuses',txt:'Rouge contre bleu : fonce et éjecte l\'autre ! 30 niveaux',
   init(e){ e.q=[...actifs()]; e.w={}; e.i=0; e.n=0; phase('piste',20000); },
   manche(e){ e.m={}; e.clos=0; e.g=null; phase('pret',2600); },
   action(e,p,a){

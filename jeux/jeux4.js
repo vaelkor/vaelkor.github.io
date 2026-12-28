@@ -79,8 +79,12 @@ function passer(m){ const b=W.b; if(W.pr===moi&&(m.k===0?b.y<400&&b.vy<0:b.y>400
 function suivreDoigt(m,dt,vit,yLibre){ const s=m.k?-1:1, ox=m.x, oy=m.y; if(doigt.abs){ const [x,y]=doigt.abs; m.x=s>0?x:800-x; if(yLibre) m.y=s>0?y:800-y; } m.x+=doigt.dx*s; if(yLibre) m.y+=doigt.dy*s; doigt.dx=doigt.dy=0; const kx=(touches.d?1:0)-(touches.g?1:0), ky=(touches.b?1:0)-(touches.h?1:0); if(kx||ky){ doigt.abs=null; m.x+=kx*s*vit*dt; if(yLibre) m.y+=ky*s*vit*dt; } return [ox,oy]; }
 
 /* ---------- Circuits ---------- */
-const CIRCUITS=[[[150,650],[120,250],[300,110],[430,300],[600,130],[700,400],[560,560],[680,690],[400,700]],[[400,690],[140,660],[110,400],[250,330],[250,130],[560,110],[690,250],[500,380],[690,560],[600,690]],[[400,700],[120,690],[110,480],[380,480],[380,330],[120,300],[130,110],[500,110],[690,180],[560,330],[690,480],[680,690]]].map(l=>{ const r=[]; l.forEach((_,i)=>{ const [a,b,c,d]=[-1,0,1,2].map(k=>l[(i+k+l.length)%l.length]); for(let k=0;k<12;k++){ const t=k/12, f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t); r.push([f(0),f(1)]); } }); return r; });
-const LARGE=48, TOURS=4, circuit=e=>CIRCUITS[(e.i+e.gr)%3];
+const CIRCUITS=[[[150,650],[120,250],[300,110],[430,300],[600,130],[700,400],[560,560],[680,690],[400,700]],[[400,690],[140,660],[110,400],[250,330],[250,130],[560,110],[690,250],[500,380],[690,560],[600,690]],[[400,700],[120,690],[110,480],[380,480],[380,330],[120,300],[130,110],[500,110],[690,180],[560,330],[690,480],[680,690]],
+ [[400,690],[130,660],[110,400],[130,130],[400,110],[670,130],[690,400],[670,660]],
+ [[400,700],[170,680],[110,520],[280,400],[110,270],[180,110],[400,230],[620,110],[690,270],[520,400],[690,520],[630,680]],
+ [[420,700],[120,690],[120,560],[540,540],[560,430],[130,400],[120,250],[170,110],[640,110],[700,250],[690,560],[660,690]],
+ [[400,700],[250,540],[110,690],[100,380],[260,300],[130,120],[420,110],[560,270],[700,130],[690,430],[540,480],[690,680]]].map(l=>{ const r=[]; l.forEach((_,i)=>{ const [a,b,c,d]=[-1,0,1,2].map(k=>l[(i+k+l.length)%l.length]); for(let k=0;k<12;k++){ const t=k/12, f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t); r.push([f(0),f(1)]); } }); return r; });
+const LARGE=48, TOURS=4, circuit=e=>CIRCUITS[(e.i+e.gr)%CIRCUITS.length];
 function dessinCircuit(x,l){ x.fillStyle='#2f6b45'; x.fillRect(0,0,800,800); x.lineJoin='round'; const trait=(w,c,d=[])=>{ x.setLineDash(d); x.lineWidth=w; x.strokeStyle=c; x.beginPath(); l.forEach(p=>x.lineTo(...p)); x.closePath(); x.stroke(); x.setLineDash([]); }; trait(LARGE*2+14,'#f7f4ff'); trait(LARGE*2+14,'#e63946',[26,26]); trait(LARGE*2,'#474b5c'); trait(3,'#ffffff55',[18,22]);
   const [a,b]=[l[0],l[1]], g=Math.atan2(b[1]-a[1],b[0]-a[0]); x.save(); x.translate(...a); x.rotate(g); for(let i=0;i<2;i++) for(let j=0;j<12;j++){ x.fillStyle=(i+j)%2?'#fff':'#111'; x.fillRect(i*8-8,j*8-48,8,8); } x.restore(); }
 
@@ -112,7 +116,7 @@ Object.assign(JEUX,{voitures:DEB,
   pas(m,dt,t){ const [x,y]=dirige(), c=m.gl>t?.35:1; if(x||y) m.a=angle(m.a+angle(Math.atan2(y,x)-m.a)*Math.min(1,dt*11)); m.vx+=x*880*c*dt; m.vy+=y*880*c*dt; if(t>m.hs&&appui(t)){ m.hs=t+1700; m.vx+=Math.cos(m.a)*480; m.vy+=Math.sin(m.a)*480; } const f=Math.exp(-3.1*dt); m.vx*=f; m.vy*=f; m.x+=m.vx*dt; m.y+=m.vy*dt; chocs(m,42,260,(lui,mien)=>[lui*1.5+mien*.45+70,0],t); if(Math.hypot(m.x-400,m.y-400)>rayonSumo(W.t)) finirTR(m,1); },
   dessin(x,t,dt,e){ const r=rayonSumo(W.t); x.fillStyle='#4a2d23'; x.fillRect(0,0,800,800); x.fillStyle='#d9b27c'; x.fillRect(50,50,700,700); x.fillStyle='#fff3d6'; forme(x,[400,400,r+12]); x.fillStyle='#e5c48f'; forme(x,[400,400,r]); x.fillStyle='#fff'; x.fillRect(340,365,10,70); x.fillRect(450,365,10,70);
    for(const i of e.q){ const o=W.j[i], k=chute(o,t); if(!k) continue; x.save(); x.translate(o.x,o.y); x.rotate(o.a); x.scale(k,k); x.fillStyle='#0004'; forme(x,[4,6,43]); x.fillStyle='#f2c199'; forme(x,[24,-31,14]); forme(x,[24,31,14]); forme(x,[0,0,42]); x.strokeStyle=o.coul; x.lineWidth=13; x.beginPath(); x.arc(0,0,36,0,7); x.stroke(); x.fillStyle='#f7d0ad'; forme(x,[6,0,20]); x.fillStyle='#1b1626'; forme(x,[-2,0,14]); forme(x,[-14,0,7]); x.restore(); if(!o.mort) etiquette(x,o,i,54); } }}),
- course:tempsReel('course',{ico:'🏁',nom:'Course de voitures',txt:'3 circuits, 4 tours : premier arrivé !',arrivee:1,but:2,duree:120000,pc:'Flèches ou ZQSD pour conduire. Freine avant les virages, sinon tu sors de la route !',
+ course:tempsReel('course',{ico:'🏁',nom:'Course de voitures',txt:'7 circuits, 4 tours : premier arrivé !',arrivee:1,but:2,duree:120000,pc:'Flèches ou ZQSD pour conduire. Freine avant les virages, sinon tu sors de la route !',
   depart(k,n,e){ const l=circuit(e), i=l.length-3-(k>>1)*4, [x,y]=l[i], q=l[i+1], g=Math.atan2(q[1]-y,q[0]-x), c=k%2?22:-22; return {x:x-Math.sin(g)*c,y:y+Math.cos(g)*c,a:g,av:-(l.length-i)}; },
   pas(m,dt,t){ const l=circuit(S.e), N=l.length; let gaz, tour; const [x,y]=dirige(); if(stick.id!==null){ const d=x||y?angle(Math.atan2(y,x)-m.a):0; tour=Math.max(-1,Math.min(1,d*5)); gaz=Math.min(1,Math.hypot(x,y))*(Math.abs(d)>2?.45:1); } else { gaz=(touches.h?1:0)-(touches.b?.6:0); tour=((touches.d?1:0)-(touches.g?1:0))*(gaz<0?-1:1); }
    let dm=1e9, mi=m.av; for(let k=-3;k<=9;k++){ const p=l[((m.av+k)%N+N)%N], d=Math.hypot(m.x-p[0],m.y-p[1]); if(d<dm){ dm=d; mi=m.av+k; } } if(mi>m.av) m.av=mi; const herbe=dm>LARGE+6;
@@ -209,7 +213,19 @@ const GOLF=[
  {d:[220,710],t:[220,90],m:[[220,560,38],[110,420,34],[330,420,34],[220,280,38]]},
  {d:[80,110],t:[80,690],m:[[24,220,250,28],[166,400,250,28],[24,580,250,28]]},
  {d:[220,720],t:[220,120],m:[[24,360,150,36],[266,360,150,36],[190,210,60,26]]},
- {d:[360,710],t:[80,100],m:[[24,560,150,30],[240,430,176,30],[24,300,190,30],[270,170,30,110]]}];
+ {d:[360,710],t:[80,100],m:[[24,560,150,30],[240,430,176,30],[24,300,190,30],[270,170,30,110]]},
+ {d:[220,710],t:[220,90],m:[[24,540,170,26],[246,540,170,26],[24,320,170,26],[246,320,170,26]]},
+ {d:[80,710],t:[360,710],m:[[205,330,30,446],[110,200,220,26]]},
+ {d:[220,710],t:[220,240],m:[[140,320,160,26],[140,150,26,170],[274,150,26,170]]},
+ {d:[80,710],t:[360,90],m:[[24,600,200,26],[216,460,200,26],[24,320,200,26],[216,180,200,26]]},
+ {d:[220,710],t:[220,100],m:[[220,400,85],[90,230,30],[350,230,30],[90,570,30],[350,570,30]]},
+ {d:[360,100],t:[80,700],m:[[180,24,28,480],[260,560,156,28]]},
+ {d:[220,710],t:[60,60],m:[[24,140,120,26],[190,90,26,200],[120,420,200,34]]},
+ {d:[220,400],t:[220,80],m:[[100,280,240,28],[100,280,28,200],[312,280,28,200]]},
+ {d:[70,710],t:[370,710],m:[[130,610,26,166],[284,610,26,166],[200,470,40,90]]},
+ {d:[220,710],t:[380,400],m:[[290,300,28,200],[120,520,170,28],[60,200,170,28]]},
+ {d:[60,60],t:[380,740],m:[[120,24,26,330],[220,446,26,330],[320,24,26,330]]},
+ {d:[220,720],t:[220,80],m:[[70,580,26],[150,500,26],[230,580,26],[310,500,26],[380,580,26],[110,300,26],[200,220,26],[290,300,26],[370,220,26]]}];
 const mondeGolf=e=>{ const g=GOLF[e.h[e.i]]; return {x0:24,y0:24,x1:416,y1:776,R:10,trous:[g.t],rt:17,murs:g.m,frein:230,reb:.78,vmax:560}; };
 function lancerBille(l,i,a,v,w){ const b=l.map(p=>({x:p[0],y:p[1],k:p[2]||0,vx:0,vy:0})); b[i].vx=Math.cos(a)*v; b[i].vy=Math.sin(a)*v; return {b,w,t:0,fini:false,premier:0,rentrees:[]}; }
 function avancer(s){ const w=s.w, h=1/240, R=w.R; let bouge=false; s.t+=h;
