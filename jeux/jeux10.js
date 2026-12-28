@@ -1,7 +1,15 @@
 'use strict';
 // Sept jeux piquants : phrases à trous, le message qui tue, le thermomètre, compatibles, vrai ou mytho, les dés, le rencard.
 // Même modèle que jeux9.js ; tout texte écrit par un joueur passe par esc().
-const CARTES_MAIN=6, troue=(q,c)=>TROUS[q].replace('___',`<b class="pose">${c===undefined?'……':CARTES[c]}</b>`);
+const CARTES_MAIN=6, laCarte=(q,c)=>typeof c==='number'?CARTES[TROUS[q][1]][c]??'?':String(c);
+/* Pose la carte dans la phrase en accordant « de » et « à » : de + un = d’un, de + des = de, de + le = du, à + le = au… */
+function troue(q,c){ let p=TROUS[q][0], t=c===undefined?'……':laCarte(q,c); const m=/(^|\s)(de|à) ___/.exec(p);
+  if(m&&c!==undefined){ let d=m[2]; const r=(de,x)=>{ d=de; t=t.slice(x); }; if(d==='de'){ if(/^les /i.test(t)) r('des ',4); else if(/^le /i.test(t)) r('du ',3); else { if(/^(des|du) /i.test(t)) t=t.replace(/^\S+ /,''); else if(/^de (la |l[’'])/i.test(t)) t=t.slice(3); d=/^[aeiouyàâéèêëîïôûœ]/i.test(t)?'d’':'de '; } } else if(/^les /i.test(t)) r('aux ',4); else if(/^le /i.test(t)) r('au ',3); else d='à '; p=p.replace(m[2]+' ___',d+'___'); }
+  return p.replace('___',()=>`<b class="pose">${esc(t)}</b>`); }
+/* La case « autre chose » des jeux à choix (data-f="1" : part comme une réponse écrite) */
+const autre=(t='Autre chose ? Écris ta réponse…',max=60)=>saisie(t,max).replace('id="rep"','id="rep" class="autre"');
+const ditR=(l,x)=>typeof x==='string'?'✍️ '+esc(x):l[x];
+const pareil=x=>typeof x==='string'?norme(x):x;
 const notes5=t=>`<p class="centre">${t}</p><div class="notes">${[1,2,3,4,5].map(n=>`<button data-a='{"c":${n}}' aria-label="${n} sur 5">${n}<br>🔥</button>`).join('')}</div>`;
 /* Chacun propose, puis on note chaque proposition sans savoir de qui elle est. */
 const proposer=(o)=>({ico:o.ico,nom:o.nom,txt:o.txt,
@@ -20,11 +28,10 @@ const proposer=(o)=>({ico:o.ico,nom:o.nom,txt:o.txt,
    return {a,r:e.l.map(i=>`<div class="rang gr"><span>${e.m[i]&&e.m[i]===e.m[e.l[0]]?'🏆 ':''}${nom(i)} · ${(+e.m[i]).toFixed(1).replace('.',',')} 🔥</span><b>${o.montrer(e,i)}</b></div>`).join('')||'<h2 class="centre">Personne n’a osé ! 🐔</h2>'}; }});
 Object.assign(JEUX,{
  trous:proposer({ico:'🃏',nom:'Phrases à trous',txt:'Pose ta pire carte dans la phrase',banque:'TROUS',liste:TROUS,n:6,duree:45000,
-  debut(e){ e.h={}; e.p=[]; },
-  tour(e){ for(const i of actifs()){ const h=e.h[i]??=[]; while(h.length<CARTES_MAIN){ if(!e.p.length){ const pris=new Set(Object.values(e.h).flat()); e.p=melange([...CARTES.keys()].filter(k=>!pris.has(k))); } h.push(e.p.pop()); } } },
-  lire(e,p,a){ const h=e.h[p], k=h?.indexOf(a.c)??-1; if(k<0) return; h.splice(k,1); return a.c; },
+  tour(e){ const a=actifs(), k=TROUS[e.q[e.i]][1], l=CARTES[k], n=Math.min(CARTES_MAIN,Math.floor(l.length/a.length)), p=tirerNeuf('CARTES'+k,l.length,n*a.length); e.h={}; a.forEach((i,x)=>e.h[i]=p.slice(x*n,x*n+n)); },
+  lire(e,p,a){ if(!e.h[p]) return; if(e.h[p].includes(a.c)) return a.c; return propre(a.x,60)||undefined; },
   sujet:e=>`<h2>${troue(e.q[e.i])}</h2>`,
-  saisir:e=>e.h[moi]?`<p class="centre">Choisis ta carte</p><div class="main10">${e.h[moi].map(c=>`<button data-a='{"c":${+c}}'>${CARTES[c]}</button>`).join('')}</div>`:'<p class="centre">Tu joueras à la prochaine manche !</p>',
+  saisir:e=>e.h[moi]?`<p class="centre">Choisis ta carte, ou écris la tienne</p><div class="main10">${e.h[moi].map(c=>`<button data-a='{"c":${+c}}'>${esc(CARTES[TROUS[e.q[e.i]][1]][c])}</button>`).join('')}</div>${autre('Ma carte à moi…')}`:'<p class="centre">Tu joueras à la prochaine manche !</p>',
   montrer:(e,i)=>troue(e.q[e.i],e.t[i])}),
  texto:proposer({ico:'📱',nom:'Le message qui tue',txt:'Ton crush t’écrit… réponds !',banque:'TEXTOS',liste:TEXTOS,n:4,duree:70000,
   lire(e,p,a){ return propre(a.x,140)||undefined; }, sujet:e=>`<h2>${TEXTOS[e.q[e.i]]}</h2>`, saisir:()=>saisie('Ta réponse…',140), montrer:(e,i)=>`« ${esc(e.t[i])} »`}),
@@ -40,15 +47,15 @@ Object.assign(JEUX,{
  compat:{ico:'💞',nom:'Compatibles ?',txt:'10 questions, et votre pourcentage',
   init(e){ e.i=0; e.q=tirerNeuf('COMPAT',COMPAT.length,10); e.s=0; e.n=0; this.tour(e); },
   tour(e){ if(actifs().length<2) return terminer(); e.r={}; phase('vote',20000); },
-  action(e,p,a){ if(S.p==='vote'&&e.r[p]===undefined&&[0,1,2,3].includes(a.c)){ e.r[p]=a.c; if(tous(e.r)) this.res(e); } },
-  res(e){ const v=Object.values(e.r); let paires=0; for(const p in e.r){ const x=v.filter(c=>c===e.r[p]).length-1; paires+=x; if(x) gagner(p,x*20/(v.length-1)); } if(v.length>1){ e.n++; e.s+=paires/(v.length*(v.length-1)); } phase('res',4500); },
+  action(e,p,a){ if(S.p==='vote'&&e.r[p]===undefined){ const x=[0,1,2,3].includes(a.c)?a.c:norme(propre(a.x,40))&&propre(a.x,40); if(!x&&x!==0) return; e.r[p]=x; if(tous(e.r)) this.res(e); } },
+  res(e){ const v=Object.values(e.r).map(pareil); let paires=0; for(const p in e.r){ const x=v.filter(c=>c===pareil(e.r[p])).length-1; paires+=x; if(x) gagner(p,x*20/(v.length-1)); } if(v.length>1){ e.n++; e.s+=paires/(v.length*(v.length-1)); } phase('res',4500); },
   fin(e){ if(S.p==='vote') this.res(e); else if(S.p==='res'){ if(++e.i<10) this.tour(e); else phase('note',9000); } else terminer(); },
   vue(e){ const pc=e.n?Math.round(e.s/e.n*100):0;
    if(S.p==='note') return {a:`<div class="carte centre"><p>Vous êtes compatibles à</p><div class="gros">${pc} %</div><h2>${pc>=80?'💍 Mariez-vous direct !':pc>=60?'💘 Il se passe un truc…':pc>=40?'😏 Ça peut marcher':pc>=20?'😬 Les opposés s’attirent, il paraît':'🧊 Restez potes'}</h2><p>C’est scientifique (non).</p></div>`};
    const q=COMPAT[e.q[e.i]], a=`<p class="centre">${e.i+1} sur 10 · ${pc} % pour l’instant</p><div class="carte centre"><h2>${q[0]}</h2></div>`;
    if(S.p==='vote'&&e.r[moi]!==undefined) return {a,b:attente(e)};
-   if(S.p==='vote') return {a,b:`<div class="choix">${q.slice(1).map((o,i)=>`<button data-a='{"c":${i}}'>${o}</button>`).join('')}</div>`};
-   const v=Object.values(e.r), ok=v.length>1&&new Set(v).size===1; return {a,b:`<h2 class="centre">${ok?'💞 Pareil !':'💔 Pas pareil…'}</h2>${S.ordre.filter(i=>e.r[i]!==undefined).map(i=>rang(nom(i),q[1+e.r[i]])).join('')}`}; }},
+   if(S.p==='vote') return {a,b:`<div class="choix">${q.slice(1).map((o,i)=>`<button data-a='{"c":${i}}'>${o}</button>`).join('')}</div>`,o:autre()};
+   const v=Object.values(e.r).map(pareil), ok=v.length>1&&new Set(v).size===1; return {a,b:`<h2 class="centre">${ok?'💞 Pareil !':'💔 Pas pareil…'}</h2>${S.ordre.filter(i=>e.r[i]!==undefined).map(i=>rang(nom(i),ditR(q.slice(1),e.r[i]))).join('')}`}; }},
  mytho:{ico:'🤥',nom:'Vrai ou mytho ?',txt:'Raconte… l’autre y croit ou pas ?',
   init(e){ const a=actifs(); e.l=file(a,a.length<4?a.length*2:a.length); e.q=tirerNeuf('MYTHOS',MYTHOS.length,e.l.length); e.i=0; this.tour(e); },
   tour(e){ while(e.i<e.l.length&&!present(e.l[e.i])) e.i++; if(e.i>=e.l.length||actifs().length<2) return terminer(); e.c=e.l[e.i]; e.r={}; e.v=-1; e.x=''; phase('ecrit',100000); },
@@ -73,14 +80,14 @@ Object.assign(JEUX,{
  rencard:{ico:'🌹',nom:'Le rencard',txt:'À deux, sauvez le rendez-vous !',
   init(e){ e.i=0; e.q=tirerNeuf('RENCARDS',RENCARDS.length,8); e.a=50; this.tour(e); },
   tour(e){ if(actifs().length<2) return terminer(); e.r={}; e.o=melange([0,1,2]); phase('vote',25000); },
-  action(e,p,a){ if(S.p==='vote'&&e.r[p]===undefined&&[0,1,2].includes(a.c)){ e.r[p]=a.c; if(tous(e.r)) this.res(e); } },
-  res(e){ const v=Object.values(e.r); let d=v.length?v.reduce((s,c)=>s+[14,5,-16][c],0)/v.length:-10; if(v.length>1&&new Set(v).size===1&&v[0]<2) d+=5; e.g=Math.round(d); e.a=Math.max(0,Math.min(100,e.a+e.g)); for(const p in e.r) gagner(p,[15,8,0][e.r[p]]); phase('res',6000); },
+  action(e,p,a){ if(S.p==='vote'&&e.r[p]===undefined){ const x=[0,1,2].includes(a.c)?a.c:propre(a.x,60); if(!x&&x!==0) return; e.r[p]=x; if(tous(e.r)) this.res(e); } },
+  res(e){ const v=Object.values(e.r).map(x=>typeof x==='string'?1:x); let d=v.length?v.reduce((s,c)=>s+[14,5,-16][c],0)/v.length:-10; if(v.length>1&&new Set(v).size===1&&v[0]<2) d+=5; e.g=Math.round(d); e.a=Math.max(0,Math.min(100,e.a+e.g)); for(const p in e.r) gagner(p,[15,8,0][e.r[p]]??10); phase('res',6000); },
   fin(e){ if(S.p==='vote') this.res(e); else if(S.p==='res'){ if(++e.i<8&&e.a>0) this.tour(e); else { for(const p of actifs()) gagner(p,e.a/2); phase('note',9000); } } else terminer(); },
   vue(e){ const j=`<div class="amour10" role="img" aria-label="Amour ${+e.a} sur 100"><i style="width:${+e.a}%"></i><b>💗 ${+e.a}</b></div>`;
    if(S.p==='note') return {a:j,b:`<div class="carte centre"><div class="gros">${e.a>=85?'💍':e.a>=60?'💘':e.a>=30?'🤝':'💔'}</div><h2>${e.a>=85?'Coup de foudre, le mariage est samedi !':e.a>=60?'Un deuxième rencard est prévu !':e.a>=30?'Vous finissez bons amis.':'Catastrophe : bloqué partout.'}</h2></div>`};
    const q=RENCARDS[e.q[e.i]], a=`<p class="centre">Scène ${e.i+1} sur 8</p>${j}<div class="carte centre"><h2>${q[0]}</h2></div>`;
-   if(S.p==='vote') return {a,b:e.r[moi]===undefined?`<div class="main10">${e.o.map(c=>`<button data-a='{"c":${+c}}'>${q[1+c]}</button>`).join('')}</div>`:attente(e)};
-   return {a,b:`<h2 class="centre">${e.g>0?'💗 +'+(+e.g):'💔 '+(+e.g)}</h2>${S.ordre.filter(i=>e.r[i]!==undefined).map(i=>rang(nom(i)+' '+['😍','🤪','💀'][e.r[i]],q[1+e.r[i]])).join('')}`,f:'<p class="aidec">Le même bon choix : bonus d’amour.</p>'}; }}
+   if(S.p==='vote') return {a,b:e.r[moi]===undefined?`<div class="main10">${e.o.map(c=>`<button data-a='{"c":${+c}}'>${q[1+c]}</button>`).join('')}</div>`:attente(e),...(e.r[moi]===undefined?{o:autre('Moi, je ferais plutôt…')}:{})};
+   return {a,b:`<h2 class="centre">${e.g>0?'💗 +'+(+e.g):'💔 '+(+e.g)}</h2>${S.ordre.filter(i=>e.r[i]!==undefined).map(i=>rang(nom(i)+' '+(['😍','🤪','💀'][e.r[i]]??'🎭'),ditR(q.slice(1),e.r[i]))).join('')}`,f:'<p class="aidec">Le même bon choix : bonus d’amour.</p>'}; }}
 });
 document.head.insertAdjacentHTML('beforeend',`<style>.pose{color:var(--j)}.main10{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.main10 button{min-height:62px;line-height:1.25}
 .dix10{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}.dix10 button{padding:14px 0;font-size:1.15rem}.des10{display:grid;gap:8px}.des10 .carte{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px 16px}.des10 i{font-style:normal;font-size:1.7rem}
