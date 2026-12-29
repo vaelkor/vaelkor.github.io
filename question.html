@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Question importante</title>
 <meta name="claude:search" content="Un faux quiz drôle où le bouton Non se fait remplacer par Oui dès qu'on s'en approche, suivi d'un mini-jeu de nuit où l'on attrape des étoiles qui tombent avec une lune. Chaque étoile attrapée affiche un petit message, et un mot final apparaît à la fin.">
@@ -84,6 +85,7 @@ non.addEventListener('pointerdown',declenche);
 non.addEventListener('click',declenche);
 non.addEventListener('focus',()=>declenche());
 oui.addEventListener('click',()=>show('intro'));
+if(location.hash==='#jeu')show('intro');
 
 /* JEU : attraper les étoiles */
 const mots=['Ton sourire : 10/10, aucune note plus haute n\'existe.','Tu rends les journées nulles beaucoup moins nulles.','Ton rire est contagieux. Dans le bon sens.','T\'es drôle sans même essayer.','Parler avec toi, c\'est le meilleur moment de la journée.','Ton style : validé par les experts.','T\'as une énergie qui fait du bien.','Même la lune est un peu jalouse.','Quelqu\'un pense que t\'es incroyable. (C\'est vrai.)','Dernière étoile... la plus importante.'];

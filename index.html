@@ -248,6 +248,35 @@ footer .page{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 
 <footer><div class="page"><span id="pied"></span><a href="#">↑ Haut de page</a></div></footer>
 
+<!-- coin privé : la liste est chiffrée, elle n'apparaît qu'avec le bon mot de passe -->
+<div class="page" id="prive" style="padding:0 0 40px">
+ <form id="p-form" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap">
+  <label for="p-mdp" style="color:var(--faible);font-size:13px">dev</label>
+  <input id="p-mdp" type="password" inputmode="numeric" autocomplete="off" style="width:110px;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--ligne2);background:var(--surface);color:var(--texte)">
+  <button type="submit" class="petit-btn">OK</button>
+  <span id="p-etat" style="color:var(--faible);font-size:13px" role="status"></span>
+ </form>
+ <div id="p-liste" style="display:none;margin-top:20px;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))"></div>
+</div>
+<script>
+{
+const P={s:'3GfIfuYOtTEEpabOZrumvw==',i:'aLvt7n8YZMvxuB15',c:'0nOLU2yrwNCwBQPQB3aHehb5Z0eMl2P4VGliCXoHfMvCKeSrsr27n0JM24m9KcFuV5isKcoSq2u0vRFQ4d9QovLVazfTKaiNLNFTzcBT4TArQ6e/1yTXoK3JaDomBzOZU0+5CcEvDRGfx+tKHP8BUbttq4mD7cVD01yAeXG90Rc9M9LUg1EtgUJyM5wji4wmahDj2pFKfXwlRkKsnvifiMlfntBOBIHhx1Obo2Ve7xa3jNrbPAbuLtl88zBCwaCHPO1rScdOaM840cYFOJOscBDZZLK0ryWUCiLsOpbqO2GbJwEuczntzjjo4LkH2BdaiqmFDIVcifDFHJIZCeYfQiahIEqLjQF/CxSJWPtSbZjCipaeghnK'};
+const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+document.getElementById('p-form').addEventListener('submit',async e=>{
+ e.preventDefault();const etat=document.getElementById('p-etat'),mdp=document.getElementById('p-mdp').value;
+ try{
+  const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(mdp),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(P.s),iterations:200000,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+  const l=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(P.i)},k,b(P.c))));
+  const box=document.getElementById('p-liste');box.textContent='';
+  l.forEach(p=>{const a=document.createElement('a');a.href=p.u;a.className='boite';a.style.cssText='display:block;text-decoration:none;color:inherit';
+   const h=document.createElement('h3');h.textContent=p.t;const d=document.createElement('p');d.textContent=p.d;d.style.color='var(--doux)';a.append(h,d);box.append(a)});
+  box.style.display='grid';etat.textContent='';document.getElementById('p-form').style.display='none';
+ }catch(_){etat.textContent='Non.'}
+});
+}
+</script>
+
 <div id="fenetre" role="dialog" aria-modal="true"><div class="det" id="det"></div></div>
 
 <!-- toujours la dernière version de mes-infos.js (pas celle gardée en mémoire par le navigateur) -->
