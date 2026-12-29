@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Question importante</title>
+<meta name="claude:search" content="Un faux quiz drôle où le bouton Non se fait remplacer par Oui dès qu'on s'en approche, suivi d'un mini-jeu de nuit où l'on attrape des étoiles qui tombent avec une lune. Chaque étoile attrapée affiche un petit message, et un mot final apparaît à la fin.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1430;--ink:#f4f1ff;--gold:#ffd166;--pink:#ff7aa8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 120%,#1d3366,var(--bg) 70%);color:var(--ink);font:17px/1.4 Fredoka,system-ui,sans-serif;touch-action:none;user-select:none}
+section{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+section.on{display:flex}
+h1{font-size:clamp(30px,7vw,52px);line-height:1.05;margin:0 0 10px;font-weight:700}
+.sub{opacity:.8;margin:0 0 40px}
+#zone{position:relative;width:min(420px,90vw);height:200px}
+button{font:600 22px Fredoka,sans-serif;border:0;border-radius:999px;padding:16px 40px;cursor:pointer;color:#1a1030;min-height:56px}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#non{position:absolute;left:50%;top:40px;transform:translateX(-50%);background:#c9c4dd;transition:left .25s,top .25s}
+#oui{position:absolute;background:var(--gold);display:none;animation:pop .3s}
+#bulle{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--pink);color:#2a0f1e;font-weight:700;padding:10px 16px;border-radius:16px;display:none;animation:pop .3s;font-size:19px}
+@keyframes pop{from{transform:translateX(-50%) scale(.3);opacity:0}}
+#oui{animation:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;top:14px;left:0;right:0;text-align:center;font-weight:600;z-index:2;pointer-events:none}
+#msg{position:fixed;top:56px;left:16px;right:16px;text-align:center;font-size:clamp(18px,4.5vw,26px);color:var(--gold);z-index:2;pointer-events:none;transition:opacity .4s;text-shadow:0 2px 12px #000}
+#aide{position:fixed;bottom:22px;left:0;right:0;text-align:center;opacity:.7;z-index:2;pointer-events:none}
+#fin h1{color:var(--gold)}
+#fin p{max-width:32ch;font-size:clamp(18px,4.5vw,23px);margin:8px 0}
+.sig{color:var(--pink);margin-top:30px!important;font-weight:600}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section id="quiz" class="on">
+<h1>Question très sérieuse</h1>
+<p class="sub">Es-tu la personne la plus cool du monde ?</p>
+<div id="zone">
+<div id="bulle">Mais t'es malade ou quoi ?! T'allais cliquer dessus ?!</div>
+<button id="non">Non</button>
+<button id="oui">Oui</button>
+</div>
+</section>
+<section id="intro">
+<h1>Bonne réponse.</h1>
+<p class="sub">Maintenant, attrape les étoiles avec la lune.<br>Chacune cache quelque chose.</p>
+<button id="jouer" style="background:var(--gold)">C'est parti</button>
+</section>
+<canvas id="c" hidden></canvas>
+<div id="hud" hidden></div>
+<div id="msg" hidden></div>
+<div id="aide" hidden>Glisse ton doigt (ou ta souris) pour bouger la lune</div>
+<section id="fin">
+<h1>Toutes attrapées ✦</h1>
+<p>Tu les as eues facilement.</p>
+<p>Normal, les étoiles, ça te connaît : t'en fais briller pas mal autour de toi.</p>
+<p>Bonne nuit, fais de beaux rêves.</p>
+<p class="sig">— l'admirateur salé</p>
+</section>
+<script>
+{
+const $=i=>document.getElementById(i);
+const show=id=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id))};
+
+/* QUIZ : seul "Non" au début ; quand on s'approche, "Oui" prend sa place */
+const non=$('non'),oui=$('oui'),zone=$('zone');let piege=false;
+const declenche=e=>{
+  if(e)e.preventDefault();
+  if(!piege){
+    piege=true;
+    const r=non.getBoundingClientRect(),z=zone.getBoundingClientRect();
+    oui.style.left=(r.left-z.left)+'px';oui.style.top=(r.top-z.top)+'px';oui.style.display='block';
+    $('bulle').style.display='block';
+  }
+  const z=zone.getBoundingClientRect();
+  non.style.transform='none';
+  non.style.left=Math.random()*(z.width-120)+'px';
+  non.style.top=(115+Math.random()*70)+'px';
+};
+non.addEventListener('pointerenter',declenche);
+non.addEventListener('pointerdown',declenche);
+non.addEventListener('click',declenche);
+non.addEventListener('focus',()=>declenche());
+oui.addEventListener('click',()=>show('intro'));
+
+/* JEU : attraper les étoiles */
+const mots=['Ton sourire : 10/10, aucune note plus haute n\'existe.','Tu rends les journées nulles beaucoup moins nulles.','Ton rire est contagieux. Dans le bon sens.','T\'es drôle sans même essayer.','Parler avec toi, c\'est le meilleur moment de la journée.','Ton style : validé par les experts.','T\'as une énergie qui fait du bien.','Même la lune est un peu jalouse.','Quelqu\'un pense que t\'es incroyable. (C\'est vrai.)','Dernière étoile... la plus importante.'];
+const BUT=mots.length;
+const cv=$('c'),x=cv.getContext('2d');let W,H,dpr;
+const fit=()=>{dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)};
+fit();addEventListener('resize',fit);
+const fond=Array.from({length:120},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.3,t:Math.random()*6}));
+let lune={x:0.5},etoiles=[],pris=0,actif=false,dernier=0,timerMsg;
+const bouge=e=>{if(actif)lune.x=Math.min(1,Math.max(0,e.clientX/W))};
+addEventListener('pointermove',bouge);addEventListener('pointerdown',bouge);
+addEventListener('keydown',e=>{if(!actif)return;if(e.key==='ArrowLeft')lune.x=Math.max(0,lune.x-.06);if(e.key==='ArrowRight')lune.x=Math.min(1,lune.x+.06)});
+const etoile=(cx,cy,r,c)=>{x.beginPath();for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,R=i%2?r*.45:r;x.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R)}x.closePath();x.fillStyle=c;x.shadowColor=c;x.shadowBlur=14;x.fill();x.shadowBlur=0};
+const dit=t=>{const m=$('msg');m.textContent=t;m.style.opacity=1;clearTimeout(timerMsg);timerMsg=setTimeout(()=>m.style.opacity=0,2600)};
+const boucle=t=>{
+  x.clearRect(0,0,W,H);
+  fond.forEach(s=>{x.globalAlpha=.4+.4*Math.sin(t/700+s.t);x.fillStyle='#fff';x.fillRect(s.x*W,s.y*H,s.r,s.r)});x.globalAlpha=1;
+  if(actif&&t-dernier>1100&&etoiles.length<3){etoiles.push({x:30+Math.random()*(W-60),y:-20,v:1.6+Math.random()*1.4+pris*.12,a:0});dernier=t}
+  const lx=lune.x*W,ly=H-90,lr=Math.min(46,W*.11);
+  /* lune croissant */
+  x.save();x.shadowColor='#ffe9a8';x.shadowBlur=30;x.fillStyle='#ffe9a8';x.beginPath();x.arc(lx,ly,lr,0,Math.PI*2);x.fill();x.restore();
+  x.fillStyle='#16244d';x.beginPath();x.arc(lx+lr*.45,ly-lr*.3,lr*.85,0,Math.PI*2);x.fill();
+  etoiles=etoiles.filter(s=>{
+    s.y+=s.v;s.a+=.05;
+    x.save();x.translate(s.x,s.y);x.rotate(s.a);etoile(0,0,16,'#ffd166');x.restore();
+    if(Math.hypot(s.x-lx,s.y-ly)<lr+14){pris++;dit(mots[pris-1]);$('hud').textContent='✦ '+pris+' / '+BUT;if(pris>=BUT){actif=false;setTimeout(fini,2800)}return false}
+    return s.y<H+30;
+  });
+  if(cv.hidden===false)requestAnimationFrame(boucle);
+};
+const fini=()=>{['c','hud','msg','aide'].forEach(i=>$(i).hidden=true);show('fin')};
+$('jouer').addEventListener('click',()=>{
+  show('none');['c','hud','msg','aide'].forEach(i=>$(i).hidden=false);
+  $('hud').textContent='✦ 0 / '+BUT;actif=true;requestAnimationFrame(boucle);
+  setTimeout(()=>$('aide').hidden=true,5000);
+});
+}
+</script>
+</body>
+</html>
