@@ -320,7 +320,7 @@ function vueReglage(e){ const hote=S.hote===moi, r=e.reg, hum=actifs().length; i
  const b=(on,a,t,dis)=>`<button class="${on?'pri':''}" ${hote&&!dis?`data-a='${JSON.stringify(a)}'`:'disabled'}>${t}</button>`;
  const mon=e.p[moi];
  return {a:`<div class="carte cf-reg"><h2>🏚️ Couvre-feu</h2><p>Quand la cloche sonne, cours te trouver une chambre et allonge-toi. Dors pour gagner de l’or, renforce ta porte, pose des tourelles… et tiens jusqu’à l’aube.</p>
-  <h3>Joueurs : ${r.n} <small>(${hum} humain${hum>1?'s':''}, ${Math.max(0,r.n-hum)} bot${r.n-hum>1?'s':''})</small></h3><div class="cf-ligne">${b(0,{k2:'reg',n:r.n-1},'−',r.n<=Math.max(4,hum))}<input type="range" min="4" max="20" value="${r.n}" ${hote?'':'disabled'} id="cf-n" aria-label="Nombre de joueurs">${b(0,{k2:'reg',n:r.n+1},'+',r.n>=20)}</div>
+  <h3>Joueurs : ${r.n} <small>(${hum} humain${hum>1?'s':''}, ${Math.max(0,r.n-hum)} bot${r.n-hum>1?'s':''})</small></h3><div class="cf-ligne">${b(0,{k2:'reg',n:r.n-1},'−',r.n<=Math.max(4,hum))}<input type="range" min="4" max="20" value="${r.n}" style="--p:${(r.n-4)/16*100}%" ${hote?'':'disabled'} id="cf-n" aria-label="Nombre de joueurs">${b(0,{k2:'reg',n:r.n+1},'+',r.n>=20)}</div>
   <h3>Difficulté <small>${DIFS[r.d].n} : bots ${['endormis','réveillés','malins','redoutables','impitoyables'][r.d]}</small></h3><div class="cf-choix">${DIFS.map((d,i)=>b(r.d===i,{k2:'reg',d:i},d.ico+' '+d.n)).join('')}</div>
   <h3>Carte</h3><div class="cf-choix">${b(r.c<0,{k2:'reg',c:-1},'🎲 Au hasard')}${CARTES.map((c,i)=>b(r.c===i,{k2:'reg',c:i},c[0])).join('')}</div>
   <h3>Monstre</h3><div class="cf-choix">${b(r.mo<0,{k2:'reg',mo:-1},'🎲 Celui de la carte')}${MONSTRES.map((m,i)=>b(r.mo===i,{k2:'reg',mo:i},m.n)).join('')}</div>
@@ -328,6 +328,7 @@ function vueReglage(e){ const hote=S.hote===moi, r=e.reg, hum=actifs().length; i
   b:`<div class="carte"><h3 style="margin-top:0">Ton personnage</h3><div class="cf-persos">${PERSOS.map((p,i)=>{ const pris=Object.entries(e.p).filter(([id,v])=>v===i&&id!==moi&&S.j[id]).map(([id])=>S.j[id].n); return `<button data-a='{"k2":"perso","v":${i}}' class="${mon===i?'sel':''}" style="--pc:${p[3]}"><b>${p[0]}</b><small>${p[1]} : ${p[2]}</small>${pris.length?`<em>${esc(pris.join(', '))}</em>`:''}</button>`; }).join('')}</div></div>`,
   c:`<div class="carte centre"><p id="cf-charge">${etatCharge()}</p>${hote?`<button class="pri" data-a='{"k2":"go"}'>🌙 Lancer la nuit</button>`:'<p>On attend que '+esc(S.j[S.hote]?.n||'l’hôte')+' lance la nuit…</p>'}</div>`}; }
 document.addEventListener('change',e=>{ if(e.target.id==='cf-n'&&S?.jeu===K) agir({k2:'reg',n:+e.target.value}); });
+document.addEventListener('input',e=>{ if(e.target.id==='cf-n') e.target.style.setProperty('--p',(e.target.value-4)/16*100+'%'); });
 
 /* Bilan d'équipe */
 { const av=vueBilan; vueBilan=()=>{ const v=av(), e=S.e; if(S.jeu!==K||!e.res) return v; const r=e.res, n=r.surv.length;
@@ -336,7 +337,7 @@ document.addEventListener('change',e=>{ if(e.target.id==='cf-n'&&S?.jeu===K) agi
   cf:`<div class="carte"><h3 style="margin-top:0">Survivants</h3><p>${r.surv.length?r.surv.map(i=>esc(e.noms[i]||'?')+(i.startsWith('b:')?' 🤖':'')).join(', '):'Aucun.'}</p></div>`}; }; }
 
 const st=document.createElement('style'); st.textContent=`
-.cf-reg h3{margin:16px 0 8px}.cf-ligne{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center}.cf-ligne input{width:100%;accent-color:#ff6b6b}
+.cf-reg h3{margin:16px 0 8px}.cf-ligne{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center}.cf-ligne input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer}.cf-ligne input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#ff6b6b var(--p),#3a3560 var(--p))}.cf-ligne input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#ff6b6b var(--p),#3a3560 var(--p))}.cf-ligne input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7px;border-radius:50%;background:#fff;border:4px solid #ff6b6b;box-shadow:0 2px 6px #0008}.cf-ligne input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid #ff6b6b}.cf-ligne input[type=range]:disabled{opacity:.6;cursor:default}
 .cf-choix{display:flex;flex-wrap:wrap;gap:8px}.cf-choix button{flex:1 1 120px}
 .cf-persos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.cf-persos button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;border-left:6px solid var(--pc);min-height:84px}
 .cf-persos button.sel{outline:3px solid var(--pc);outline-offset:1px}.cf-persos small{color:var(--g);font-weight:400}.cf-persos em{font-size:.8rem;color:var(--j);font-style:normal}
