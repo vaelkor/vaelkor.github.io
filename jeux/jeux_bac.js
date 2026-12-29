@@ -2,7 +2,7 @@
 /* Petit bac. Les réponses restent chez l'hôte (hors de l'état S) jusqu'à la fin de la saisie : les autres ne voient que le nombre de cases remplies.
    Étapes : lettre → ecrit → stop (10 s) → ramasse (chacun envoie sa version finale) → vote → score. */
 (()=>{
-const LETTRES='ABCDEFGHIJLMNOPRSTV', MANCHES=3, MAX=24, PTS={u:12,d:6,m:6,v:0,l:0,r:0};
+const LETTRES='ABCDEFGHIJLMNOPRSTV', MANCHES=3, MAX=5000, PTS={u:12,d:6,m:6,v:0,l:0,r:0};
 /* Une catégorie : émoji, nom, réponses connues du jeu (pour le robot, et incontestables à deux) */
 const CATS=[
 ['👤','Prénom','Adam,Alice,Arthur,Amina,Bastien,Baptiste,Bilal,Brigitte,Camille,Chloé,Clément,Charlotte,David,Diane,Dylan,Emma,Enzo,Éléonore,Fatima,Florian,Fanny,Gabriel,Gaëlle,Guillaume,Hugo,Hélène,Hamza,Inès,Isabelle,Ibrahim,Jules,Jade,Julie,Louis,Léa,Lucas,Lina,Manon,Mathis,Mohamed,Marie,Nathan,Nina,Noémie,Océane,Olivier,Oscar,Paul,Pauline,Pierre,Raphaël,Romane,Rose,Sarah,Samuel,Sofia,Thomas,Théo,Tina,Victor,Valentine,Vincent'],
@@ -100,7 +100,7 @@ const titre=(e,c)=>CATS[c]?CATS[c].ico+' '+CATS[c].nom:'?', pts=n=>n+' pt'+(n>1?
 function vue(e){ const manche=`Manche ${+e.i+1} sur ${MANCHES}`, L=esc(e.l);
   if(S.p==='lettre') return {bact:`<div class="centre"><p>${manche}</p><div class="bac-lettre" aria-label="Lettre ${L}">${L}</div><h2>Prépare-toi !</h2></div>`,baci:`<div class="bac-puces">${e.c.map(c=>`<span>${titre(e,c)}</span>`).join('')}</div>`};
   if(S.p==='ecrit'||S.p==='stop'){ const m=miens(), fige=!!(e.ok[moi]||m.fini), s=Math.max(0,Math.ceil((fin-Date.now())/1000)), stop=S.p==='stop';
-   const k=m.cle+(fige?'f':''); if(champs.cle!==k||!$('z-bacg')) champs={cle:k,html:fige?`<div class="carte">${e.c.map((c,i)=>rang(titre(e,c),esc(m.v[i]))).join('')}</div>`:e.c.map((c,i)=>`<div class="bac-ligne" id="bac-l${i}"><label for="bac-c${i}">${titre(e,c)}</label><input id="bac-c${i}" data-bacchamp="${i}" maxlength="${MAX}" value="${esc(m.v[i])}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="${L}…"><em></em></div>`).join('')};
+   const k=m.cle+(fige?'f':''); if(champs.cle!==k||!$('z-bacg')) champs={cle:k,html:fige?`<div class="carte">${e.c.map((c,i)=>rang(titre(e,c),esc(m.v[i]))).join('')}</div>`:e.c.map((c,i)=>`<div class="bac-ligne" id="bac-l${i}"><label for="bac-c${i}">${titre(e,c)}</label><input id="bac-c${i}" data-bacchamp="${i}" value="${esc(m.v[i])}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="${L}…"><em></em></div>`).join('')};
    const pret=!fige&&complet(e,m.v);
    return {bact:`<div class="bac-tete${stop?' bac-vite':''}"><b class="bac-petite" aria-label="Lettre ${L}">${L}</b><span>${stop?(e.qui===moi?'Tu as dit stop !':nom(e.qui)+' a dit stop !'):manche}</span><b class="bac-temps" role="timer">${s} s</b></div>`,z:'',bacg:champs.html,
     bacs:fige?'<h2 class="centre">✅ C’est envoyé ! On attend les autres.</h2>':`<button class="pri large" data-bac="stop" ${pret?'':'disabled'}>${stop?'✅ J’ai fini':'✋ Stop !'}</button><p class="centre bac-note">${pret?'Tout est rempli, vas-y !':'Remplis toutes les cases avec un mot en '+L+(stop?'. Ce que tu as écrit compte même si tu n’as pas fini.':' pour dire stop.')}</p>`,

@@ -1,7 +1,7 @@
 'use strict';
 // Jeux piquants à textes libres. Même modèle que dans jeux.js : init, action, fin, vue. Tout texte écrit par un joueur passe par esc().
-const propre=(x,n)=>String(x??'').trim().slice(0,n), present=i=>S.j[i]&&!S.j[i].abs;
-const formulaire=(l,max,b)=>`<form class="fiche" data-f="3">${l.map(t=>`<input maxlength="${max}" autocomplete="off" placeholder="${t}" aria-label="${t}">`).join('')}<button class="pri">${b}</button></form>`;
+const propre=(x,n)=>String(x??'').trim().slice(0,5000), present=i=>S.j[i]&&!S.j[i].abs;
+const formulaire=(l,max,b)=>`<form class="fiche" data-f="3">${l.map(t=>`<input autocomplete="off" placeholder="${t}" aria-label="${t}">`).join('')}<button class="pri">${b}</button></form>`;
 const file=(a,n)=>{ let l=[]; const m=melange(a); while(l.length<n) l=[...l,...m]; return l.slice(0,n); };
 Object.assign(JEUX,{
  gage:{ico:'💣',nom:'Balance ou gage',txt:'Réponds, ou subis un gage ridicule',

@@ -54,7 +54,7 @@ const TYPES={
   fini:(x,s)=>s.l?.length===x.l.length, note:(x,s)=>+(s.l?.length===x.l.length),
   vue:(x,s,rev)=>`<h2 class="centre">${x.t}</h2><div class="defi-mot" aria-label="Ton mot">${x.l.map((_,k)=>`<i>${rev?x.m[k]:x.l[s.l?.[k]]??''}</i>`).join('')}</div>`+(rev?'':`<div class="defi-lettres">${x.l.map((c,i)=>btn('c'+i,c,'',(s.l||[]).includes(i)?'disabled':'')).join('')}</div><div class="choix defi-bas">${btn('gomme','⌫ Effacer')}${btn('vider','↺ Tout')}</div>`), dit:x=>x.m}
 };
-const formule=(t,max,mode)=>`<form class="ligne" id="defi-form"><input id="defi-rep" maxlength="${max}" inputmode="${mode}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="${t}" aria-label="${t}"><button class="pri">OK</button></form>`;
+const formule=(t,max,mode)=>`<form class="ligne" id="defi-form"><input id="defi-rep" inputmode="${mode}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="${t}" aria-label="${t}"><button class="pri">OK</button></form>`;
 const phrase=(x,s)=>{ const v=s.x||'', n=juste(v,x.t); return `<b>${esc(x.t.slice(0,n))}</b>`+(n<v.length?`<u>${esc(x.t.slice(n,n+1))}</u>`+esc(x.t.slice(n+1)):esc(x.t.slice(n))); };
 
 /* ---------- Le programme d'un jour : 5 sortes sur 8, différentes de la veille ---------- */

@@ -217,10 +217,10 @@ JEUX.imposteur={ico:'🕵️',nom:'L’imposteur',txt:'Un joueur n’a pas le m�
   if(e.d>=0&&estImp(e,e.d)) phase('chance',T.chance); else this.res(e); },
  res(e){ const {im}=secret(e); e.o.forEach((i,k)=>{ if(im.includes(k)){ if(k!==e.d) gagner(i,100); else if(e.ok) gagner(i,50); } else if(im.includes(e.r[i])) gagner(i,60); }); e.h.push(...im.map(k=>e.o[k])); phase('res',T.res); },
  action(e,p,a){ const k=e.o.indexOf(p); if(k<0) return;
-  if(S.p==='indice'&&k===this.qui(e)&&typeof a.x==='string'){ const x=a.x.trim().slice(0,24), c=refus(e,x,motDe(e,k)); if(c) e.no=[k,c]; else this.suivant(e,x); }
+  if(S.p==='indice'&&k===this.qui(e)&&typeof a.x==='string'){ const x=a.x.trim().slice(0,5000), c=refus(e,x,motDe(e,k)); if(c) e.no=[k,c]; else this.suivant(e,x); }
   else if(S.p==='debat'&&a.ok){ e.r[p]=1; if(this.complet(e)) this.vote(e); }
   else if(S.p==='vote'&&e.r[p]===undefined&&Number.isInteger(a.v)&&a.v>=0&&a.v<e.o.length&&a.v!==k){ e.r[p]=a.v; if(this.complet(e)) this.depouille(e); }
-  else if(S.p==='chance'&&k===e.d&&typeof a.x==='string'&&norme(a.x)){ e.x=a.x.trim().slice(0,30); const g=cle(e.x), s=secret(e); e.ok=g!==cle(motDe(e,k))&&proche(g,cle(PAIRES[s.p].m[s.c]))?1:0; this.res(e); } },
+  else if(S.p==='chance'&&k===e.d&&typeof a.x==='string'&&norme(a.x)){ e.x=a.x.trim().slice(0,5000); const g=cle(e.x), s=secret(e); e.ok=g!==cle(motDe(e,k))&&proche(g,cle(PAIRES[s.p].m[s.c]))?1:0; this.res(e); } },
  fin(e){ if(S.p==='mot') this.avance(e); else if(S.p==='indice') this.suivant(e,null); else if(S.p==='debat') this.vote(e); else if(S.p==='vote') this.depouille(e); else if(S.p==='chance') this.res(e);
   else if(S.p==='annule') this.tour(e); else if(S.p==='res'&&++e.i<MANCHES) this.tour(e); else terminer(); },
  vue(e){

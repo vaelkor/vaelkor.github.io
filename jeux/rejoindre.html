@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Rejoindre la partie · Nuit blanche</title><meta name="theme-color" content="#17153a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icones/icone-192.png">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#17153a;color:#fff;font:16px system-ui,sans-serif;text-align:center}
+main{padding:24px;max-width:420px}h1{font-size:26px;margin:0 0 6px}.code{font:800 34px ui-monospace,monospace;letter-spacing:4px;color:#ffd166;margin:10px 0 18px}
+p{color:#c9c6ea;margin:0 0 18px}a{display:block;margin:10px 0;padding:14px;border-radius:14px;text-decoration:none;font-weight:700;color:#fff;background:#332f6e}a.pri{background:#ffd166;color:#1a1640}
+</style></head><body><main>
+<h1>🌙 Nuit blanche</h1><p id="txt">On t’invite à jouer !</p><div class="code" id="code"></div>
+<a class="pri" id="web" href="./">Jouer dans le navigateur</a><a id="app" href="#" hidden>💻 Ouvrir dans l’appli</a>
+</main><script>
+/* Ouvre l'invitation dans l'appli si elle est installée, sinon dans le vrai navigateur (pas dans celui de Google, Snap, Insta…). */
+const code=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10), ua=navigator.userAgent, web=new URL('./'+(code?'#'+code:''),location.href).href;
+document.getElementById('code').textContent=code; document.getElementById('web').href=web;
+const dansAppli=/NuitBlancheAppli/.test(ua)||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const android=/Android/i.test(ua), ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+const integre=/\bwv\b|GSA\/|FBAN|FBAV|FB_IAB|Instagram|Snapchat|musical_ly|TikTok|Line\/|Twitter|Discord|Messenger|LinkedInApp|Pinterest/i.test(ua);
+const txt=t=>document.getElementById('txt').textContent=t;
+if(dansAppli) location.replace(web);
+else if(android){
+  /* Android : on passe par le système, qui ouvre l'appli installée (Chrome ou autre) ou, sinon, le navigateur par défaut. */
+  const u=new URL(web); txt('Ouverture…');
+  location.href='intent://'+u.host+u.pathname+u.hash+'#Intent;scheme=https;S.browser_fallback_url='+encodeURIComponent(web)+';end';
+  setTimeout(()=>txt('Ça ne s’est pas ouvert ? Appuie ci-dessous.'),2000);
+}
+else if(ios){
+  /* iPhone : depuis l'appli Google, Snap, Insta… on bascule dans Safari. */
+  if(integre){ txt('Ouverture dans Safari…'); location.href='x-safari-'+web; setTimeout(()=>txt('Ça ne s’est pas ouvert ? Appuie ci-dessous.'),1800); }
+  else location.replace(web);
+}
+else {
+  /* Ordinateur : on essaie l'appli Windows ; si rien ne se passe, on continue dans le navigateur. */
+  const lien='nuitblanche://'+code, app=document.getElementById('app'); app.href=lien; app.hidden=!/Windows/.test(ua);
+  let recent=0; try{ recent=Date.now()-(+localStorage.getItem('nb-sans-appli')||0)<3*864e5; }catch{}
+  if(!/Windows/.test(ua)||recent) location.replace(web);
+  else {
+    let parti=false; const fini=()=>{ parti=true; }; addEventListener('blur',fini); document.addEventListener('visibilitychange',()=>{ if(document.hidden) fini(); });
+    txt('Ouverture de l’appli…');
+    if(/Firefox/.test(ua)){ const f=document.createElement('iframe'); f.style.display='none'; f.src=lien; document.body.append(f); } else location.href=lien;
+    setTimeout(()=>{ if(parti){ txt('C’est ouvert dans l’appli. Sinon, joue dans le navigateur :'); return; }
+      try{ localStorage.setItem('nb-sans-appli',Date.now()); }catch{} location.replace(web); },1600);
+  }
+}
+</script></body></html>

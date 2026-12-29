@@ -52,7 +52,7 @@ function phase(p,ms){ S.p=p; S.pas++; S.duree=ms||0; S.fin=ms?Date.now()+ms:0; }
 function remplacerAncien(id){ const x=S.j[id]; if(!x||x.bot) return false; const v=S.ordre.find(i=>i!==id&&i!==moi&&i!==S.hote&&!S.j[i].bot&&norme(S.j[i].n)===norme(x.n)&&(S.j[i].abs||Date.now()-(vus[i]||0)>7000)&&Date.now()-(vus[id]||0)<7000); if(!v) return false;
   const enJeu=S.p!=='salon', engage=enJeu&&JSON.stringify([S.e,S.g]).includes(id); if(engage||enJeu&&S.p!=='bilan'&&(['imposteur','tetris','survie'].includes(S.jeu)||PILOTE[S.jeu])) return false; // trop tard pour cette partie : ce sera fait au retour au menu
   const ack=S.ack[id]; S.j[v].pts+=x.pts; S.j[v].n=x.n; S.j[v].abs=false; delete S.j[id]; delete S.ack[id]; delete S.ack[v]; S.ordre=S.ordre.filter(i=>i!==id); S=JSON.parse(JSON.stringify(S).replaceAll(JSON.stringify(v),JSON.stringify(id))); if(ack!==undefined) S.ack[id]=ack; delete vus[v]; return true; }
-function ajouter(id,n){ vus[id]=Date.now(); n=String(n||'Joueur').slice(0,14); if(!S.j[id]){ const plein=S.ordre.length>=10; S.j[id]={n,pts:0}; S.ordre.push(id); if(!remplacerAncien(id)&&plein){ delete S.j[id]; S.ordre.pop(); return; } } S.j[id].n=n; S.j[id].abs=false; }
+function ajouter(id,n){ vus[id]=Date.now(); n=String(n||'Joueur').slice(0,5000); if(!S.j[id]){ const plein=S.ordre.length>=10; S.j[id]={n,pts:0}; S.ordre.push(id); if(!remplacerAncien(id)&&plein){ delete S.j[id]; S.ordre.pop(); return; } } S.j[id].n=n; S.j[id].abs=false; }
 function gagner(id,x){ if(S.j[id]) S.g[id]=(S.g[id]||0)+Math.round(x); }
 function lancer(k){ if(!JEUX[k]||actifs().length<2) return; S.jeu=k; S.g={}; S.e={}; JEUX[k].init(S.e); }
 function terminer(){ for(const i in S.g) if(S.j[i]) S.j[i].pts+=S.g[i]; if(S.mara) S.mara--; phase('bilan',S.mara?8000:0); }
@@ -83,7 +83,7 @@ async function lire(d){
   else if(m.ty==='vu') vus[m.de]=Date.now();
   else if(m.ty==='a'){ vus[m.de]=Date.now(); if(estHote()&&S.j[m.de]&&m.n>(S.ack[m.de]||0)){ S.ack[m.de]=m.n; traiter(m.de,m.a); diffuser(); } }
   else if(m.ty==='r'&&S?.j[m.de]) [m.r,...(Array.isArray(m.l)?m.l.slice(0,30):[])].forEach((r,i)=>setTimeout(()=>voler(r,S?.j[m.de]?.n||'?'),i*25));
-  else if(m.ty==='c'&&S?.j[m.de]&&typeof m.x==='string') message(S.j[m.de].n,m.x.slice(0,200),false);
+  else if(m.ty==='c'&&S?.j[m.de]&&typeof m.x==='string') message(S.j[m.de].n,m.x.slice(0,5000),false);
   else if(m.ty==='v') recevoirAuto(m);
   else if(m.ty==='t') recevoirTR(m);
   else if(m.ty==='th') toucheTR(m);
@@ -111,7 +111,7 @@ const JEUX={
   tour(e){ while(e.i<e.q.length&&(!S.j[e.q[e.i]]||S.j[e.q[e.i]].abs)) e.i++; if(e.i>=e.q.length) return terminer(); e.des=e.q[e.i]; e.mots=e.sac.slice(e.i*3,e.i*3+3); e.mot=null; e.r={}; e.f=[]; phase('choix',15000); },
   action(e,p,a){
    if(S.p==='choix'&&p===e.des&&e.mots.includes(a.m)){ e.mot=a.m; phase('dessin',80000); }
-   else if(S.p==='dessin'&&p!==e.des&&!e.r[p]&&a.x){ const x=norme(a.x).slice(0,30); if(x===norme(MOTS[e.mot])){ const t=Math.max(0,S.fin-Date.now())/80000; e.r[p]=Math.round(50+50*t); gagner(p,e.r[p]); gagner(e.des,40); if(actifs().every(i=>i===e.des||e.r[i])) phase('res',5000); } else if(x) e.f=[...e.f,[p,String(a.x).slice(0,30)]].slice(-6); } },
+   else if(S.p==='dessin'&&p!==e.des&&!e.r[p]&&a.x){ const x=norme(a.x).slice(0,5000); if(x===norme(MOTS[e.mot])){ const t=Math.max(0,S.fin-Date.now())/80000; e.r[p]=Math.round(50+50*t); gagner(p,e.r[p]); gagner(e.des,40); if(actifs().every(i=>i===e.des||e.r[i])) phase('res',5000); } else if(x) e.f=[...e.f,[p,String(a.x).slice(0,30)]].slice(-6); } },
   fin(e){ if(S.p==='choix'){ e.mot=e.mots[0]; phase('dessin',80000); } else if(S.p==='dessin') phase('res',5000); else { e.i++; this.tour(e); } },
   vue(e){ const d=e.des===moi, m=e.mot!==null?MOTS[e.mot]:'';
    if(S.p==='choix') return {a:d?`<h2 class="centre">Choisis ton mot à dessiner</h2><div class="liste">${e.mots.map(i=>`<button data-a='{"m":${+i}}'>${MOTS[i]}</button>`).join('')}</div>`:`<h2 class="centre">${nom(e.des)} choisit un mot…</h2>`};
@@ -188,7 +188,7 @@ const lettre=c=>c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').
 function juste(x,ph){ let n=0; while(n<x.length&&n<ph.length&&lettre(x[n])===lettre(ph[n])) n++; return n; }
 const outils=()=>`<div class="outils">${COUL.map((c,i)=>`<button data-c="${i}" class="${i===pinceau.c?'on':''}" style="background:${c}" aria-label="Couleur ${i+1}">${i===COUL.length-1?'🧽':''}</button>`).join('')}${TAILLES.map((t,i)=>`<button data-t="${i}" class="${i===pinceau.t?'on':''}" aria-label="Taille ${i+1}" style="font-size:${10+i*8}px">●</button>`).join('')}<button data-u="1" aria-label="Annuler">↩️</button><button data-u="0" aria-label="Tout effacer">🗑️</button></div>`;
 const rang=(a,b)=>`<div class="rang"><span>${a}</span><b>${b}</b></div>`;
-const saisie=(t,max=30,mode='text')=>`<form class="ligne" data-f="1"><input id="rep" maxlength="${max}" inputmode="${mode}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="${t}" aria-label="${t}"><button class="pri">OK</button></form>`;
+const saisie=(t,max=30,mode='text')=>`<form class="ligne" data-f="1"><input id="rep" inputmode="${mode}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="${t}" aria-label="${t}"><button class="pri">OK</button></form>`;
 
 /* ---------- Affichage : seules les parties qui changent sont refaites ---------- */
 let loc={}, ancien={};
@@ -271,9 +271,9 @@ $('dix').onclick=$('grille').onclick=e=>{ if(e.target.tagName!=='BUTTON') return
 document.addEventListener('keydown',e=>{ const m=/^Digit(\d)$/.exec(e.code); if(!m||!S||iDix>=0||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,dialog')||S.p!=='salon'&&S.p!=='bilan'&&CODES[S.jeu]?.[e.code]) return; e.preventDefault(); $('dix').children[(+m[1]+9)%10].click(); });
 barreEmo();
 $('menu').onclick=()=>{ if(S.p==='bilan'||confirm('Arrêter ce jeu pour tout le monde ?')) agir({k:'menu'}); };
-$('inviter').onclick=async()=>{ const url=location.origin+location.pathname+'#'+code; try{ if(navigator.share&&matchMedia('(pointer:coarse)').matches) return await navigator.share({title:'Viens jouer !',text:'Viens jouer avec moi, code '+code,url}); await navigator.clipboard.writeText(url); $('net').textContent='Lien copié !'; setTimeout(()=>{ if($('net').textContent==='Lien copié !') $('net').textContent=''; },2500); }catch(e){ if(e.name!=='AbortError') prompt('Copie ce lien :',url); } };
+$('inviter').onclick=async()=>{ const url=location.origin+location.pathname.replace(/[^/]*$/,'')+'rejoindre.html#'+code; try{ if(navigator.share&&matchMedia('(pointer:coarse)').matches) return await navigator.share({title:'Viens jouer !',text:'Viens jouer avec moi, code '+code,url}); await navigator.clipboard.writeText(url); $('net').textContent='Lien copié !'; setTimeout(()=>{ if($('net').textContent==='Lien copié !') $('net').textContent=''; },2500); }catch(e){ if(e.name!=='AbortError') prompt('Copie ce lien :',url); } };
 function entrerSalon(){ $('accueil').hidden=true; $('salon').hidden=false; history.replaceState(null,'','#'+code); mem.s('nbCode',code); mem.s('nbCree',createur?1:0); }
-async function entrer(c,cree){ pseudo=$('pseudo').value.trim().slice(0,14); if(!pseudo){ $('info').textContent='Écris d\'abord ton pseudo.'; $('pseudo').focus(); return; }
+async function entrer(c,cree){ pseudo=$('pseudo').value.trim().slice(0,5000); if(!pseudo){ $('info').textContent='Écris d\'abord ton pseudo.'; $('pseudo').focus(); return; }
   if(c.length<4){ $('info').textContent='Il manque le code du salon.'; $('code').focus(); return; }
   if(entre) return; entre=Date.now(); try{ localStorage.setItem('nbPseudo',pseudo); }catch{}
   code=c; createur=cree; $('info').textContent='Connexion…'; await preparer(); brancher(); }
