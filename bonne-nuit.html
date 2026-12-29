@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bonne nuit</title>
+<meta name="claude:search" content="Une page de bonne nuit au style hacker : pluie de caractères verts façon Matrix, terminal qui tape tout seul et fenêtres d'alerte qui surgissent partout sur l'écran. Le grand message final dit bonne nuit, avec une signature mystérieuse.">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--g:#39ff8a;--p:#ff5fa2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#020805;color:var(--g);font:16px/1.5 "Share Tech Mono",ui-monospace,monospace;overflow:hidden;height:100vh;height:100dvh}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#term{position:fixed;left:16px;top:16px;right:16px;max-width:640px;z-index:2;text-shadow:0 0 6px var(--g);white-space:pre-wrap;font-size:clamp(13px,2.6vw,17px)}
+.pop{position:fixed;z-index:3;background:rgba(0,20,10,.92);border:1px solid var(--g);box-shadow:0 0 18px rgba(57,255,138,.45);padding:10px 14px;max-width:min(320px,80vw);font-size:14px;animation:in .25s ease-out}
+.pop b{display:block;color:#020805;background:var(--g);margin:-10px -14px 8px;padding:3px 14px;font-weight:400}
+.pop.r{border-color:var(--p);box-shadow:0 0 18px rgba(255,95,162,.5);color:#ffd1e6}.pop.r b{background:var(--p)}
+@keyframes in{from{transform:scale(.6);opacity:0}}
+#fin{position:fixed;inset:0;z-index:5;display:none;place-items:center;text-align:center;background:rgba(2,8,5,.78);padding:16px}
+#fin h1{font-size:clamp(52px,14vw,150px);line-height:1.05;margin:0;color:#fff;text-shadow:0 0 12px var(--g),0 0 40px var(--g),3px 0 var(--p),-3px 0 #3cf;animation:gl 2.4s infinite}
+#fin p{font-size:clamp(16px,3.4vw,22px);margin:18px auto 0;max-width:34ch;color:#d9ffe9}
+#fin .s{color:var(--p);margin-top:34px;text-shadow:0 0 10px var(--p)}
+@keyframes gl{0%,90%,100%{transform:none}92%{transform:translate(4px,-2px) skewX(8deg)}94%{transform:translate(-4px,2px)}96%{transform:translate(2px,0) skewX(-6deg)}}
+#go{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#020805;border:0;color:var(--g);font:inherit;font-size:clamp(18px,4vw,26px);cursor:pointer;text-shadow:0 0 8px var(--g)}
+#go span{border:1px solid var(--g);padding:14px 26px;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:.4}}
+@media(prefers-reduced-motion:reduce){#fin h1,#go span,.pop{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="term"></div>
+<div id="fin"><div>
+<h1>BONNE NUIT</h1>
+<p>Ferme les yeux. Quelqu'un, quelque part, sourit en pensant à toi.</p>
+<p>Fais de beaux rêves. Peut-être qu'on s'y croisera.</p>
+<p class="s">— l'admirateur salé</p>
+</div></div>
+<button id="go"><span>&gt; MESSAGE CHIFFRÉ REÇU — TOUCHER POUR DÉCODER</span></button>
+<script>
+{
+const cv=document.getElementById('c'),x=cv.getContext('2d');let W,H,cols,drops;
+const fit=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight;cols=Math.floor(W/16);drops=Array.from({length:cols},()=>Math.random()*-50)};
+fit();addEventListener('resize',fit);
+const ch='アイウエオカキクケコ01ВОИНБОННЕНУИТ♥<>/{}#$%'.split('');
+let hearts=false;
+const rain=()=>{x.fillStyle='rgba(2,8,5,.09)';x.fillRect(0,0,W,H);x.font='16px monospace';
+ drops.forEach((d,i)=>{const h=hearts&&Math.random()<.05;x.fillStyle=h?'#ff5fa2':'#39ff8a';x.fillText(h?'♥':ch[Math.random()*ch.length|0],i*16,d*16);
+ drops[i]=d*16>H&&Math.random()>.975?0:d+1});requestAnimationFrame(rain)};
+const term=document.getElementById('term');
+const lines=['> connexion à la cible...','> pare-feu contourné ✔','> cible identifiée : la personne la plus cool du réseau','> analyse du message "bs"... température : glaciale ❄','> erreur : ce n\'était pas assez.','> chargement de la version réchauffée...','> ██████████████ 100%'];
+const sleep=m=>new Promise(r=>setTimeout(r,m));
+const type=async t=>{for(const c of t){term.textContent+=c;await sleep(28)}term.textContent+='\n';await sleep(380)};
+const msgs=[['ALERTE','Quelqu\'un pense à toi en ce moment.',1],['SCAN','Sourire détecté. Niveau : dangereusement mignon.',1],['SYSTÈME','Message précédent jugé "trop froid". Correction en cours.',0],['FICHIER TROUVÉ','raisons_de_sourire.txt — taille : illimitée',1],['AVERTISSEMENT','Mise en veille recommandée. Rêves agréables installés.',0],['TEMPÉRATURE','Ce message : 37,2 °C. Plus du tout froid.',1],['PROTOCOLE','bisous.exe chargé et prêt à l\'envoi.',1],['ACCÈS','Tu as les droits admin sur ma bonne humeur.',1],['DIAGNOSTIC','Aucun bug détecté chez toi. Comme d\'habitude.',0],['VEILLE','Demain sera une bonne journée. C\'est calculé.',0]];
+const pop=([t,m,r])=>{const d=document.createElement('div');d.className='pop'+(r?' r':'');d.innerHTML='<b></b><span></span>';d.firstChild.textContent=t;d.lastChild.textContent=m;
+ d.style.left=Math.random()*Math.max(10,innerWidth-330)+'px';d.style.top=(80+Math.random()*Math.max(10,innerHeight-200))+'px';document.body.appendChild(d)};
+const run=async()=>{rain();for(const l of lines)await type(l);hearts=true;
+ for(let i=0;i<msgs.length;i++){pop(msgs[i]);await sleep(650)}
+ for(let i=0;i<14;i++){pop(msgs[Math.random()*msgs.length|0]);await sleep(120)}
+ await sleep(500);document.getElementById('fin').style.display='grid'};
+document.getElementById('go').addEventListener('click',e=>{e.currentTarget.remove();run()});
+}
+</script>
+</body>
+</html>
