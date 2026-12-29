@@ -16,12 +16,13 @@ section{position:fixed;inset:0;display:none;flex-direction:column;align-items:ce
 section.on{display:flex}
 h1{font-size:clamp(30px,7vw,52px);line-height:1.05;margin:0 0 10px;font-weight:700}
 .sub{opacity:.8;margin:0 0 40px}
-#zone{position:relative;width:min(420px,90vw);height:200px}
+#zone{position:relative;width:min(420px,92vw);height:240px}
+#oui:disabled{opacity:.85}
 button{font:600 22px Fredoka,sans-serif;border:0;border-radius:999px;padding:16px 40px;cursor:pointer;color:#1a1030;min-height:56px}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #non{position:absolute;left:50%;top:40px;transform:translateX(-50%);background:#c9c4dd;transition:left .25s,top .25s}
 #oui{position:absolute;background:var(--gold);display:none;animation:pop .3s}
-#bulle{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--pink);color:#2a0f1e;font-weight:700;padding:10px 16px;border-radius:16px;display:none;animation:pop .3s;font-size:19px}
+#bulle{position:absolute;left:50%;bottom:calc(100% - 24px);transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--pink);color:#2a0f1e;font-weight:700;padding:10px 16px;border-radius:16px;display:none;animation:pop .3s;font-size:19px}
 @keyframes pop{from{transform:translateX(-50%) scale(.3);opacity:0}}
 #oui{animation:none}
 canvas{position:fixed;inset:0;width:100%;height:100%}
@@ -36,10 +37,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 </head>
 <body>
 <section id="quiz" class="on">
-<h1>Question très sérieuse</h1>
-<p class="sub">Es-tu la personne la plus cool du monde ?</p>
+<h1 id="q-titre">Question très sérieuse</h1>
+<p class="sub" id="q-txt"></p>
 <div id="zone">
-<div id="bulle">Mais t'es malade ou quoi ?! T'allais cliquer dessus ?!</div>
+<div id="bulle"></div>
 <button id="non">Non</button>
 <button id="oui">Oui</button>
 </div>
@@ -65,26 +66,44 @@ canvas{position:fixed;inset:0;width:100%;height:100%}
 const $=i=>document.getElementById(i);
 const show=id=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id))};
 
-/* QUIZ : seul "Non" au début ; quand on s'approche, "Oui" prend sa place */
-const non=$('non'),oui=$('oui'),zone=$('zone');let piege=false;
+/* QUIZ : plusieurs questions. Seul "Non" au début ; quand on s'en approche,
+   il s'enfuit et "Oui" apparaît AILLEURS (jamais sous le doigt), cliquable après un court instant */
+const Q=[
+ ['Question très sérieuse','Es-tu la personne la plus cool du monde ?','Mais t\'es malade ou quoi ?! T\'allais cliquer dessus ?!'],
+ ['Question n°2','Est-ce que tu souris, là, maintenant ?','Menteuse. Je te vois sourire d\'ici.'],
+ ['Question n°3','Tu vas faire de beaux rêves cette nuit ?','Ah non non non, c\'est pas une option ça.'],
+ ['Question n°4','Est-ce que quelqu\'un pense à toi en ce moment ?','Raté. Il y a au moins une personne. Je dis ça, je dis rien.'],
+ ['Dernière question','On passe à la suite ?','T\'as pas le choix de toute façon.']
+];
+const non=$('non'),oui=$('oui'),zone=$('zone'),bulle=$('bulle');let qi=0,piege=false,place=0;
+const places=()=>{const w=zone.clientWidth-130;return[[0,60],[w,60],[0,170],[w,170],[w/2,170]]};
+const pose=(b,[l,t])=>{b.style.transform='none';b.style.left=l+'px';b.style.top=t+'px'};
+const question=()=>{
+ const [t,q]=Q[qi];$('q-titre').textContent=t;$('q-txt').textContent=q;
+ piege=false;oui.style.display='none';bulle.style.display='none';
+ non.style.transition='none';non.style.left='50%';non.style.top='110px';non.style.transform='translateX(-50%)';
+ requestAnimationFrame(()=>non.style.transition='');
+};
 const declenche=e=>{
-  if(e)e.preventDefault();
-  if(!piege){
-    piege=true;
-    const r=non.getBoundingClientRect(),z=zone.getBoundingClientRect();
-    oui.style.left=(r.left-z.left)+'px';oui.style.top=(r.top-z.top)+'px';oui.style.display='block';
-    $('bulle').style.display='block';
-  }
-  const z=zone.getBoundingClientRect();
-  non.style.transform='none';
-  non.style.left=Math.random()*(z.width-120)+'px';
-  non.style.top=(115+Math.random()*70)+'px';
+ if(e)e.preventDefault();
+ const P=places();
+ if(!piege){
+  piege=true;
+  const coinOui=Math.random()<.5?0:1;              /* Oui en haut à gauche ou à droite, loin du Non */
+  pose(oui,P[coinOui]);oui.style.display='block';oui.disabled=true;setTimeout(()=>oui.disabled=false,600);
+  bulle.textContent=Q[qi][2];bulle.style.display='block';
+  place=coinOui===0?3:2;                            /* le Non file dans le coin opposé */
+ }else{
+  const libres=[2,3,4].filter(i=>i!==place);place=libres[Math.random()*libres.length|0];
+ }
+ pose(non,P[place]);
 };
 non.addEventListener('pointerenter',declenche);
 non.addEventListener('pointerdown',declenche);
 non.addEventListener('click',declenche);
 non.addEventListener('focus',()=>declenche());
-oui.addEventListener('click',()=>show('intro'));
+oui.addEventListener('click',()=>{if(oui.disabled)return;qi++;if(qi<Q.length)question();else show('intro')});
+question();
 if(location.hash==='#jeu')show('intro');
 
 /* JEU : attraper les étoiles */
