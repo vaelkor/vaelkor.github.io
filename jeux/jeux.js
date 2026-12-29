@@ -83,7 +83,7 @@ async function lire(d){
   else if(m.ty==='vu') vus[m.de]=Date.now();
   else if(m.ty==='a'){ vus[m.de]=Date.now(); if(estHote()&&S.j[m.de]&&m.n>(S.ack[m.de]||0)){ S.ack[m.de]=m.n; traiter(m.de,m.a); diffuser(); } }
   else if(m.ty==='r'&&S?.j[m.de]) [m.r,...(Array.isArray(m.l)?m.l.slice(0,30):[])].forEach((r,i)=>setTimeout(()=>voler(r,S?.j[m.de]?.n||'?'),i*25));
-  else if(m.ty==='c'&&S?.j[m.de]&&typeof m.x==='string') message(S.j[m.de].n,m.x.slice(0,5000),false);
+  else if(m.ty==='c'&&S?.j[m.de]&&typeof m.x==='string') message(S.j[m.de].n,m.x.slice(0,5000),false,m);
   else if(m.ty==='v') recevoirAuto(m);
   else if(m.ty==='t') recevoirTR(m);
   else if(m.ty==='th') toucheTR(m);
@@ -241,8 +241,8 @@ function recevoirDessin(m){ if(S?.jeu!=='dessin'||!Array.isArray(m.s)||m.pas<D.p
 /* ---------- Discussion ---------- */
 let nonlus=0, minApercu;
 function chat(o){ $('chat').hidden=!o; if(o){ nonlus=0; $('nonlus').hidden=$('apercu').hidden=true; $('fil').scrollTop=1e9; $('texte').focus(); } else $('texte').blur(); }
-function message(n,x,mien){ $('vide')?.remove(); const d=document.createElement('div'); d.className='bul'+(mien?' moi':''); if(!mien){ const s=document.createElement('small'); s.textContent=n; d.append(s); } d.append(x); $('fil').append(d); while($('fil').children.length>150) $('fil').firstChild.remove(); $('fil').scrollTop=1e9;
-  if(!mien&&$('chat').hidden){ $('nonlus').textContent=++nonlus; $('nonlus').hidden=false; $('apercu').textContent='💬 '+n+' : '+x; $('apercu').hidden=false; clearTimeout(minApercu); minApercu=setTimeout(()=>$('apercu').hidden=true,5000); } }
+function message(n,x,mien,o){ $('vide')?.remove(); const d=document.createElement('div'); d.className='bul'+(mien?' moi':''); if(!mien){ const s=document.createElement('small'); s.textContent=n; d.append(s); } d.append(x); if(o&&window.nbMedia) nbMedia(d,o); $('fil').append(d); while($('fil').children.length>150) $('fil').firstChild.remove(); $('fil').scrollTop=1e9;
+  if(!mien&&$('chat').hidden){ $('nonlus').textContent=++nonlus; $('nonlus').hidden=false; $('apercu').textContent='💬 '+n+' : '+(x||(o?.img?'🖼️ image':o?.st?o.st:'')); $('apercu').hidden=false; clearTimeout(minApercu); minApercu=setTimeout(()=>$('apercu').hidden=true,5000); } }
 $('fermer').onclick=()=>chat(false); $('parler').onclick=()=>chat($('chat').hidden); $('apercu').onclick=()=>chat(true); document.addEventListener('keydown',e=>{ if(e.key==='Escape') chat(false); });
 $('ecrire').onsubmit=e=>{ e.preventDefault(); const x=$('texte').value.trim(); if(!x) return; if(ws?.readyState!==1){ $('texte').placeholder='Pas de connexion, réessaie…'; return; } $('texte').value=''; message('',x,true); envoyer({ty:'c',x}); $('texte').focus(); };
 
