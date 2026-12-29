@@ -415,6 +415,24 @@ const SON={x:null,g:null,amb:null,on:true,b:null,
   const s=x.createBufferSource(); s.buffer=this.b; s.loop=true; const fl=x.createBiquadFilter(); fl.type='lowpass'; fl.frequency.value=170; const g=x.createGain(); g.gain.value=.05; s.connect(fl); fl.connect(g); g.connect(this.amb); s.start();
   const lfo=x.createOscillator(); lfo.frequency.value=.07; const lg=x.createGain(); lg.gain.value=90; lfo.connect(lg); lg.connect(fl.frequency); lfo.start(); },
  fond(v){ if(this.amb&&this.x) this.amb.gain.setTargetAtTime(v,this.x.currentTime,.8); },
+
+ /* Musique : berceuse de boîte à musique le soir, battement grave la nuit (plus rapide quand le danger approche) */
+ mon:(()=>{ try{ return localStorage.getItem('cf-mus')!=='0'; }catch{ return true; } })(), mg:null, mt:0, ms:0,
+ note(t,m,d,v,type='sine',dt=0){ const x=this.x, f=440*Math.pow(2,(m-69)/12), o=x.createOscillator(), g=x.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(dt) o.detune.setValueAtTime(dt,t); g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v,t+.006); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(this.mg); o.start(t); o.stop(t+d+.05); },
+ boite(t,m,v){ const dt=Math.sin(t*1.7)*14; this.note(t,m,1.6,v,'sine',dt); this.note(t,m+12,.5,v*.35,'sine',dt); this.note(t,m+19,.25,v*.12,'triangle'); },
+ musique(mode,dang=0){ if(!this.ok()) return; const x=this.x; if(!this.mg){ this.mg=x.createGain(); this.mg.connect(this.g); }
+  this.mg.gain.setTargetAtTime(this.mon&&mode?(mode==='jour'?.55:.5):0,x.currentTime,.4); if(!mode||!this.mon) return;
+  const t=x.currentTime; if(this.mt<t||this.mm!==mode){ this.mt=t+.08; this.mm=mode; this.ms=0; }
+  const MEL=[69,72,76,81,79,76,77,76,74,72,71,72,69,0,64,0,69,72,76,79,77,76,74,72,71,74,72,71,69,0,0,0], BASSE=[45,41,43,40,45,41,40,40];
+  while(this.mt<t+.3){ const k=this.ms, q=this.mt;
+   if(mode==='jour'){ const n=MEL[k%32]; if(n) this.boite(q,n,.16); if(k%4===0) this.note(q,BASSE[(k>>2)%8],1.4,.1,'triangle'); this.mt+=.34; }
+   else { const b=k%8; this.note(q,33,.5,.2+.1*dang,'sine'); if(b===4) this.note(q,34,.35,.12+.1*dang,'sine');
+    if(k%16===0) this.note(q,57,3,.035,'sawtooth',-20), this.note(q,58,3,.03,'sawtooth',15);
+    if(k%32===8){ for(let i=0;i<4;i++){ const n=MEL[i*2]; this.boite(q+i*.6,n-12,.05); } }
+    if(dang>.5&&k%2===1) this.note(q,81+((k>>1)%3),.12,.025*dang,'square');
+    this.mt+=.95-.5*dang; }
+   this.ms++; } },
+ basculerMus(){ this.mon=!this.mon; try{ localStorage.setItem('cf-mus',this.mon?'1':'0'); }catch{} return this.mon; },
  basculer(){ this.on=!this.on; if(this.g) this.g.gain.value=this.on?.9:0; return this.on; } };
 
 /* ---------- Le rendu 3D ---------- */
@@ -589,10 +607,10 @@ function camera(R,dt,me,maSalle){ const T=THREE, cam=R.cam, M=R.M, d=V.d, el=CF.
 function construireEcran(){ const el=document.createElement('div'); el.className='cf'; el.id='cf';
  el.innerHTML=`<div class="ov vig"></div><div class="ov rouge" id="cf-rouge"></div><div class="ov cctv"></div><div class="rec" id="cf-rec">● REC</div><div class="peur" id="cf-peur"></div>
  <div class="haut"><div id="cf-ph"></div><div class="or" id="cf-or"></div></div>
- <div class="coin"><canvas class="carte2" id="cf-mini" width="256" height="256" aria-label="Plan"></canvas><button id="cf-mode" title="Passer en 2D / 3D" aria-label="Passer en 2D ou 3D">${MODE==='2d'?'3D':'2D'}</button><button id="cf-vue" title="Changer de vue (V)" aria-label="Changer de vue">👁️</button><button id="cf-plein" title="Plein écran" aria-label="Plein écran">⛶</button><button id="cf-son" title="Son" aria-label="Couper le son">🔊</button></div>
+ <div class="coin"><canvas class="carte2" id="cf-mini" width="256" height="256" aria-label="Plan"></canvas><button id="cf-mode" title="Passer en 2D / 3D" aria-label="Passer en 2D ou 3D">${MODE==='2d'?'3D':'2D'}</button><button id="cf-vue" title="Changer de vue (V)" aria-label="Changer de vue">👁️</button><button id="cf-plein" title="Plein écran" aria-label="Plein écran">⛶</button><button id="cf-mus" title="Musique" aria-label="Couper la musique">${SON.mon?'🎵':'🔕'}</button><button id="cf-son" title="Son" aria-label="Couper le son">🔊</button></div>
  <div class="msgs" id="cf-msgs"></div><div class="bas" id="cf-bas"></div><div class="voile" id="cf-voile">⏳ Chargement du dortoir…</div>`;
  el.addEventListener('pointerdown',()=>SON.init(),true); el.addEventListener('keydown',()=>SON.init(),true);
- el.addEventListener('click',e=>{ SON.init(); const b=e.target.closest('button'); if(!b) return; if(b.id==='cf-vue'){ basculerVue(); return; } if(b.id==='cf-mode'){ choisirMode(MODE==='2d'?'3d':'2d'); return; } if(b.id==='cf-plein'){ pleinEcran(); return; } if(b.id==='cf-son'){ b.textContent=SON.basculer()?'🔊':'🔇'; return; }
+ el.addEventListener('click',e=>{ SON.init(); const b=e.target.closest('button'); if(!b) return; if(b.id==='cf-vue'){ basculerVue(); return; } if(b.id==='cf-mode'){ choisirMode(MODE==='2d'?'3d':'2d'); return; } if(b.id==='cf-plein'){ pleinEcran(); return; } if(b.id==='cf-mus'){ b.textContent=SON.basculerMus()?'🎵':'🔕'; return; } if(b.id==='cf-son'){ b.textContent=SON.basculer()?'🔊':'🔇'; return; }
   const a=b.dataset.cf; if(!a) return; const [k,v,w]=a.split(':'); if(k==='ach') action({k2:'ach',q:v,s:+w||0}); else if(k==='obj') action({k2:'obj',o:v}); else if(k==='ferme') action({k2:'ferme'}); else if(k==='hant') action({k2:'hant'}); else if(k==='suivre'){ V.suivi++; } });
  return el; }
 function basculerVue(){ if(!V) return; V.vue=V.vue==='chambre'?'couloir':'chambre'; }
@@ -634,13 +652,14 @@ function dessiner(t,dt){ const host=$('cf-hote'); if(!host) return; if(!CF.el) C
  if(!deux&&!MOD){ voile.style.opacity=1; voile.innerHTML=etatCharge()+'<small><button data-cfmode="2d" style="pointer-events:auto">🗺️ Jouer en 2D en attendant</button></small>'; return; }
  if(!deux){ if(!CF.R||CF.seed!==e.seed){ CF.R?.dispose(); CF.R=creerRendu(CF.el,carte(e.c),e.c); CF.seed=e.seed; V.look=null; } R=CF.R; const w=el.clientWidth, h=el.clientHeight; if(R.w!==w||R.h!==h){ R.w=w; R.h=h; R.ren.setSize(w,h,false); R.cam.aspect=w/Math.max(1,h); R.cam.updateProjectionMatrix(); } }
  if(R){ R.ren.domElement.style.display=deux?'none':''; R.ren.domElement.id=deux?'route3d':'route'; } if(P2.c){ P2.c.style.display=deux?'':'none'; P2.c.id=deux?'route':'route2d'; } if(deux) el.classList.remove('camera');
- if(S.p==='pret'||!V.d){ voile.style.opacity=S.p==='pret'?.55:1; voile.innerHTML=`🌙 ${CARTES[e.c][0]}<small>${MONSTRES[e.mo].n} rôde. ${DIFS[e.d].ico} ${DIFS[e.d].n} · ${e.ids.length} joueurs</small><small>Quand la cloche sonne, cours te trouver une chambre !</small>`; if(!V.d){ if(R&&!deux) R.ren.render(R.sc,R.cam); return; } }
+ if(S.p==='pret'||!V.d){ voile.style.opacity=S.p==='pret'?.55:1; voile.innerHTML=`🌙 ${CARTES[e.c][0]}<small>${MONSTRES[e.mo].n} rôde. ${DIFS[e.d].ico} ${DIFS[e.d].n} · ${e.ids.length} joueurs</small><small>Quand la cloche sonne, cours te trouver une chambre !</small>`; SON.musique('jour',0); if(!V.d){ if(R&&!deux) R.ren.render(R.sc,R.cam); return; } }
  else voile.style.opacity=0;
  V.peur=Math.max(0,V.peur-dt); if(deux) dessiner2d(dt,t); else rendre3d(R,dt,t);
  const d=V.d, k=monIndex(), me=d.j[k], maSalle=me?.room??-1;
  /* danger : vignette rouge et battements de coeur */
  let dang=0; for(const m of d.m){ if(maSalle>=0&&m.ci===maSalle){ dang=Math.max(dang,m.et===2?.55+.45*(1-d.r[maSalle].pv/d.r[maSalle].pmax):.3); } else if(me?.viv&&me.room<0&&d.ph>=1){ dang=Math.max(dang,borne(1-H(m.x-V.moi.x,m.z-V.moi.z)/14,0,1)); } }
  $('cf-rouge').style.opacity=calme.matches?dang*.5:dang*.9; $('cf-peur').style.opacity=V.peur>0?(.35+.35*Math.sin(t/40)):0;
+ SON.musique(S.p==='res'?'':d.ph===0?'jour':'nuit',dang);
  if(dang>.2&&me?.viv){ tCoeur-=dt; if(tCoeur<=0){ tCoeur=1.1-.55*dang; SON.coeur(.4+.6*dang); } }
  if(d.ph===1&&me?.viv){ tChuch-=dt; if(tChuch<=0){ tChuch=alea(25,50); SON.chuchote(.5); } }
  /* textes */
@@ -751,6 +770,6 @@ function pleinEcran(){ const el=CF.el, on=!el.classList.contains('plein'); el.cl
  if(on){ try{ document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch?.(()=>{}); }catch{} } else if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
 document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement&&CF.el?.classList.contains('plein')){ CF.el.classList.remove('plein'); document.body.classList.remove('cf-plein-body'); } });
 
-{ const av=JEUX[K].vue; setInterval(()=>{ if(S?.jeu!==K||!['pret','course','res'].includes(S?.p)) SON.fond(0); },500); }
-JEUX[K].vu=()=>({W,V,P2}); JEUX[K].essai=s=>{ if(W) for(let r=s;r>0;r-=.05) avancer(.05); };
+{ const av=JEUX[K].vue; setInterval(()=>{ if(S?.jeu!==K||!['pret','course','res'].includes(S?.p)){ SON.fond(0); SON.musique(''); } },500); }
+JEUX[K].vu=()=>({W,V,P2}); JEUX[K].son=()=>SON; JEUX[K].essai=s=>{ if(W) for(let r=s;r>0;r-=.05) avancer(.05); };
 })();
