@@ -11,7 +11,7 @@ const THEMES={
  bonbon:['🍬 Bonbon',{'--f':'#3a1640','--c':'#55205c','--c2':'#702a79','--t':'#fff0fb','--g':'#e0b3e3','--j':'#ff8fd8','--b':'#9ee7ff'}],
  neon:['💚 Néon',{'--f':'#05060a','--c':'#0d1018','--c2':'#161b28','--t':'#e9fff4','--g':'#8fb3a3','--j':'#39ff88','--b':'#ff3df2'}],
  sang:['🩸 Sang',{'--f':'#140507','--c':'#260a0e','--c2':'#3a0f15','--t':'#ffecec','--g':'#c9a0a0','--j':'#ff3b3b','--b':'#ff9a7a'}],
- clair:['☀️ Clair',{'--f':'#f3f1fb','--c':'#ffffff','--c2':'#e4e0f5','--t':'#1d1a33','--g':'#5d5880','--j':'#c2410c','--b':'#2563eb'}],
+ clair:['☀️ Clair',{'--f':'#f3f1fb','--c':'#ffffff','--c2':'#e4e0f5','--t':'#1d1a33','--g':'#5d5880','--j':'#f5a524','--b':'#2563eb'}],
  cafe:['☕ Café',{'--f':'#1e1510','--c':'#2d2019','--c2':'#3f2e23','--t':'#fbf2e8','--g':'#cbb49f','--j':'#e6a95a','--b':'#d4a373'}],
  glace:['🧊 Glace',{'--f':'#0d1a2b','--c':'#15283f','--c2':'#1f3958','--t':'#eef7ff','--g':'#a8c3dd','--j':'#a5f3ff','--b':'#c4b5fd'}]};
 const FONDS={aucun:'Aucun',etoiles:'✨ Étoiles',neige:'❄️ Neige',lucioles:'🪲 Lucioles',pluie:'🌧️ Pluie',bulles:'🫧 Bulles',coeurs:'💕 Cœurs',matrix:'💻 Code'};
@@ -23,10 +23,14 @@ const calme=matchMedia('(prefers-reduced-motion: reduce)');
 const st=document.createElement('style'); document.head.append(st);
 function appliquer(){ const base=THEMES[R.t]?.[1]||THEMES.nuit[1], v={...base,...R.perso}, h=document.documentElement;
  for(const [k,x] of Object.entries(v)) h.style.setProperty(k,x);
- h.style.fontSize=R.taille&&R.taille!==1?(17*R.taille)+'px':'';
+ h.classList.toggle('nb-clair',R.t==='clair'); h.style.fontSize=R.taille&&R.taille!==1?(17*R.taille)+'px':'';
  const img=lireImage(); document.querySelector('meta[name=theme-color]')?.setAttribute('content',v['--f']);
  st.textContent=`body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;${img?`background:url("${img}") center/cover no-repeat;opacity:${R.opac??.35}`:'display:none'}}
- #nb-fond{position:fixed;inset:0;z-index:-1;pointer-events:none;width:100%;height:100%}
+ #nb-fond{position:fixed!important;inset:0;z-index:-1;pointer-events:none;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;aspect-ratio:auto!important}
+ html.nb-clair #nb-fond{filter:invert(1) hue-rotate(180deg)}
+ html.nb-clair input:not([type=range]):not([type=color]),html.nb-clair textarea,html.nb-clair select{background:#fff!important;color:#1d1a33!important;border-color:#cfc9ea!important}
+ html.nb-clair input::placeholder{color:#8a85a8!important}
+ #nb-mode{position:fixed;top:10px;right:10px;z-index:900;width:42px;height:42px;padding:0;border-radius:50%;font-size:20px;line-height:42px;box-shadow:0 2px 10px #0006}
  .nbt-ov{position:fixed;inset:0;z-index:9500;background:#0009;display:grid;place-items:center;padding:12px}
  .nbt{width:min(560px,100%);max-height:calc(100dvh - 24px);overflow:auto;background:var(--c);color:var(--t);border-radius:18px;padding:16px 16px 20px;box-shadow:0 20px 60px #000a}
  .nbt h2{margin:0 0 4px;font-size:22px}.nbt h3{margin:16px 0 8px;font-size:16px;color:var(--g)}
@@ -77,7 +81,7 @@ function fondAnime(){ cancelAnimationFrame(anim); const t=R.fond||'aucun'; if(t=
 const esc2=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 function panneau(){ document.querySelector('.nbt-ov')?.remove(); const v={...(THEMES[R.t]?.[1]||THEMES.nuit[1]),...R.perso};
  const ov=document.createElement('div'); ov.className='nbt-ov'; ov.innerHTML=`<div class="nbt" role="dialog" aria-label="Personnaliser l’appli"><h2>🎨 Personnaliser</h2><p style="margin:0;color:var(--g)">Gardé sur cet appareil.</p>
- <h3>Thème</h3><div class="g">${Object.entries(THEMES).map(([k,[n,c]])=>`<button class="th ${R.t===k&&!Object.keys(R.perso).length?'on':''}" data-th="${k}" style="--x-f:${c['--f']};--x-t:${c['--t']}">${n}<i><b style="background:${c['--c']}"></b><b style="background:${c['--j']}"></b><b style="background:${c['--b']}"></b></i></button>`).join('')}</div>
+ <h3>Mode</h3><div class="ch"><button data-th="${R.t==='clair'?(R.sombre||'nuit'):R.t}" class="${R.t!=='clair'?'on':''}">🌙 Foncé</button><button data-th="clair" class="${R.t==='clair'?'on':''}">☀️ Clair</button></div><h3>Thème</h3><div class="g">${Object.entries(THEMES).map(([k,[n,c]])=>`<button class="th ${R.t===k&&!Object.keys(R.perso).length?'on':''}" data-th="${k}" style="--x-f:${c['--f']};--x-t:${c['--t']}">${n}<i><b style="background:${c['--c']}"></b><b style="background:${c['--j']}"></b><b style="background:${c['--b']}"></b></i></button>`).join('')}</div>
  <h3>Mes couleurs</h3><div class="coul">${VARS.map(([k,n])=>`<label><input type="color" data-var="${k}" value="${v[k]}">${n}</label>`).join('')}</div>
  <h3>Fond animé</h3><div class="ch">${Object.entries(FONDS).map(([k,n])=>`<button data-fond="${k}" class="${R.fond===k?'on':''}">${n}</button>`).join('')}</div>
  <h3>Image ou GIF de fond</h3><div class="ch"><button data-img="choisir">🖼️ Choisir une image / un GIF</button>${R.img?'<button data-img="enlever">✖️ Enlever</button>':''}</div>
@@ -86,7 +90,7 @@ function panneau(){ document.querySelector('.nbt-ov')?.remove(); const v={...(TH
  <div class="bas"><button data-reset>↩️ Tout remettre</button><button class="pri" data-fermer>OK</button></div></div>`;
  document.body.append(ov);
  ov.addEventListener('click',e=>{ if(e.target===ov){ ov.remove(); return; } const b=e.target.closest('button'); if(!b) return; if(b.dataset.fermer!==undefined){ ov.remove(); return; }
-  if(b.dataset.th){ R.t=b.dataset.th; R.perso={}; } else if(b.dataset.fond){ R.fond=b.dataset.fond; } else if(b.dataset.taille){ R.taille=+b.dataset.taille; }
+  if(b.dataset.th){ if(b.dataset.th==='clair'&&R.t!=='clair') R.sombre=R.t; R.t=b.dataset.th; R.perso={}; boutonMode(); } else if(b.dataset.fond){ R.fond=b.dataset.fond; } else if(b.dataset.taille){ R.taille=+b.dataset.taille; }
   else if(b.dataset.img==='choisir'){ choisirImage(); return; } else if(b.dataset.img==='enlever'){ R.img=''; try{ localStorage.removeItem('nb-fond-img'); }catch{} }
   else if(b.dataset.reset!==undefined){ R={t:'nuit',perso:{},fond:'etoiles',taille:1,img:''}; try{ localStorage.removeItem('nb-fond-img'); }catch{} } else return;
   garder('nb-theme',R); appliquer(); panneau(); });
@@ -97,6 +101,9 @@ function choisirImage(){ const f=document.createElement('input'); f.type='file';
 const lireFichier=x=>new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=ko; r.readAsDataURL(x); });
 async function reduire(x,max,q){ const url=await lireFichier(x), im=new Image(); await new Promise((ok,ko)=>{ im.onload=ok; im.onerror=ko; im.src=url; }); const k=Math.min(1,max/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); return c.toDataURL('image/jpeg',q); }
 
+/* interrupteur clair / foncé, toujours en haut à droite */
+function boutonMode(){ let b=document.getElementById('nb-mode'); if(!b){ b=document.createElement('button'); b.id='nb-mode'; b.onclick=()=>{ if(R.t==='clair'){ R.t=R.sombre&&R.sombre!=='clair'?R.sombre:'nuit'; } else { R.sombre=R.t; R.t='clair'; } R.perso={}; garder('nb-theme',R); appliquer(); boutonMode(); if(document.querySelector('.nbt-ov')) panneau(); }; document.body.append(b); }
+ const clair=R.t==='clair'; b.textContent=clair?'🌙':'☀️'; b.title=clair?'Mode foncé':'Mode clair'; b.setAttribute('aria-label',b.title); }
 /* bouton sur l'accueil */
 function boutonAccueil(){ if(document.getElementById('nb-perso')) return; const ref=document.getElementById('installer'); if(!ref) return; const b=document.createElement('button'); b.id='nb-perso'; b.className='large'; b.textContent='🎨 Personnaliser l’appli'; b.onclick=panneau; ref.before(b); }
 
@@ -116,6 +123,6 @@ function boutonChat(){ const f=document.getElementById('ecrire'); if(!f||documen
      if(url.length>IMG_MAX){ alert('Image trop lourde.'); return; } envoyerMedia({img:url}); }; f.click(); } };
   setTimeout(()=>document.addEventListener('click',function fe(e){ if(!p.contains(e.target)&&e.target!==b){ p.remove(); document.removeEventListener('click',fe); } }),0); }; }
 
-appliquer(); boutonAccueil(); boutonChat();
+appliquer(); boutonAccueil(); boutonChat(); boutonMode();
 new MutationObserver(()=>{ boutonAccueil(); boutonChat(); }).observe(document.body,{childList:true,subtree:true});
 })();
