@@ -1,0 +1,1174 @@
+{
+"modeles": {
+"lit": {
+"f": "lit_hopital.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.986,
+1.104,
+2.065
+],
+"adapte": 1
+},
+"lit_hopital": {
+"f": "lit_hopital.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.986,
+1.104,
+2.065
+],
+"adapte": 1
+},
+"casier": {
+"f": "casier.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.42,
+1.85,
+0.552
+],
+"adapte": 1
+},
+"bureau": {
+"f": "bureau_admin.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.4,
+0.811,
+0.752
+],
+"adapte": 1
+},
+"bureau_admin": {
+"f": "bureau_admin.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.4,
+0.811,
+0.752
+],
+"adapte": 1
+},
+"chaise": {
+"f": "chaise.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.44,
+0.901,
+0.44
+],
+"adapte": 1
+},
+"armoire": {
+"f": "armoire_metal.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.004,
+1.9,
+0.548
+],
+"adapte": 1
+},
+"armoire_metal": {
+"f": "armoire_metal.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.004,
+1.9,
+0.548
+],
+"adapte": 1
+},
+"etagere": {
+"f": "etagere_archives.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.207,
+2.1,
+0.456
+],
+"adapte": 1
+},
+"etagere_archives": {
+"f": "etagere_archives.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.207,
+2.1,
+0.456
+],
+"adapte": 1
+},
+"fauteuil": {
+"f": "fauteuil_roulant.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.681,
+1.004,
+0.986
+],
+"adapte": 1
+},
+"fauteuil_roulant": {
+"f": "fauteuil_roulant.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.681,
+1.004,
+0.986
+],
+"adapte": 1
+},
+"brancard": {
+"f": "brancard.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.612,
+0.935,
+2.28
+],
+"adapte": 1
+},
+"potence_perfusion": {
+"f": "potence_perfusion.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.593,
+1.935,
+0.569
+],
+"adapte": 1
+},
+"chariot": {
+"f": "chariot_instruments.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.663,
+0.987,
+0.47
+],
+"adapte": 1
+},
+"chariot_instruments": {
+"f": "chariot_instruments.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.663,
+0.987,
+0.47
+],
+"adapte": 1
+},
+"comptoir": {
+"f": "comptoir_accueil.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+2.46,
+1.146,
+0.75
+],
+"adapte": 1
+},
+"comptoir_accueil": {
+"f": "comptoir_accueil.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+2.46,
+1.146,
+0.75
+],
+"adapte": 1
+},
+"lavabo": {
+"f": "lavabo.glb",
+"rot": 3.141592653589793,
+"ancrage": "mur",
+"dim": [
+0.58,
+1.014,
+0.495
+],
+"adapte": 1
+},
+"lavabo2": {
+"f": "lavabo.glb",
+"rot": 3.141592653589793,
+"ancrage": "mur",
+"dim": [
+0.58,
+1.014,
+0.495
+],
+"adapte": 1
+},
+"baignoire": {
+"f": "baignoire.glb",
+"rot": 1.5707963267948966,
+"ancrage": "sol",
+"dim": [
+1.776,
+0.854,
+0.82
+],
+"adapte": 1
+},
+"banc": {
+"f": "banc_chapelle.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+2.2,
+0.98,
+0.8
+],
+"adapte": 1
+},
+"banc_chapelle": {
+"f": "banc_chapelle.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+2.2,
+0.98,
+0.8
+],
+"adapte": 1
+},
+"plante": {
+"f": "plante_morte.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.438,
+1.035,
+0.542
+],
+"adapte": 1
+},
+"piano": {
+"f": "piano_droit.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.47,
+1.29,
+0.63
+],
+"adapte": 1
+},
+"piano_droit": {
+"f": "piano_droit.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.47,
+1.29,
+0.63
+],
+"adapte": 1
+},
+"table_operation": {
+"f": "table_operation.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.71,
+0.959,
+2.145
+],
+"adapte": 1
+},
+"table_autopsie": {
+"f": "table_autopsie.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.795,
+1.192,
+2.018
+],
+"adapte": 1
+},
+"chaudiere": {
+"f": "chaudiere.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.872,
+3.03,
+1.85
+],
+"adapte": 1
+},
+"crucifix": {
+"f": "crucifix.glb",
+"rot": 3.141592653589793,
+"ancrage": "mur",
+"dim": [
+0.342,
+0.601,
+0.038
+],
+"adapte": 1
+},
+"croix": {
+"f": "crucifix.glb",
+"rot": 3.141592653589793,
+"ancrage": "mur",
+"dim": [
+0.342,
+0.601,
+0.038
+],
+"adapte": 1
+},
+"autel": {
+"f": "autel.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+2.0,
+1.562,
+1.0
+],
+"adapte": 1
+},
+"gravats": {
+"f": "gravats.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.381,
+0.597,
+1.239
+],
+"adapte": 1
+},
+"paravent": {
+"f": "paravent.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.816,
+1.77,
+0.259
+],
+"adapte": 1
+},
+"machine_ecrire": {
+"f": "machine_ecrire.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.569,
+0.4,
+0.38
+],
+"adapte": 1
+},
+"telephone_cadran": {
+"f": "telephone_cadran.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.332,
+0.181,
+0.354
+],
+"adapte": 1
+},
+"radio": {
+"f": "radio_ancienne.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.5,
+0.37,
+0.225
+],
+"adapte": 1
+},
+"radio_ancienne": {
+"f": "radio_ancienne.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.5,
+0.37,
+0.225
+],
+"adapte": 1
+},
+"magneto": {
+"f": "magnetophone.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.34,
+0.243,
+0.1
+],
+"adapte": 1
+},
+"magnetophone": {
+"f": "magnetophone.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.34,
+0.243,
+0.1
+],
+"adapte": 1
+},
+"lit_enfant": {
+"f": "lit_enfant.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.777,
+1.0,
+1.46
+],
+"adapte": 1
+},
+"poupee": {
+"f": "poupee.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.22,
+0.392,
+0.358
+],
+"adapte": 1
+},
+"dessins_enfants": {
+"f": "dessins_enfants.glb",
+"rot": 3.141592653589793,
+"ancrage": "mur",
+"dim": [
+1.0,
+0.7,
+0.045
+],
+"adapte": 1
+},
+"classeur_tiroirs": {
+"f": "classeur_tiroirs.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.47,
+1.32,
+0.67
+],
+"adapte": 1
+},
+"extincteur": {
+"f": "extincteur.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.198,
+0.653,
+0.176
+],
+"adapte": 1
+},
+"lit_superpose": {
+"f": "lit_superpose.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.99,
+1.72,
+2.01
+],
+"adapte": 1
+},
+"neon_suspendu": {
+"f": "neon_suspendu.glb",
+"rot": 3.141592653589793,
+"ancrage": "plafond",
+"dim": [
+1.25,
+0.962,
+0.2
+],
+"adapte": 1
+},
+"flaque_sang": {
+"f": "flaque_sang.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.862,
+0.003,
+0.644
+],
+"adapte": 1
+},
+"papiers_sol": {
+"f": "papiers_sol.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.326,
+0.036,
+0.931
+],
+"adapte": 1
+},
+"cheval_bascule": {
+"f": "cheval_bascule.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.954,
+0.94,
+0.323
+],
+"adapte": 1
+},
+"cubes": {
+"f": "cubes.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+0.337,
+0.18,
+0.276
+],
+"adapte": 1
+},
+"generateur": {
+"f": "generateur.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.617,
+1.6,
+0.808
+],
+"adapte": 1
+},
+"panneau_pavillon13": {
+"f": "panneau_pavillon13.glb",
+"rot": 3.141592653589793,
+"ancrage": "mur",
+"dim": [
+0.86,
+0.32,
+0.016
+],
+"adapte": 1
+},
+"panneau_sortie": {
+"f": "panneau_sortie.glb",
+"rot": 3.141592653589793,
+"ancrage": "mur",
+"dim": [
+0.42,
+0.16,
+0.091
+],
+"adapte": 1
+},
+"cadre_portrait": {
+"f": "cadre_portrait.glb",
+"rot": 3.141592653589793,
+"ancrage": "mur",
+"dim": [
+0.5,
+0.64,
+0.057
+],
+"adapte": 1
+},
+"fenetre_barreaux": {
+"f": "fenetre_barreaux.glb",
+"rot": 3.141592653589793,
+"ancrage": "sol",
+"dim": [
+1.3,
+1.225,
+0.312
+],
+"adapte": 1
+},
+"tuyaux": {
+"f": "tuyaux.glb",
+"rot": 3.141592653589793,
+"ancrage": "mur",
+"dim": [
+2.0,
+0.288,
+0.46
+],
+"adapte": 1
+},
+"tiroirs_morgue_deco": {
+"f": "tiroirs_morgue.glb",
+"rot": 3.141592653589793,
+"ancrage": "mur",
+"dim": [
+2.46,
+2.4,
+2.36
+],
+"adapte": 1
+},
+"cle": {
+"f": "cle_laiton.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.092,
+0.01,
+0.029
+],
+"objet": 1
+},
+"cle_laiton": {
+"f": "cle_laiton.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.092,
+0.01,
+0.029
+],
+"objet": 1
+},
+"cle_fer": {
+"f": "cle_fer.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.166,
+0.015,
+0.051
+],
+"objet": 1
+},
+"trousseau": {
+"f": "trousseau.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.153,
+0.01,
+0.199
+],
+"objet": 1
+},
+"fusible": {
+"f": "fusible.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.062,
+0.018,
+0.017
+],
+"objet": 1
+},
+"piles": {
+"f": "piles.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.064,
+0.033,
+0.068
+],
+"objet": 1
+},
+"pied": {
+"f": "pied_de_biche.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.54,
+0.019,
+0.118
+],
+"objet": 1
+},
+"pied_de_biche": {
+"f": "pied_de_biche.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.54,
+0.019,
+0.118
+],
+"objet": 1
+},
+"uv": {
+"f": "lampe_uv.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.078,
+0.04,
+0.161
+],
+"objet": 1
+},
+"lampe_uv": {
+"f": "lampe_uv.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.078,
+0.04,
+0.161
+],
+"objet": 1
+},
+"lampe": {
+"f": "lampe_torche.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.065,
+0.065,
+0.249
+],
+"objet": 1
+},
+"lampe_torche": {
+"f": "lampe_torche.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.065,
+0.065,
+0.249
+],
+"objet": 1
+},
+"cassette": {
+"f": "cassette.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.1,
+0.013,
+0.069
+],
+"objet": 1
+},
+"seringue": {
+"f": "seringue_adrenaline.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.045,
+0.018,
+0.188
+],
+"objet": 1
+},
+"seringue_adrenaline": {
+"f": "seringue_adrenaline.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.045,
+0.018,
+0.188
+],
+"objet": 1
+},
+"dossier": {
+"f": "dossier_patient.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.238,
+0.009,
+0.333
+],
+"objet": 1
+},
+"dossier_patient": {
+"f": "dossier_patient.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.238,
+0.009,
+0.333
+],
+"objet": 1
+},
+"journal_intime": {
+"f": "journal_intime.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.161,
+0.031,
+0.212
+],
+"objet": 1
+},
+"bougie": {
+"f": "bougie.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.139,
+0.146,
+0.112
+],
+"objet": 1
+},
+"sceau_lune": {
+"f": "sceau_lune.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.094,
+0.11,
+0.018
+],
+"objet": 1
+},
+"sceau_oeil": {
+"f": "sceau_oeil.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.094,
+0.11,
+0.019
+],
+"objet": 1
+},
+"sceau_main": {
+"f": "sceau_main.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.094,
+0.11,
+0.018
+],
+"objet": 1
+},
+"bocal_labo": {
+"f": "bocal_labo.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.14,
+0.221,
+0.141
+],
+"objet": 1
+},
+"talkie_walkie": {
+"f": "talkie_walkie.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.067,
+0.231,
+0.045
+],
+"objet": 1
+},
+"trousse_secours": {
+"f": "trousse_secours.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.304,
+0.093,
+0.23
+],
+"objet": 1
+},
+"photo": {
+"f": "photo.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.12,
+0.003,
+0.096
+],
+"objet": 1
+},
+"carte_postale": {
+"f": "carte_postale.glb",
+"rot": 3.141592653589793,
+"dim": [
+0.148,
+0.003,
+0.102
+],
+"objet": 1
+},
+"docteur": {
+"f": "docteur.glb",
+"rot": 3.141592653589793,
+"creature": 1,
+"h": 2.182,
+"clips": [
+"repos",
+"marche_lente",
+"course",
+"recherche",
+"attaque",
+"arracher_casier",
+"jumpscare"
+]
+},
+"patient": {
+"f": "patient.glb",
+"rot": 3.141592653589793,
+"creature": 1,
+"h": 1.71,
+"clips": [
+"pose_1",
+"pose_2",
+"pose_3",
+"pose_4",
+"pose_5",
+"pose_6",
+"bras_tendus"
+]
+},
+"souffle": {
+"f": "souffle.glb",
+"rot": 3.141592653589793,
+"creature": 1,
+"h": 2.411,
+"clips": [
+"flotte",
+"hurle",
+"passage"
+]
+},
+"joueur_rouge": {
+"f": "joueur_rouge.glb",
+"rot": 3.141592653589793,
+"creature": 1,
+"h": 1.755,
+"clips": [
+"repos",
+"marche",
+"course",
+"accroupi",
+"accroupi_marche",
+"rampe",
+"a_terre",
+"se_relever",
+"relever",
+"tenir_lampe",
+"interagir",
+"peur"
+]
+},
+"joueur_bleu": {
+"f": "joueur_bleu.glb",
+"rot": 3.141592653589793,
+"creature": 1,
+"h": 1.795,
+"clips": [
+"repos",
+"marche",
+"course",
+"accroupi",
+"accroupi_marche",
+"rampe",
+"a_terre",
+"se_relever",
+"relever",
+"tenir_lampe",
+"interagir",
+"peur"
+]
+},
+"joueur_vert": {
+"f": "joueur_vert.glb",
+"rot": 3.141592653589793,
+"creature": 1,
+"h": 1.721,
+"clips": [
+"repos",
+"marche",
+"course",
+"accroupi",
+"accroupi_marche",
+"rampe",
+"a_terre",
+"se_relever",
+"relever",
+"tenir_lampe",
+"interagir",
+"peur"
+]
+},
+"joueur_jaune": {
+"f": "joueur_jaune.glb",
+"rot": 3.141592653589793,
+"creature": 1,
+"h": 1.757,
+"clips": [
+"repos",
+"marche",
+"course",
+"accroupi",
+"accroupi_marche",
+"rampe",
+"a_terre",
+"se_relever",
+"relever",
+"tenir_lampe",
+"interagir",
+"peur"
+]
+},
+"rat": {
+"f": "rat.glb",
+"rot": 3.141592653589793,
+"creature": 1,
+"h": 0.117,
+"clips": [
+"course",
+"renifle"
+]
+},
+"corbeau": {
+"f": "corbeau.glb",
+"rot": 3.141592653589793,
+"creature": 1,
+"h": 0.295,
+"clips": [
+"repos",
+"vol",
+"envol"
+]
+}
+},
+"textures": {
+"lino": {
+"map": "sol_lino_couleur.webp",
+"normal": "sol_lino_normale.webp",
+"rough": "sol_lino_rugosite.webp",
+"t": [
+2,
+2
+],
+"bas": "512/"
+},
+"carrelage": {
+"map": "sol_carrelage_couleur.webp",
+"normal": "sol_carrelage_normale.webp",
+"rough": "sol_carrelage_rugosite.webp",
+"t": [
+2,
+2
+],
+"bas": "512/"
+},
+"parquet": {
+"map": "sol_parquet_couleur.webp",
+"normal": "sol_parquet_normale.webp",
+"rough": "sol_parquet_rugosite.webp",
+"t": [
+2,
+2
+],
+"bas": "512/"
+},
+"beton": {
+"map": "sol_beton_couleur.webp",
+"normal": "sol_beton_normale.webp",
+"rough": "sol_beton_rugosite.webp",
+"t": [
+2,
+2
+],
+"bas": "512/"
+},
+"beton~mur": {
+"map": "mur_beton_couleur.webp",
+"normal": "mur_beton_normale.webp",
+"rough": "mur_beton_rugosite.webp",
+"t": [
+2,
+3
+],
+"bas": "512/",
+"mur": 1
+},
+"dalles": {
+"map": "plafond_dalles_couleur.webp",
+"normal": "plafond_dalles_normale.webp",
+"rough": "plafond_dalles_rugosite.webp",
+"t": [
+2,
+2
+],
+"bas": "512/"
+},
+"platre": {
+"map": "plafond_platre_couleur.webp",
+"normal": "plafond_platre_normale.webp",
+"rough": "plafond_platre_rugosite.webp",
+"t": [
+2,
+2
+],
+"bas": "512/"
+},
+"platre~mur": {
+"map": "mur_peinture_couleur.webp",
+"normal": "mur_peinture_normale.webp",
+"rough": "mur_peinture_rugosite.webp",
+"t": [
+2,
+3
+],
+"bas": "512/",
+"mur": 1
+},
+"mur_hopital": {
+"map": "mur_peinture_couleur.webp",
+"normal": "mur_peinture_normale.webp",
+"rough": "mur_peinture_rugosite.webp",
+"t": [
+2,
+3
+],
+"bas": "512/",
+"mur": 1
+},
+"papier_peint": {
+"map": "mur_papier_couleur.webp",
+"normal": "mur_papier_normale.webp",
+"rough": "mur_papier_rugosite.webp",
+"t": [
+2,
+3
+],
+"bas": "512/",
+"mur": 1
+},
+"carrelage_mur": {
+"map": "mur_carrelage_couleur.webp",
+"normal": "mur_carrelage_normale.webp",
+"rough": "mur_carrelage_rugosite.webp",
+"t": [
+2,
+3
+],
+"bas": "512/",
+"mur": 1
+}
+},
+"sons": {},
+"version": 1,
+"note": "généré par C:/projets/pavillon/integ/construire_assets.py"
+}
