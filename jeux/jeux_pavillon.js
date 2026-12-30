@@ -1177,7 +1177,7 @@ function dessinerJS(t){ const c=$('pv-js'); if(!c) return; const js=V.js; if(!js
 const HAL_TEXTES=['IL TE VOIT','NE TE RETOURNE PAS','RESTE','13','TU ES DÉJÀ MORT','RENDS-MOI MES YEUX','ILS MENTENT','LE DOCTEUR SOIGNE','SORTEZ','JE SUIS DERRIÈRE TOI'];
 const CHUCHOTEMENTS=['… reste avec nous…','… il arrive…','… pourquoi tu cours ?','… on t’attendait…','… le treize… le treize…','… ferme les yeux…','… Docteur… pas encore…','… ils ne te croiront pas…'];
 function murDevant(){ const M=carte(V.cle), m=V.moi, fx=-Math.sin(m.a), fz=-Math.cos(m.a); for(let d=.3;d<7;d+=.15){ const x=m.x+fx*d, z=m.z+fz*d, o=celG(M.G,x,z); if(o<0) return null; if(M.G.c[o]&2){ const f=Math.abs(fx)>Math.abs(fz)?(fx>0?'o':'e'):(fz>0?'s':'n'); return {x:x-fx*.22,z:z-fz*.22,f,d}; } } return null; }
-function hallucination(type){ if(!R?.pret||!V.moi) return; const T=THREE, l=['sang','ecriture','ombre','chuchote','pas','visage','murs','rire','porte'];
+function hallucination(type){ if(!R?.pret||!V.moi) return; const T=THREE, l=['sang','ecriture','ombre','chuchote','pas','visage','murs','rire','porte','lampe','nom','faux'];
  if(!type||!l.includes(type)) type=l[Math.floor(Math.random()*l.length)]; const m=V.moi;
  if(type==='sang'||type==='ecriture'){ const w=murDevant(); if(!w){ hallucination('chuchote'); return; } const d={id:'hal'+Math.random(),x:w.x,y:1.3+Math.random()*.4,z:w.z,face:w.f,w:type==='sang'?1.3:2.2,h:type==='sang'?1.3:.7,tex:type==='sang'?['sang','main','griffes'][Math.floor(Math.random()*3)]:null,texte:type==='ecriture'?HAL_TEXTES[Math.floor(Math.random()*HAL_TEXTES.length)]:null,coul:'#6a0505',rot:0};
   const me=meshDecal(T,d); me.material.opacity=0; R.scene.add(me); R.hal.push({m:me,t0:performance.now(),dur:6000}); SON.joue('chuchote',null,null,.4); }
@@ -1187,7 +1187,10 @@ function hallucination(type){ if(!R?.pret||!V.moi) return; const T=THREE, l=['sa
  else if(type==='visage'){ V.js={type:'fige',t0:performance.now()-650}; SON.joue('souffleCourt'); }
  else if(type==='murs'){ V.onde=performance.now()+6000; SON.joue('grondement',null,null,.4); }
  else if(type==='rire') SON.joue('rire');
- else if(type==='porte') SON.joue('claque',m.x+Math.sin(m.a)*6,m.z+Math.cos(m.a)*6,1); }
+ else if(type==='porte') SON.joue('claque',m.x+Math.sin(m.a)*6,m.z+Math.cos(m.a)*6,1);
+ else if(type==='lampe'){ V.lampeHS=performance.now()+1400+Math.random()*1200; SON.joue('souffleCourt',null,null,.5); setTimeout(()=>{ if(V&&Math.random()<.5) SON.joue('pasDerriere'); },900); }
+ else if(type==='nom'){ const n=(S.e?.noms?.[moi]||'').split(' ')[0]; if(!n){ hallucination('chuchote'); return; } sousTitre(['… '+n+'… '+n+'…','… on te voit, '+n+'…','… '+n+', retourne-toi…','… reste avec nous, '+n+'…'][Math.floor(Math.random()*4)],'???',3.5); SON.joue('chuchote'); }
+ else if(type==='faux'){ const a=(S.e?.ids||[]).filter(i=>i!==moi&&S.e.noms?.[i]); if(!a.length){ hallucination('rire'); return; } const n=S.e.noms[a[Math.floor(Math.random()*a.length)]]; sousTitre(['Viens vite ! Par ici, j’ai trouvé la sortie !','Attends-moi… je suis juste derrière toi.','Ouvre ! C’est moi !','Pourquoi tu me laisses seul ?'][Math.floor(Math.random()*4)],n,3.5); setTimeout(()=>{ if(V) sousTitre('… ce n’était pas sa voix.','',2.5); },3600); } }
 
 /* ---------- Une image ---------- */
 function niveauLum(l,t,so,panne){ let v=1; const s=Math.floor(t*14), n=hash2(s,l.i*13.1);
@@ -1210,7 +1213,7 @@ function frame(t,dt){ const T=THREE, M=carte(V.cle), d=V.d, st=V.st||{}, q=monJ(
  /* lampe : suit le regard avec un petit retard */
  R.la+=angle(ca-R.la)*Math.min(1,dt*13); R.lp+=(cp-R.lp)*Math.min(1,dt*13); const dy=angle(R.la-ca), dp=R.lp-cp;
  const tgt=[-Math.sin(dy)+bobx*.6,Math.sin(dp)-.04+bob*.5,-Math.cos(dy)]; R.torche.target.position.set(...tgt); R.uvl.target.position.set(...tgt); R.main.rotation.set(dp*.8,dy*.8,0); R.main.position.set(.26+bobx*.4,-.29+bob*.6,-.46);
- const vivant=q&&q.et<2, piles=q?q.piles:100, allume=vivant&&V.lampe&&!V.uv&&piles>0&&q.ca<0, faible=piles<15?(hash2(Math.floor(t/60),1)<.35?.25:1):1;
+ const vivant=q&&q.et<2, piles=q?q.piles:100, allume=vivant&&V.lampe&&!V.uv&&piles>0&&q.ca<0&&!(V.lampeHS>performance.now()), faible=piles<15?(hash2(Math.floor(t/60),1)<.35?.25:1):1;
  if(!(t-(V.tMur||0)<120)){ V.tMur=t; const mw=V.moi&&V.ui==null?murDevant():null; V.dMur=mw?mw.d:9; } const proche=borne(((V.dMur??9)/3.4)**1.9,.11,1);
  R.torche.intensity=allume?30*faible*proche*(q.et===1?.6:1):0; { const dr=Math.min(V.dMur??9,6); R.rebond.position.set(0,-.05,-Math.max(.4,dr*.55)); R.rebond.intensity=allume?(.3+dr*.2)*faible:(V.uv&&vivant?.08:0); R.rebond.color.setHex(V.uv?0x6a40ff:0xffe2c4); } R.uvl.intensity=vivant&&V.uv&&q.ca<0?9:0; R.main.visible=vivant&&q.ca<0&&q.et===0; if(R.mainL){ const uvm=!!(V.uv&&R.mainU); R.mainL.visible=!uvm; if(R.mainU) R.mainU.visible=uvm; for(const [mm,cl] of R.emits) mm.emissiveIntensity=cl==='mainU'?(V.uv&&vivant?2:0):(allume?3:0); R.lent.visible=!uvm||!!V.uv; } R.lent.material.color.setScalar(allume?1:V.uv&&vivant?.3:.05); if(V.uv) R.lent.material.color.setRGB(.5,.25,1);
  /* ambiance de la zone */
