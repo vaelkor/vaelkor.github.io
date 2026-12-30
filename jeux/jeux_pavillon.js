@@ -1180,7 +1180,7 @@ const VOIX_DOC={poursuite:['Ne cours pas… tu vas abîmer tes jambes.','C’est
  fouille:['Toc toc… il y a quelqu’un ?','Je crois que j’ai trouvé un nouveau patient…','Chuuut… ne bouge surtout pas.']};
 const CHUCHOTEMENTS=['… reste avec nous…','… il arrive…','… pourquoi tu cours ?','… on t’attendait…','… le treize… le treize…','… ferme les yeux…','… Docteur… pas encore…','… ils ne te croiront pas…'];
 function murDevant(){ const M=carte(V.cle), m=V.moi, fx=-Math.sin(m.a), fz=-Math.cos(m.a); for(let d=.3;d<7;d+=.15){ const x=m.x+fx*d, z=m.z+fz*d, o=celG(M.G,x,z); if(o<0) return null; if(M.G.c[o]&2){ const f=Math.abs(fx)>Math.abs(fz)?(fx>0?'o':'e'):(fz>0?'s':'n'); return {x:x-fx*.22,z:z-fz*.22,f,d}; } } return null; }
-function hallucination(type){ if(!R?.pret||!V.moi) return; const T=THREE, l=['sang','ecriture','ombre','chuchote','pas','visage','murs','rire','porte','lampe','nom','faux'];
+function hallucination(type){ if(!R?.pret||!V.moi) return; const T=THREE, l=['sang','ecriture','ombre','chuchote','pas','visage','murs','rire','porte','lampe','nom','faux','telephone','interphone','berceuse'];
  if(!type||!l.includes(type)) type=l[Math.floor(Math.random()*l.length)]; const m=V.moi;
  if(type==='sang'||type==='ecriture'){ const w=murDevant(); if(!w){ hallucination('chuchote'); return; } const d={id:'hal'+Math.random(),x:w.x,y:1.3+Math.random()*.4,z:w.z,face:w.f,w:type==='sang'?1.3:2.2,h:type==='sang'?1.3:.7,tex:type==='sang'?['sang','main','griffes'][Math.floor(Math.random()*3)]:null,texte:type==='ecriture'?HAL_TEXTES[Math.floor(Math.random()*HAL_TEXTES.length)]:null,coul:'#6a0505',rot:0};
   const me=meshDecal(T,d); me.material.opacity=0; R.scene.add(me); R.hal.push({m:me,t0:performance.now(),dur:6000}); SON.joue('chuchote',null,null,.4); }
@@ -1192,9 +1192,14 @@ function hallucination(type){ if(!R?.pret||!V.moi) return; const T=THREE, l=['sa
  else if(type==='rire') SON.joue('rire');
  else if(type==='porte') SON.joue('claque',m.x+Math.sin(m.a)*6,m.z+Math.cos(m.a)*6,1);
  else if(type==='lampe'){ V.lampeHS=performance.now()+1400+Math.random()*1200; SON.joue('souffleCourt',null,null,.5); setTimeout(()=>{ if(V&&Math.random()<.5) SON.joue('pasDerriere'); },900); }
+ else if(type==='telephone'||type==='interphone'||type==='berceuse') hal2(type,m);
  else if(type==='nom'){ const n=(S.e?.noms?.[moi]||'').split(' ')[0]; if(!n){ hallucination('chuchote'); return; } sousTitre(['… '+n+'… '+n+'…','… on te voit, '+n+'…','… '+n+', retourne-toi…','… reste avec nous, '+n+'…'][Math.floor(Math.random()*4)],'???',3.5); SON.joue('chuchote'); }
  else if(type==='faux'){ const a=(S.e?.ids||[]).filter(i=>i!==moi&&S.e.noms?.[i]); if(!a.length){ hallucination('rire'); return; } const n=S.e.noms[a[Math.floor(Math.random()*a.length)]]; sousTitre(['Viens vite ! Par ici, j’ai trouvé la sortie !','Attends-moi… je suis juste derrière toi.','Ouvre ! C’est moi !','Pourquoi tu me laisses seul ?'][Math.floor(Math.random()*4)],n,3.5); setTimeout(()=>{ if(V) sousTitre('… ce n’était pas sa voix.','',2.5); },3600); } }
 
+function hal2(type,m){ const rd=a=>a[Math.floor(Math.random()*a.length)], fx=-Math.sin(m.a), fz=-Math.cos(m.a);
+ if(type==='telephone'){ const sx=m.x-fx*5+fz*3, sz=m.z-fz*5-fx*3; SON.joue('telephone',sx,sz,1); setTimeout(()=>{ if(!V) return; SON.joue('radio',sx,sz,.5); sousTitre(rd(['Allô ? Ta chambre est prête. Le treize t’attend.','Allô… Je te vois. Tu portes encore ta lampe ?','… tu as raté ton rendez-vous. Ne raccroche pas.','Ici l’accueil. Votre famille ne viendra pas.']),'Téléphone',4.2); },4300); }
+ else if(type==='interphone'){ SON.joue('gong',null,null,.5); setTimeout(()=>{ if(!V) return; SON.joue('radio',null,null,.6); sousTitre(rd(['Patient numéro 13, présentez-vous au bloc opératoire.','Le docteur Vasseur est attendu… auprès de vous.','Rappel : les visites sont terminées. Pour toujours.','Code rouge, aile B. Ne cherchez pas la sortie.']),'Interphone',4.5); },1300); }
+ else if(type==='berceuse'){ const sx=m.x-fx*7, sz=m.z-fz*7; SON.joue('boite_musique',sx,sz,.8); SON.joue('balancoire',sx+1,sz,.6); setTimeout(()=>{ if(!V) return; SON.joue('rire',sx,sz,.7); sousTitre(rd(['On joue à cache-cache ? Tu es le chat.','Pourquoi tu ne viens jamais jouer avec moi ?','Chut… si tu chantes, il vient.','Un, deux, trois… le docteur est là.']),'Petite voix',3.6); },2600); } }
 /* ---------- Une image ---------- */
 function niveauLum(l,t,so,panne){ let v=1; const s=Math.floor(t*14), n=hash2(s,l.i*13.1);
  if(l.clig>0){ if(n<l.clig*.42) v=.06; if(l.clig>.5&&Math.sin(t*.6+l.i*1.7)<-.85) v*=.15; } v*=.95+.05*Math.sin(t*95+l.i);
@@ -1329,7 +1334,7 @@ const PS=()=>{ const P=window.PAVSON; try{ return P&&P.pret()?P:null; }catch{ re
 const SOUF_D=1.4, SOUF_R=0;
 const PONT_SONS={porte:'porte_grince',porteF:'porte_ouvre',claque:'porte_claque',verrou:'porte_verrouillee',grille:'porte_metal',casier:'casier_ouvrir',pris:'ramasse',papier:'papier',goutte:'goutte',craque:'craquement',fige_bouge:'patient_fige',
  chuchote:'chuchotements',rire:'rire_enfant',pasDoc:'pas_docteur',jumpscare:'cri',cri:'cri',sceau:'sceau',frappe:'degats',souffle:{n:'souffle',o:{duree:5}},radio:'radio',cassette:'cassette',boite_musique:'boite_musique',
- bon:'digicode_bon',faux:'digicode_faux',clic:'interrupteur',grince:'porte_grince',courant:'generateur',alerte:'grognement',gong:'cloche_lointaine',pose:'plaque'};
+ bon:'digicode_bon',faux:'digicode_faux',clic:'interrupteur',grince:'porte_grince',courant:'generateur',alerte:'grognement',gong:'cloche_lointaine',pose:'plaque',telephone:'telephone',balancoire:'balancoire'};
 const AMB_MOTS=[[/archive|dossier|visionnage/,'archives'],[/morgue/,'morgue'],[/bloc|repaire|ster|radio|cabine/,'bloc'],[/chapelle|sacristie/,'chapelle'],[/jeux|musique/,'salle_jeux'],[/dortoir|petits|bains|bureau|couloir$/,null],
  [/chauff|vanne|soute|groupe/,'chaufferie'],[/cuve|cage|paillasse|observation|machine|treuil/,'labo'],[/tunnel|depot/,'tunnel'],[/aube/,'dehors'],[/hall|reception|attente|lustre|galerie|admissions/,'hall']];
 const AMB_ZONE={accueil:'hall',aileA:'couloir',aileB:'couloir',aileC:'dortoirs',soussol:'sous_sol'};
