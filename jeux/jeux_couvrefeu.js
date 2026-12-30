@@ -295,7 +295,7 @@ function avancer(dt){ const M=carte(W.c), D=DIFS[W.d]; if(W.fini) return; W.t+=d
  for(const id of W.ids){ const j=W.j[id]; if(j.bot) majBot(M,j,dt); if(j.viv&&j.room<0) for(const p of W.pk) if(H(p.x-j.x,p.z-j.z)<.9){ if(p.o==='u'){ if(W.ph!==1) continue; W.pk=W.pk.filter(q=>q!==p); W.rit++; ev(W,'rune',W.ids.indexOf(id),W.rit); if(W.rit>=3){ W.rit=9; for(const m of W.m){ m.pv-=m.pmax*.45; m.etd=W.t+6; } ev(W,'rituel'); } break; } if(p.o==='o'){ j.or+=60; } else if(j.inv.length<3) j.inv+=p.o; else continue; W.pk=W.pk.filter(q=>q!==p); ev(W,'pk',W.ids.indexOf(id),'skrfo'.indexOf(p.o)); break; }
   if(j.viv&&j.room<0&&W.ph<2){ const v=cel(M,j.x,j.z); if(v>=10&&v<500&&!W.r[v-10].vu){ W.r[v-10].vu=1; ev(W,'secret',v-10); } } }
  for(const s of M.salles){ const r=W.r[s.i]; if(!r.vu&&W.ids.some(id=>W.j[id].viv&&W.j[id].room<0&&H(W.j[id].x-s.porte.x,W.j[id].z-s.porte.z)<1.6)){ r.vu=1; ev(W,'secret',s.i); } }
- for(const id of W.ids){ const j=W.j[id]; if(!j.viv||j.room<0) continue; const r=W.r[j.room], s=M.salles[j.room], n=r.occ.filter(o=>o&&W.j[o]?.viv).length||1; j.or+=(LIT[r.ll[j.lit]]*(j.p===5?1.12:1)*(s.type==='secrete'?1.5:1)*(r.mau?2.2:1)+sommes(r,OR_B)/n)*dt; j.en+=sommes(r,'gh')/n*dt; }
+ for(const id of W.ids){ const j=W.j[id]; if(!j.viv||j.room<0) continue; const r=W.r[j.room], s=M.salles[j.room], n=r.occ.filter(o=>o&&W.j[o]?.viv).length||1; j.or+=(LIT[r.ll[j.lit]]*(j.p===5?1.12:1)*(s.type==='secrete'?1.5:1)*(r.mau?2.2:1)+sommes(r,OR_B)/n)*dt*(j.dern?1.5:1); j.en+=sommes(r,'gh')/n*dt; }
  coffres(M);
  for(const id of W.ids){ const j=W.j[id]; if(!j.viv||j.room>=0||j.home<0||W.ph<1) continue; const r=W.r[j.home], s=M.salles[j.home]; if(r.casse) continue; const n=r.occ.filter(o=>o&&W.j[o]?.viv).length+1; j.or+=2*(LIT[r.ll[j.litH]||0]*(j.p===5?1.12:1)*(s.type==='secrete'?1.5:1)*(r.mau?2.2:1)+sommes(r,OR_B)/n)*dt; j.en+=sommes(r,'gh')/n*dt; }
  for(const id of W.ids){ const j=W.j[id]; if(j.bot&&j.viv&&j.room<0) for(const q of W.ids){ const o=W.j[q]; if(!o.viv&&o.or>=1&&o.room<0&&H(o.x-j.x,o.z-j.z)<1.2){ fouiller(M,j,q); break; } } }
@@ -314,6 +314,7 @@ function avancer(dt){ const M=carte(W.c), D=DIFS[W.d]; if(W.fini) return; W.t+=d
 
   if(D.coupure&&W.t>=W.coup){ W.coup=W.t+D.coupure*alea(.8,1.2); const l=W.r.map((r,i)=>i).filter(i=>occupee(W.r[i])&&!W.r[i].casse); for(const i of l) if(Math.random()<.55) W.r[i].coupe=W.t+7; ev(W,'coupure'); }
   if(D.deux&&!W.deux&&tn>=D.deux){ W.deux=1; const ty=(W.mo+1+hasard(2))%3, m=nouveauMonstre(M,ty,D,W.m[0]?.lv||1); W.m.push(m); ev(W,'deux',ty); }
+  { const viv=W.ids.filter(id=>W.j[id].viv); if(!W.dern&&W.ids.length>=4&&viv.length===1){ W.dern=1; const j=W.j[viv[0]]; j.dern=1; j.or+=250; ev(W,'dernier',W.ids.indexOf(viv[0])); } }
   if(!W.ids.some(id=>W.j[id].viv)){ W.fini='mort'; return; }
   const hum=W.ids.filter(id=>!W.j[id].bot); if(hum.length&&hum.every(id=>!W.j[id].viv)){ if(!W.tmort) W.tmort=W.t; if(W.t-W.tmort>3.5) W.fini='mort'; } } }
 
@@ -370,6 +371,7 @@ function evenement(e){ const [id,ty,a,b]=e, d=V.d, M=d.M, k=monIndex(), moiJ=d.j
  else if(ty==='cg'){ dire('⚡ COUPURE GÉNÉRALE…','#ff3b3b',4000); SON.coupure(); const t=performance.now(); for(let i=0;i<M.lampes.length;i++) P2.lampOff[i]=t+12000; P2.strob=t; }
  else if(ty==='sortie'){ dire((a===0?'Elle':'Il')+' est sorti'+(a===0?'e':'')+'. '+MO(a)+' a faim…','#ff6b6b',4000); SON.cri(.5,.6); P2.sec=.6; }
  else if(ty==='casse'){ const s=M.salles[a]; SON.fracas(loin(s.porte.x,s.porte.z)); if(a===maSalle&&moiJ?.viv){ dire('TA PORTE A CÉDÉ !','#ff3b3b',3000); const m=d.m.find(q=>q.ci===a); faireJumpscare(m?m.ty:0,700); } else dire('Une porte a cédé…','#ff9b9b',2200); }
+ else if(ty==='dernier'){ if(a===k){ dire('🕯️ TU ES LE DERNIER SURVIVANT… +250 🪙 et revenus ×1,5. Tiens bon.','#ffd166',6500); SON.cri(.7,.25); P2.sec=1; V.peur=Math.max(V.peur||0,1); } else dire('🕯️ '+nomJ(a)+' est le dernier survivant…','#ffd166',4500); }
  else if(ty==='mort'){ const j=d.j[a]; if(a===k){ V.peur=1.6; let m=d.m[0], dm=1e9; for(const q of d.m){ const dd=j?H(q.x-j.x,q.z-j.z):0; if(dd<dm){ dm=dd; m=q; } } faireJumpscare(m?m.ty:0,1300); } else if(j){ SON.cri(loin(j.x,j.z)*.8,.9); dire(nomJ(a)+' a été attrapé·e','#ff9b9b',2500); } }
  else if(ty==='lv'){ if(b>1&&b%2===0) dire(MO(a)+' devient plus fort'+(a===0?'e':'')+' (niveau '+b+')','#ff9b9b',2600); SON.grogne(.4); }
  else if(ty==='coupure'){ dire('Coupure de courant !','#a0c4ff',2600); SON.coupure(); }
