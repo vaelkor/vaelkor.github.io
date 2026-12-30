@@ -39,7 +39,8 @@ const BAT={
  h:{ico:'☢️',n:'Réacteur',cat:'en',c:[700,1600,3500,7000,13000],v:[6,11,18,28,44],txt:'Énormément d’énergie ⚡'},
  a:{ico:'🕯️',n:'Autel',cat:'mag',c:[110,260,560,1100,2000],v:[5,11,22,40,65],txt:'Répare ta porte tout seul'},
  m:{ico:'🪞',n:'Miroir',cat:'mag',c:[130,300,650,1300,2400],v:[.12,.2,.28,.36,.44],txt:'Renvoie au monstre une partie de ses coups'},
- c:{ico:'🧿',n:'Talisman',cat:'mag',c:[160,380,800,1600,3000],v:[.12,.2,.28,.36,.44],txt:'Défenses plus fortes, et allumées même sans courant'}};
+ c:{ico:'🧿',n:'Talisman',cat:'mag',c:[160,380,800,1600,3000],v:[.12,.2,.28,.36,.44],txt:'Défenses plus fortes, et allumées même sans courant'},
+ b:{ico:'🎁',n:'Coffre mystère',cat:'mag',c:[10,100,1000],ce:[0,10,100],v:[30,20,12],txt:'Un cadeau au hasard toutes les quelques secondes… ou une mauvaise surprise'}};
 const CATS=[['def','🛡️','Défense'],['or','💰','Or'],['en','⚡','Énergie'],['mag','🔮','Magie']];
 const ARMES='txzl', OR_B='oqwyd';
 const sommes=(r,l)=>[...l].reduce((a,q)=>a+somme(r,q),0);
@@ -210,16 +211,30 @@ function acheter(M,j,q,sl){ if(!j.viv||j.room<0) return; const r=W.r[j.room]; if
  else if(OBJ[q]&&j.inv.length<3&&payer(OBJ[q][2])) j.inv+=q;
  ev(W,'achat',W.ids.indexOf(j.id)); }
 const prixBat=(j,r,q,l)=>prix(j,BAT[q].c[l]*(l===0?1+.35*compte(r,q):1));
-const bourse=(j,q)=>BAT[q].e?j.en:j.or, payerB=(j,q,p)=>{ if(bourse(j,q)<p) return false; if(BAT[q].e) j.en-=p; else j.or-=p; return true; };
-function construire(M,j,c,q){ if(!j.viv||j.room<0||!BAT[q]) return false; const r=W.r[j.room], s=M.salles[j.room]; if(r.casse||!caseLibre(s,r,c)) return false; const p=prixBat(j,r,q,0); if(!payerB(j,q,p)) return false; r.b[c]=[q,1]; ev(W,'pose',W.ids.indexOf(j.id),j.room); return true; }
-function ameliorer(M,j,c){ if(!j.viv||j.room<0||!Number.isInteger(c)) return false; const r=W.r[j.room], x=r.b[c]; if(r.casse||!x||x[1]>=BAT[x[0]].c.length) return false; const p=prixBat(j,r,x[0],x[1]); if(!payerB(j,x[0],p)) return false; x[1]++; ev(W,'achat',W.ids.indexOf(j.id)); return true; }
-function vendre(M,j,c){ if(!j.viv||j.room<0||!Number.isInteger(c)) return; const r=W.r[j.room], x=r.b[c]; if(!x) return; let v=0; for(let l=0;l<x[1];l++) v+=BAT[x[0]].c[l]; if(BAT[x[0]].e) j.en+=Math.floor(v*.5); else j.or+=Math.floor(v*.5); r.b[c]=null; ev(W,'achat',W.ids.indexOf(j.id)); }
+const prixE=(j,r,q,l)=>BAT[q].ce?prix(j,BAT[q].ce[l]*(l===0?1+.35*compte(r,q):1)):0;
+const bourse=(j,q)=>BAT[q].e?j.en:j.or, payerB=(j,q,p,pe=0)=>{ if(bourse(j,q)<p||j.en<pe) return false; if(BAT[q].e) j.en-=p; else j.or-=p; j.en-=pe; return true; };
+function construire(M,j,c,q){ if(!j.viv||j.room<0||!BAT[q]) return false; const r=W.r[j.room], s=M.salles[j.room]; if(r.casse||!caseLibre(s,r,c)) return false; const p=prixBat(j,r,q,0); if(!payerB(j,q,p,prixE(j,r,q,0))) return false; r.b[c]=[q,1]; ev(W,'pose',W.ids.indexOf(j.id),j.room); return true; }
+function ameliorer(M,j,c){ if(!j.viv||j.room<0||!Number.isInteger(c)) return false; const r=W.r[j.room], x=r.b[c]; if(r.casse||!x||x[1]>=BAT[x[0]].c.length) return false; const p=prixBat(j,r,x[0],x[1]); if(!payerB(j,x[0],p,prixE(j,r,x[0],x[1]))) return false; x[1]++; ev(W,'achat',W.ids.indexOf(j.id)); return true; }
+function vendre(M,j,c){ if(!j.viv||j.room<0||!Number.isInteger(c)) return; const r=W.r[j.room], x=r.b[c]; if(!x) return; let v=0; for(let l=0;l<x[1];l++) v+=BAT[x[0]].c[l]; if(BAT[x[0]].e) j.en+=Math.floor(v*.5); else j.or+=Math.floor(v*.5); if(BAT[x[0]].ce){ let ve=0; for(let l=0;l<x[1];l++) ve+=BAT[x[0]].ce[l]; j.en+=Math.floor(ve*.5); } r.b[c]=null; ev(W,'achat',W.ids.indexOf(j.id)); }
 function utiliser(M,j,o){ if(!j.viv||j.room<0||!j.inv.includes(o)) return; const r=W.r[j.room], ici=W.m.filter(m=>m.ci===j.room&&(m.et===1||m.et===2)); let ok=false;
  if(o==='s'){ for(const m of ici) if(m.et===2){ m.etd=W.t+(j.p===7?8:4); ok=true; } if(ok) ev(W,'sel',j.room); }
  else if(o==='k'){ r.pv=Math.min(r.pmax,r.pv+r.pmax*(j.p===3?.6:.4)); ok=true; }
  else if(o==='r'){ for(const m of ici){ choisirCible(M,m,j.room); ok=true; } if(ok) ev(W,'radio',j.room); }
  else if(o==='f'){ if(r.coupe>W.t){ r.coupe=0; ok=true; } }
  if(ok) j.inv=j.inv.replace(o,''); }
+/* Le coffre mystère : un cadeau au hasard */
+function cadeau(M,j,r,i,l){ const k=W.ids.indexOf(j.id), L=l-1, s=M.salles[i], al=()=>.6+Math.random()*.8; let ty=-1, n=0;
+ const ici=W.m.filter(m=>m.ci===i&&[2,6].includes(m.et)), poids=[.3,.22,.12,.1,l>1?.14:.08,ici.length?.12:0,l>1?.07:0,[.09,.06,.03][L]], tot=poids.reduce((a,b)=>a+b,0); let u=Math.random()*tot; for(let q=0;q<poids.length;q++){ u-=poids[q]; if(u<=0){ ty=q; break; } } if(ty<0) ty=0;
+ if(ty===2){ const o='skrf'[Math.random()*4|0]; if(j.inv.length<3){ j.inv+=o; n='skrf'.indexOf(o); } else ty=0; }
+ if(ty===4){ const l2=r.b.map((x,c)=>c).filter(c=>r.b[c]&&r.b[c][0]!=='b'&&r.b[c][1]<BAT[r.b[c][0]].c.length); if(l2.length){ const x=r.b[l2[Math.random()*l2.length|0]]; x[1]++; n=TYPES.indexOf(x[0]); } else ty=0; }
+ if(ty===6){ const lib=s.cases.map((q,c)=>c).filter(c=>caseLibre(s,r,c)); if(lib.length){ const q='txzpogac'[Math.random()*8|0]; r.b[lib[Math.random()*lib.length|0]]=[q,1]; n=TYPES.indexOf(q); } else ty=1; }
+ if(ty===0){ n=Math.round([25,220,2000][L]*al()); j.or+=n; }
+ else if(ty===1){ n=Math.round([8,45,350][L]*al()); j.en+=n; }
+ else if(ty===3){ n=[25,50,100][L]; r.pv=Math.min(r.pmax,r.pv+r.pmax*n/100); }
+ else if(ty===5){ n=3+l; for(const m of ici) m.etd=W.t+n; }
+ ev(W,'cadeau',k,ty*10000+Math.min(9999,n)); }
+function coffres(M){ W.r.forEach((r,i)=>{ if(r.casse||!r.b.some(x=>x&&x[0]==='b')) return; const occ=W.ids.filter(id=>W.j[id].viv&&W.j[id].room===i); if(!occ.length) return; r.bt=r.bt||{};
+  r.b.forEach((x,c)=>{ if(!x||x[0]!=='b') return; const v=BAT.b.v[x[1]-1]; if(r.bt[c]==null||r.bt[c]>W.t+v*1.3) r.bt[c]=W.t+v*(.5+Math.random()*.5); if(W.t<r.bt[c]) return; r.bt[c]=W.t+v*(.75+Math.random()*.5); cadeau(M,W.j[occ[Math.random()*occ.length|0]],r,i,x[1]); }); }); }
 function hanter(j){ if(j.viv||W.t<j.hant||W.ph!==1) return; for(const m of W.m) m.lent=W.t+3; j.hant=W.t+(j.p===7?10:20); ev(W,'hant',W.ids.indexOf(j.id)); }
 
 /* ---------- Les bots ---------- */
@@ -280,6 +295,7 @@ function avancer(dt){ const M=carte(W.c), D=DIFS[W.d]; if(W.fini) return; W.t+=d
   if(j.viv&&j.room<0&&W.ph<2){ const v=cel(M,j.x,j.z); if(v>=10&&v<500&&!W.r[v-10].vu){ W.r[v-10].vu=1; ev(W,'secret',v-10); } } }
  for(const s of M.salles){ const r=W.r[s.i]; if(!r.vu&&W.ids.some(id=>W.j[id].viv&&W.j[id].room<0&&H(W.j[id].x-s.porte.x,W.j[id].z-s.porte.z)<1.6)){ r.vu=1; ev(W,'secret',s.i); } }
  for(const id of W.ids){ const j=W.j[id]; if(!j.viv||j.room<0) continue; const r=W.r[j.room], s=M.salles[j.room], n=r.occ.filter(o=>o&&W.j[o]?.viv).length||1; j.or+=(LIT[r.ll[j.lit]]*(j.p===5?1.12:1)*(s.type==='secrete'?1.5:1)*(r.mau?2.2:1)+sommes(r,OR_B)/n)*dt; j.en+=sommes(r,'gh')/n*dt; }
+ coffres(M);
  for(const id of W.ids){ const j=W.j[id]; if(!j.viv||j.room>=0||j.home<0||W.ph<1) continue; const r=W.r[j.home], s=M.salles[j.home]; if(r.casse) continue; const n=r.occ.filter(o=>o&&W.j[o]?.viv).length+1; j.or+=2*(LIT[r.ll[j.litH]||0]*(j.p===5?1.12:1)*(s.type==='secrete'?1.5:1)*(r.mau?2.2:1)+sommes(r,OR_B)/n)*dt; j.en+=sommes(r,'gh')/n*dt; }
  for(const id of W.ids){ const j=W.j[id]; if(j.bot&&j.viv&&j.room<0) for(const q of W.ids){ const o=W.j[q]; if(!o.viv&&o.or>=1&&o.room<0&&H(o.x-j.x,o.z-j.z)<1.2){ fouiller(M,j,q); break; } } }
  W.r.forEach(r=>{ if(r.ouv&&r.ouv<=W.t){ r.ouv=0; if(occupee(r)&&W.ph>=1&&!W.ent) r.ferme=1; } });
@@ -367,6 +383,9 @@ function evenement(e){ const [id,ty,a,b]=e, d=V.d, M=d.M, k=monIndex(), moiJ=d.j
  else if(ty==='radio'){ if(a===maSalle) dire('📻 Il part frapper ailleurs…','#ffffff',2000); }
  else if(ty==='entre'){ if(a===k) SON.porte(.6); }
  else if(ty==='achat'){ if(a===k) SON.clic(); }
+ else if(ty==='cadeau'){ if(a===k){ const q=Math.floor(b/10000), n=b%10000, B=BAT[TYPES[n]]||BAT.t, o=OBJ['skrf'[n]]||OBJ.s;
+   const t=[`🎁 +${n} 🪙 !`,`🎁 +${n} ⚡ !`,`🎁 ${o[0]} ${o[1]} gratuit !`,`🎁 Ta porte se répare de ${n} % !`,`🎁 ${B.ico} ${B.n} monte d’un niveau !`,`🎁 Le monstre est sonné ${n} s !`,`🎁 ${B.ico} ${B.n} offert !`,'🎁 … vide. Quelque chose rit sous ton lit.'][q]||'🎁';
+   dire(t,q===7?'#ff5050':'#ffe08a',2800); if(q===7){ SON.rire?.(); P2.sec=Math.min(1,P2.sec+.5); popup(d,1,0); } else { SON.pose?.(); const s=M.salles[maSalle]; if(s) P2.flash.push({x:s.cx,z:s.cz,t:performance.now()}); } } }
  else if(ty==='pose'){ if(a===k) SON.pose(); }
  else if(ty==='sort'){ if(a===k){ SON.porte(.7); dire('Tu sors… reste discret.','#ffe08a',2200); } }
  else if(ty==='demenage'){ if(a===k){ SON.ding(); dire('📦 Déménagement réussi : tes affaires ont suivi !','#9be7b0',2800); } else if(b) dire('📦 '+nomJ(a)+' a déménagé','#c8d8ff',1800); } }
@@ -536,8 +555,9 @@ const SON={x:null,g:null,amb:null,on:true,b:null,
 /* ---------- L'écran du jeu : le dortoir vu de dessus, dans le noir ---------- */
 const CF={el:null};
 const prixV=(me,r,q,l)=>Math.ceil(BAT[q].c[l]*(l===0?1+.35*compte(r,q):1)*(me.p===1?.9:1));
-const vendV=x=>{ let v=0; for(let l=0;l<x[1];l++) v+=BAT[x[0]].c[l]; return Math.floor(v*.5)+(BAT[x[0]].e?' ⚡':''); };
-const bourseV=(me,q)=>BAT[q].e?me.en:me.or, effet=(q,v)=>ARMES.includes(q)?v+' dégâts/s':OR_B.includes(q)?'+'+v+' 🪙/s':'gh'.includes(q)?'+'+v+' ⚡/s':q==='a'?'+'+v+' ❤️/s pour la porte':Math.round(v*100)+' %';
+const prixEV=(me,r,q,l)=>BAT[q].ce?Math.ceil(BAT[q].ce[l]*(l===0?1+.35*compte(r,q):1)*(me.p===1?.9:1)):0, etiq=(p,pe,q)=>p+(BAT[q].e?' ⚡':'')+(pe?' + '+pe+' ⚡':'');
+const vendV=x=>{ let v=0, ve=0; for(let l=0;l<x[1];l++){ v+=BAT[x[0]].c[l]; ve+=BAT[x[0]].ce?.[l]||0; } return Math.floor(v*.5)+(BAT[x[0]].e?' ⚡':'')+(ve?' + '+Math.floor(ve*.5)+' ⚡':''); };
+const bourseV=(me,q)=>BAT[q].e?me.en:me.or, effet=(q,v)=>q==='b'?'un cadeau toutes les ~'+v+' s':ARMES.includes(q)?v+' dégâts/s':OR_B.includes(q)?'+'+v+' 🪙/s':'gh'.includes(q)?'+'+v+' ⚡/s':q==='a'?'+'+v+' ❤️/s pour la porte':Math.round(v*100)+' %';
 function construireEcran(){ const el=document.createElement('div'); el.className='cf'; el.id='cf';
  el.innerHTML=`<canvas class="cf-2d" id="route"></canvas><div class="ov vig"></div><div class="ov rouge" id="cf-rouge"></div><div class="peur" id="cf-peur"></div><div id="cf-flk"></div><div id="cf-pop"></div><div id="cf-ent"></div><canvas class="cf-js" id="cf-js"></canvas>
  <div class="haut"><div id="cf-ph"></div><div class="or" id="cf-or"></div></div>
@@ -597,8 +617,8 @@ function panneau(){ const d=V.d, k=monIndex(), me=d?.j[k];
  let info=frappe?'⚠️ <b style="color:#ff6b6b">IL FRAPPE À TA PORTE</b>':att?'👣 Quelque chose vient vers ta chambre…':r.coupe&&!somme(r,'c')?'🔌 Plus de courant : tes tourelles sont éteintes':'🛏️ Tu dors : +'+gain+' 🪙/s'+(gainE?' · +'+gainE+' ⚡/s':'');
  let fiche='';
  const f=V.fiche;
- if(f?.k==='case'){ const x=r.b[f.c]; if(!x) V.fiche=null; else { const B=BAT[x[0]], n=x[1], max=n>=B.c.length, pu=max?0:prixV(me,r,x[0],n), eff=effet(x[0],B.v[n-1])+(max?'':' → '+effet(x[0],B.v[n]));
-   fiche=`<div class="fiche"><div><b>${B.ico} ${B.n} · niveau ${n}</b><small>${B.txt} · ${eff}</small></div><div class="pan">${bouton('up:'+f.c,'⬆️','Améliorer',max?'max':pu+(B.e?' ⚡':''),max||bourseV(me,x[0])<pu)}${bouton('vend:'+f.c,'💰','Vendre','+'+vendV(x),0)}${bouton('fx','✖','Fermer','',0)}</div></div>`; } }
+ if(f?.k==='case'){ const x=r.b[f.c]; if(!x) V.fiche=null; else { const B=BAT[x[0]], n=x[1], max=n>=B.c.length, pu=max?0:prixV(me,r,x[0],n), pe=max?0:prixEV(me,r,x[0],n), eff=effet(x[0],B.v[n-1])+(max?'':' → '+effet(x[0],B.v[n]));
+   fiche=`<div class="fiche"><div><b>${B.ico} ${B.n} · niveau ${n}</b><small>${B.txt} · ${eff}</small></div><div class="pan">${bouton('up:'+f.c,'⬆️','Améliorer',max?'max':etiq(pu,pe,x[0]),max||bourseV(me,x[0])<pu||me.en<pe)}${bouton('vend:'+f.c,'💰','Vendre','+'+vendV(x),0)}${bouton('fx','✖','Fermer','',0)}</div></div>`; } }
  else if(f?.k==='porte'){ const max=r.pl>=5, pu=max?0:P(PORTEC[r.pl]); fiche=`<div class="fiche"><div><b>🚪 Porte · niveau ${r.pl+1}</b><small>${Math.round(r.pv)} / ${Math.round(r.pmax)} de solidité${max?'':' → '+PORTE[r.pl+1]}</small></div><div class="pan">${bouton('ach:porte','⬆️','Renforcer',max?'max':pu,max||or<pu,frappe&&pv<40&&!max&&or>=pu)}${bouton('ach:rep','🔧','Réparer',r.rep>0?r.rep+' s':rc,r.rep>0||r.pv>=r.pmax||or<rc)}${r.ferme?'':bouton('ferme','🔒','Fermer','',0)}${bouton('fx','✖','Fermer la fiche','',0)}</div></div>`; }
  else if(f?.k==='lit'){ const max=l>=5, pu=max?0:P(LITC[l]); fiche=`<div class="fiche"><div><b>🛏️ Lit · niveau ${l+1}</b><small>${LIT[l]} 🪙/s${max?'':' → '+LIT[l+1]+' 🪙/s'}</small></div><div class="pan">${bouton('ach:lit','⬆️','Améliorer',max?'max':pu,max||or<pu)}${bouton('fx','✖','Fermer','',0)}</div></div>`; }
  if(fiche) return `<div class="info">${info}</div><div class="barre" title="Porte"><i style="width:${pv}%"></i></div>${fiche}`;
@@ -607,7 +627,7 @@ function panneau(){ const d=V.d, k=monIndex(), me=d?.j[k];
   if(me.inv) b.push('<span class="sep"></span>'); for(const o of 'skrf') b.push(bouton('ach:'+o,OBJ[o][0],OBJ[o][1],P(OBJ[o][2]),me.inv.length>=3||or<P(OBJ[o][2])));
   b.push(bouton('onglet:bat','🔨','Construire','',0)); }
  else { const cat=V.cat||'def'; b.push('<div class="cats">'+CATS.map(([k,i,n])=>bouton('cat:'+k,i,n,'',0,0,cat===k?'on':'')).join('')+'</div>');
-  for(const q of TYPES){ const B=BAT[q]; if(B.cat!==cat) continue; const p=prixV(me,r,q,0); b.push(bouton('sel:'+q,B.ico,B.n,p+(B.e?' ⚡':''),0,0,(V.sel===q?'on ':'')+(bourseV(me,q)<p?'pauvre':''))); }
+  for(const q of TYPES){ const B=BAT[q]; if(B.cat!==cat) continue; const p=prixV(me,r,q,0); b.push(bouton('sel:'+q,B.ico,B.n,etiq(p,prixEV(me,r,q,0),q),0,0,(V.sel===q?'on ':'')+(bourseV(me,q)<p?'pauvre':''))); }
   b.push('<span class="sep"></span>'); b.push(bouton('ach:rep','🔧','Réparer',r.rep>0?r.rep+' s':rc,r.rep>0||r.pv>=r.pmax||or<rc,frappe&&pv<50&&!r.rep&&or>=rc));
   b.push(bouton('onglet:obj','🎒','Objets',me.inv?[...me.inv].map(o=>OBJ[o][0]).join(''):'',0,frappe&&me.inv.length>0)); if(!r.ferme) b.unshift(bouton('ferme','🔒','Fermer','',0));
   const sure=!d.m.some(m=>(m.ci===me.room&&[1,2,6,7].includes(m.et))||H(m.x-s.porte.x,m.z-s.porte.z)<9)||r.casse; b.push(bouton('sort','🚶','Sortir',sure?'':'danger',!sure)); if(V.toc&&V.toc.f>performance.now()&&V.toc.r===me.room) b.unshift(bouton('ouvre','🚪','Ouvrir','« c’est '+esc(V.toc.n)+' »',0,1)); b.push(bouton('abri:0','🏘️','Abris','',0)); }
