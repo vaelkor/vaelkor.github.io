@@ -423,6 +423,10 @@ function pas(t,dt){ const e=S.e; preparerV(e);
  if(!robot) dessiner(t,dt); }
 /* Page cachée : l'hôte continue quand même à faire vivre la nuit */
 setInterval(()=>{ if(S?.jeu===K&&S.p==='course'&&estHote()&&performance.now()-derT>400){ const t=performance.now(); pas(t,Math.min(1,(t-derT)/1000)); derT=t; } },250);
+function recordCF(r){ if(!V.maMan) return ''; const cle='cf_rec_'+(S.e.d??1), m=V.maMan, t=Math.round(V.maT||0); let b={}; try{ b=JSON.parse(localStorage.getItem(cle)||'{}'); }catch{}
+ if(V.recNote!==S.e.res){ V.recNote=S.e.res; V.recNouveau=!b.m||m>b.m||(m===b.m&&t>(b.t||0)); if(V.recNouveau){ try{ localStorage.setItem(cle,JSON.stringify({m,t})); }catch{} if(b.m) dire('🏆 NOUVEAU RECORD !','#ffd166',4000); } V.recAvant=b; }
+ const f=x=>Math.floor(x/60)+' min '+String(x%60).padStart(2,'0'), a=V.recAvant||{};
+ return `<div class="info" style="font-size:15px">Tu as tenu jusqu'à la manche <b>${m}</b> (${f(t)}) en ${DIFS[S.e.d??1].n}.<br>${V.recNouveau?(a.m?'🏆 <b style="color:#ffd166">Nouveau record !</b> (avant : manche '+a.m+')':'🏆 Premier record enregistré !'):'Ton record : manche <b>'+a.m+'</b> ('+f(a.t||0)+')'}</div>`; }
 function finir(){ const e=S.e, surv=W.ids.filter(id=>W.j[id].viv); e.res={v:W.fini,surv,t:Math.round(W.t-W.tc),tr:W.tr,man:W.man};
  for(const id of W.ids){ const j=W.j[id]; if(!S.j[id]) continue; const vie=Math.max(0,(j.viv?W.t:(j.tmort||W.t))-W.tc), pts=Math.floor(vie/4)+(j.viv?(W.fini==='tue'?200:80):10); gagner(id,pts); }
  phase('res',9000); diffuser(); }
@@ -600,7 +604,7 @@ function toucher(e){ const d=V?.d; if(!d||S.p!=='course'||V.abri!=null) return; 
 const mmss=s=>{ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 function bouton(cf,ic,t,c,dis,urg,cls=''){ return `<button data-cf="${cf}" ${dis?'disabled':''} class="${urg?'urg':''} ${cls}"><i>${ic}</i>${t}${c!==''?`<small>${c}</small>`:''}</button>`; }
 function panneau(){ const d=V.d, k=monIndex(), me=d?.j[k];
- if(S.p==='res'){ const r=S.e.res; if(!r) return ''; return `<div class="info" style="font-size:18px">${r.v==='tue'?'💀 Le monstre est vaincu !':r.v==='aube'?'🌅 L’aube se lève. '+r.surv.length+' survivant'+(r.surv.length>1?'s':''):(r.surv.length?'🩸 Tous les humains ont été attrapés…':'🩸 Tout le monde a été attrapé…')}</div>`; }
+ if(S.p==='res'){ const r=S.e.res; if(!r) return ''; return `<div class="info" style="font-size:18px">${r.v==='tue'?'💀 Le monstre est vaincu !':r.v==='aube'?'🌅 L’aube se lève. '+r.surv.length+' survivant'+(r.surv.length>1?'s':''):(r.surv.length?'🩸 Tous les humains ont été attrapés…':'🩸 Tout le monde a été attrapé…')}</div>${recordCF(r)}`; }
  if(!me) return `<div class="info">Tu regardes la partie. Tu joueras à la prochaine !</div><div class="pan">${bouton('suivre','🎥','Suivre','',0)}</div>`;
  if(!me.viv){ const pret=me.hant<=0&&d.ph===1; return `<div class="info">👻 Tu es mort. Ton esprit peut encore ralentir le monstre…</div><div class="pan">${bouton('hant','👻','Hanter',pret?'prêt':me.hant+' s',!pret)}${bouton('suivre','🎥','Suivre','',0)}</div>`; }
  const inv=[...me.inv].map(o=>OBJ[o]?OBJ[o][0]:'').join(' ');
@@ -660,7 +664,7 @@ function dessiner(t,dt){ const host=$('cf-hote'); if(!host) return; if(!CF.el) C
  const d=V.d, k=monIndex(), me=d.j[k], maSalle=me?.room??-1;
  /* danger : vignette rouge et battements de coeur */
  let dang=0; for(const m of d.m){ if(maSalle>=0&&m.ci===maSalle){ dang=Math.max(dang,m.et===2||m.et===7?.55+.45*(1-d.r[maSalle].pv/d.r[maSalle].pmax):.3); } else if(me?.viv&&me.room<0&&d.ph>=1&&V.moi){ dang=Math.max(dang,borne(1-H(m.x-V.moi.x,m.z-V.moi.z)/14,0,1)); } }
- V.dang=dang; $('cf-rouge').style.opacity=calme.matches?dang*.5:dang*.9*(.85+.15*Math.sin(t/(130-60*dang))); $('cf-peur').style.opacity=V.peur>0?(.35+.35*Math.sin(t/40)):0;
+ if(me?.viv&&S.p!=='res'){ V.maMan=d.man||1; V.maT=(V.maT||0)+dt; } V.dang=dang; $('cf-rouge').style.opacity=calme.matches?dang*.5:dang*.9*(.85+.15*Math.sin(t/(130-60*dang))); $('cf-peur').style.opacity=V.peur>0?(.35+.35*Math.sin(t/40)):0;
  SON.musique(S.p==='res'?'':d.ph===0?'jour':'nuit',dang);
  if(dang>.2&&me?.viv){ tCoeur-=dt; if(tCoeur<=0){ tCoeur=1.1-.55*dang; SON.coeur(.4+.6*dang); } }
  const EF=S.e?.ef??1;
