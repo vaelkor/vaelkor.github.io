@@ -7,7 +7,8 @@ const vide={xp:()=>null,avatar:()=>'',ouvrir:()=>{}};
 if(robot) return vide; // la page du robot partage le stockage du joueur : elle n'y touche pas
 
 /* Listes fermées : on peut ajouter à la fin, jamais changer l'ordre (les numéros circulent entre joueurs) */
-const AV='😎 🤪 😈 👻 👽 🤠 🥸 🤓 😴 🤡 💀 🎃 🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🦆 🦉 🐺 🦄 🐝 🦋 🐌 🐢 🐍 🦖 🐙 🦀 🐡 🐬 🦈 🐊 🦥 🦔 🐉 🌵 🍄 🌈 🔥 ⚡ 🍕 🍩 🥑 🍉 🎮 🎸 🚀 ⚽ 👑 🍆 🍑 🐐 💩 🍌 🍔 🍟 🧀 💎 🦩'.split(' '); // ajouter seulement à la fin : l'avatar est gardé par son numéro
+const AV='😎 🤪 😈 👻 👽 🤠 🥸 🤓 😴 🤡 💀 🎃 🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🦆 🦉 🐺 🦄 🐝 🦋 🐌 🐢 🐍 🦖 🐙 🦀 🐡 🐬 🦈 🐊 🦥 🦔 🐉 🌵 🍄 🌈 🔥 ⚡ 🍕 🍩 🥑 🍉 🎮 🎸 🚀 ⚽ 👑 🍆 🍑 🐐 💩 🍌 🍔 🍟 🧀 💎 🦩'.split(' ');
+AV.push(...'😀 😂 🥹 😇 🥰 😍 🤩 😘 😜 🤑 🤗 🤭 🤫 🤔 🫡 😏 😬 🥳 😤 😡 🤬 🥶 🥵 😱 🤯 🫠 🤖 👾 👹 👺 ☠️ 🧛 🧟 🧙 🧚 🧜 🦸 🦹 🥷 👸 🤴 🧞 🐒 🦍 🐴 🦓 🦒 🐘 🦏 🦛 🐪 🦘 🦬 🐗 🐿️ 🦫 🦦 🦨 🦡 🐇 🐁 🐈 🐕 🐩 🦝 🐓 🦚 🦜 🦢 🕊️ 🦅 🐦 🐤 🦇 🐞 🐜 🕷️ 🦂 🦗 🪲 🐛 🐠 🐟 🐳 🐋 🦭 🐚 🦑 🦐 🦞 🐲 🦕 🌻 🌸 🌹 🌺 🍀 🌙 ⭐ 🌟 ☀️ ⛄ ❄️ 🌊 🌪️ ☄️ 🪐 🌍 🍎 🍓 🍒 🍇 🍍 🥝 🥥 🌶️ 🥕 🌽 🍿 🧁 🍰 🍪 🍫 🍭 🍬 🍦 🥐 🌮 🌯 🍣 🍜 🥟 🧃 ☕ 🧋 🎂 🎈 🎉 🎁 🎨 🎭 🎤 🎧 🎹 🥁 🎺 🎻 🏀 🏈 ⚾ 🎾 🏐 🏓 🥊 🛹 🏆 🎯 🎲 🧩 ♟️ 🃏 🕹️ 👓 🕶️ 🎩 🧢 💄 💍 🧸 🔮 🧿 💣 🗡️ 🛡️ 🏹 🔑 💡 📷 💻 📱 🛸 🚗 🏎️ 🚲 ✈️ 🚁 ⛵ 🗿 🏰 🌋 💯 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 ✨ 💫 🌀 ☯️ 🍁 🦠 🧠 👁️ 🦷 💋 👀 🫶 👍 ✌️ 🤘 👊 💪'.split(' ').filter((e,i,l)=>!AV.includes(e)&&l.indexOf(e)===i)); // ajoutés plus tard (page profil) : toujours à la fin // ajouter seulement à la fin : l'avatar est gardé par son numéro
 const COULS=[['violet','#6c4fd8'],['bleu','#2c6fc9'],['turquoise','#16858a'],['vert','#1f8a57'],['olive','#6d7f1f'],['jaune','#b98a10'],['orange','#c8641b'],['rouge','#b93850'],['rose','#c04a94'],['gris','#59577e']];
 const TITRES=[[1,'Petit nouveau'],[3,'Curieux'],[5,'Habitué'],[8,'Couche-tard'],[12,'Terreur du salon'],[16,'Pro de la nuit'],[20,'Machine'],[25,'Légende'],[35,'Mythe vivant']];
 const avOk=a=>Array.isArray(a)&&a.length===2&&Number.isInteger(a[0])&&Number.isInteger(a[1])&&a[0]>=0&&a[0]<AV.length&&a[1]>=0&&a[1]<COULS.length;
@@ -98,8 +99,8 @@ function compter(){ const id=idPartie(); if(id===dejaCompte||!Object.hasOwn(JEUX
   const avant=niveau(d.xp).n; d.xp+=x; d.der={id,x,t:verifier(d),m:niveau(d.xp).n>avant?1:0}; ecrire(d); majBoutons(); }
 
 /* ---------- Avatars dans le salon ---------- */
-const rond=(a,c='')=>`<span class="profil-av ${c}" aria-hidden="true" style="background:${COULS[a[1]][1]}">${AV[a[0]]}</span>`;
-function avatar(i,c){ const j=S?.j[i]; return !j?'':j.bot?`<span class="profil-av ${c||''}" aria-hidden="true" style="background:#59577e">🤖</span>`:avOk(j.av)?rond(j.av,c):''; }
+const rond=(a,c='',lk,id)=>window.NB_MOI?.rond?.(a,c,lk,id)||`<span class="profil-av ${c}" aria-hidden="true" style="background:${COULS[a[1]][1]}">${AV[a[0]]}</span>`;
+function avatar(i,c){ const j=S?.j[i]; return !j?'':j.bot?`<span class="profil-av ${c||''}" aria-hidden="true" style="background:#59577e">🤖</span>`:avOk(j.av)?rond(j.av,c,j.lk||null,i):''; }
 { const av=traiter; traiter=(id,a)=>{ if(a?.k!=='profil') return av(id,a); if(S.j[id]&&!S.j[id].bot&&avOk(a.av)) S.j[id].av=[a.av[0],a.av[1]]; }; }
 let monAv=lire().av, essai={c:'',n:0,t:0};
 setInterval(()=>{ if(!S?.j[moi]) return; const pareil=S.j[moi].av?.join()===monAv.join();
@@ -132,7 +133,7 @@ header #profil-ent{padding:0;border-radius:50%;width:44px;height:44px;flex:none}
 $('info').insertAdjacentHTML('beforebegin','<button id="profil-acc" data-profil="ouvrir" aria-haspopup="dialog"></button>');
 $('menu').insertAdjacentHTML('beforebegin','<button id="profil-ent" data-profil="ouvrir" aria-haspopup="dialog" aria-label="Mon profil"></button>');
 const pl=(n,m)=>n+' '+m+(n>1?'s':''), jauge=v=>`<div class="barre"><i style="width:${Math.round(v.xp/v.b*100)}%"></i></div>`;
-function majBoutons(){ const d=lire(), v=niveau(d.xp); monAv=d.av; $('profil-acc').innerHTML=rond(d.av)+`<span>Mon profil<small>Niveau ${v.n} · ${pl(d.v,'victoire')} · ${pl(d.t.length,'trophée')}</small></span>`; $('profil-ent').innerHTML=rond(d.av); }
+function majBoutons(){ const d=lire(), v=niveau(d.xp); monAv=d.av; $('profil-acc').innerHTML=rond(d.av)+`<span>Mon profil<small>Niveau ${v.n} · ${pl(d.v,'victoire')} · ${pl(d.t.length,'trophée')}</small></span>`; $('profil-ent').innerHTML=rond(d.av); window.NB_MOI?.maj?.(d); }
 { const av=vueBilan; vueBilan=()=>{ const v=av(); try{ const d=lire(); if(d.der?.id===idPartie()){ const n=niveau(d.xp);
     v.profil=`<button class="profil-gain" data-profil="ouvrir" aria-haspopup="dialog">${rond(d.av)}<span><span><b>+${d.der.x} XP</b> · ${d.der.m?'🎉 Tu passes niveau '+n.n+' !':'Niveau '+n.n}</span>${jauge(n)}${d.der.t.map(trophee).filter(Boolean).map(t=>`<span>${t[1]} Trophée : ${t[2]}<small>${t[3]}</small></span>`).join('')}</span></button>`; } }catch{} return v; }; }
 { const av=rendre; rendre=()=>{ try{ if(S) suivre(); }catch(e){ console.error(e); } av(); if(!S) return; const c=S.p!=='salon'; if($('profil-ent').hidden!==c) $('profil-ent').hidden=c; avatarsListe(); }; }
@@ -147,21 +148,21 @@ function resume(){ const d=lire(), v=niveau(d.xp), pref=connus(d).sort((a,b)=>d.
   for(const b of $('profil-look').querySelectorAll('button')) b.setAttribute('aria-pressed',b.dataset.profil==='e'+d.av[0]||b.dataset.profil==='c'+d.av[1]);
   const l=TROPHEES.filter(t=>d.t.includes(t[0])||!t[6]||t[6](d));
   $('profil-tr').innerHTML=`<h3>Trophées : ${l.filter(t=>d.t.includes(t[0])).length} sur ${l.length}</h3><ul class="profil-tr">${l.map(t=>{ const o=d.t.includes(t[0]), b=but(t); return `<li class="${o?'profil-oui':'profil-non'}"><i aria-hidden="true">${t[1]}</i><div><strong>${t[2]}</strong><small>${t[3]}</small><small>${o?'✅ Débloqué':Math.min(b,t[5](d))+' sur '+b}</small></div></li>`; }).join('')}</ul>`; }
-function pied(sur){ $('profil-fin').innerHTML=sur?'<p role="alert">Effacer ton niveau, tes trophées et ton avatar ? On ne peut pas revenir en arrière.</p><div class="profil-deux"><button data-profil="non">Non, garder</button><button class="profil-danger" data-profil="oui">Oui, effacer</button></div>':`<p>${bloque?'Ton navigateur bloque l’enregistrement : ce profil disparaîtra en fermant la page.':'Ton profil reste sur cet appareil. Les autres ne voient que ton avatar.'}</p><button data-profil="effacer">🗑️ Tout effacer</button>`; }
-function ouvrir(){ resume(); pied(false); if(F.open) return; F.showModal?F.showModal():F.setAttribute('open',''); F.scrollTop=0; }
+function pied(sur){ $('profil-fin').innerHTML=sur?'<p role="alert">Effacer ton niveau, tes trophées, ton avatar et ton style ? On ne peut pas revenir en arrière.</p><div class="profil-deux"><button data-profil="non">Non, garder</button><button class="profil-danger" data-profil="oui">Oui, effacer</button></div>':`<p>${bloque?'Ton navigateur bloque l’enregistrement : ce profil disparaîtra en fermant la page.':'Ton profil reste sur cet appareil. Les autres voient ton pseudo, ton avatar, ton style et ta bio.'}</p><button data-profil="effacer">🗑️ Tout effacer</button>`; }
+function ouvrir(){ if(window.NB_MOI) return NB_MOI.ouvrir(); resume(); pied(false); if(F.open) return; F.showModal?F.showModal():F.setAttribute('open',''); F.scrollTop=0; }
 function look(o){ $('profil-look').hidden=!o; F.querySelector('[data-profil=look]').setAttribute('aria-expanded',o); }
 document.addEventListener('click',e=>{ if(e.target===F){ const r=F.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) F.close(); return; }
   const b=e.target.closest?.('[data-profil]'), a=b?.dataset.profil; if(!a) return;
   if(a==='ouvrir') ouvrir(); else if(a==='fermer') F.close?F.close():F.removeAttribute('open'); else if(a==='look') look($('profil-look').hidden);
-  else if(a==='effacer'){ pied(true); F.querySelector('[data-profil=non]').focus(); } else if(a==='non'){ pied(false); F.querySelector('[data-profil=effacer]').focus(); }
-  else if(a==='oui'){ const vu=lire().vu; /* sinon la partie affichée au bilan serait recomptée */ ecrire(propre({vu,av:[hasard(62),hasard(COULS.length)]})); look(false); majBoutons(); ouvrir(); F.scrollTop=0; F.querySelector('[data-profil=fermer]').focus(); }
+  else if(a==='effacer'){ pied(true); $('profil-fin').querySelector('[data-profil=non]')?.focus(); } else if(a==='non'){ pied(false); $('profil-fin').querySelector('[data-profil=effacer]')?.focus(); }
+  else if(a==='oui'){ const vu=lire().vu; /* sinon la partie affichée au bilan serait recomptée */ ecrire(propre({vu,av:[hasard(62),hasard(COULS.length)]})); look(false); majBoutons(); ouvrir(); if(!window.NB_MOI){ F.scrollTop=0; F.querySelector('[data-profil=fermer]').focus(); } }
   else { const n=+a.slice(1), d=lire(); d.av=a[0]==='e'?[n,d.av[1]]:[d.av[0],n]; if(!avOk(d.av)) return; d.look=1; verifier(d); ecrire(d); majBoutons(); resume(); } });
 addEventListener('storage',e=>{ if(e.key===CLE||e.key===null){ majBoutons(); if(F.open) resume(); } });
 
 /* ---------- Pour les autres fichiers ---------- */
-let minNote; function note(t){ document.querySelector('.profil-note')?.remove(); const n=document.createElement('div'); n.className='profil-note'; n.setAttribute('role','status'); n.textContent=t; (F.open?F:document.body).append(n); clearTimeout(minNote); minNote=setTimeout(()=>n.remove(),3500); }
+let minNote; function note(t){ document.querySelector('.profil-note')?.remove(); const n=document.createElement('div'); n.className='profil-note'; n.setAttribute('role','status'); n.textContent=t; (document.querySelector('#moi-page[open]')||(F.open?F:document.body)).append(n); clearTimeout(minNote); minNote=setTimeout(()=>n.remove(),3500); }
 function xp(n,raison){ n=Math.min(500,Math.round(+n)); if(!(n>0)) return null; raison=String(raison??'').slice(0,40); const d=lire(), a=niveau(d.xp).n; d.xp+=n; if(/d[ée]fi/i.test(raison)) d.b++; const t=verifier(d).map(trophee), v=niveau(d.xp).n; ecrire(d); majBoutons(); if(F.open) resume();
   note(`+${n} XP`+(raison?' · '+raison:'')+(v>a?' · Niveau '+v+' !':'')+t.map(x=>` · ${x[1]} ${x[2]}`).join('')); return {niveau:v,monte:v>a,trophees:t.map(x=>x[2])}; }
 majBoutons();
-return {xp,avatar,ouvrir};
+return {xp,avatar,ouvrir,interne:{lire,ecrire,propre,AV,COULS,avOk,niveau,verifier,majBoutons,resume,pied,connus,pl,jauge,bloque:()=>bloque}};
 })();

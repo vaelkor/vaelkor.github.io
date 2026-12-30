@@ -92,6 +92,7 @@ async function lire(d){
   else if(m.ty==='dm'&&S?.e?.des===moi) toutRenvoyer();
   else if(m.ty==='cd') recevoirCroquis(m);
   else if(m.ty==='cdm'&&S&&(m.a===moi||estHote()&&(!S.j[m.a]||S.j[m.a].abs))) envoyerCroquis(m.k,m.a,+m.deb||0);
+  else window.nbAutre?.(m); // messages des fichiers en plus (photo de profil…)
 }
 setInterval(()=>{ if(!estHote()) return;
   if(S.fin&&Date.now()>=S.fin&&S.jeu){ S.fin=0; if(S.p==='bilan') suivantMarathon(); else JEUX[S.jeu].fin(S.e); diffuser(); } },100);
