@@ -1175,6 +1175,9 @@ function dessinerJS(t){ const c=$('pv-js'); if(!c) return; const js=V.js; if(!js
  for(let i=0;i<10;i++){ const y=Math.random()*h; x.fillStyle=`rgba(${Math.random()<.5?0:120},0,0,${.25*(1-k)})`; x.fillRect(0,y,w,2+Math.random()*7); }
  x.globalCompositeOperation='destination-over'; }
 const HAL_TEXTES=['IL TE VOIT','NE TE RETOURNE PAS','RESTE','13','TU ES DÉJÀ MORT','RENDS-MOI MES YEUX','ILS MENTENT','LE DOCTEUR SOIGNE','SORTEZ','JE SUIS DERRIÈRE TOI'];
+const VOIX_DOC={poursuite:['Ne cours pas… tu vas abîmer tes jambes.','C’est l’heure de ta piqûre !','Reviens… le traitement n’est pas fini.','Tu cours exactement comme le numéro 12.','Plus tu cours, plus ton cœur bat. J’adore ce bruit.'],
+ recherche:['Je sais que tu es là… je t’entends respirer.','Sors, sors… on ne fait pas attendre le docteur.','Un… deux… trois… le docteur arrive.','Tu ne peux pas te cacher éternellement.','Les casiers, c’est là que je range mes préférés…'],
+ fouille:['Toc toc… il y a quelqu’un ?','Je crois que j’ai trouvé un nouveau patient…','Chuuut… ne bouge surtout pas.']};
 const CHUCHOTEMENTS=['… reste avec nous…','… il arrive…','… pourquoi tu cours ?','… on t’attendait…','… le treize… le treize…','… ferme les yeux…','… Docteur… pas encore…','… ils ne te croiront pas…'];
 function murDevant(){ const M=carte(V.cle), m=V.moi, fx=-Math.sin(m.a), fz=-Math.cos(m.a); for(let d=.3;d<7;d+=.15){ const x=m.x+fx*d, z=m.z+fz*d, o=celG(M.G,x,z); if(o<0) return null; if(M.G.c[o]&2){ const f=Math.abs(fx)>Math.abs(fz)?(fx>0?'o':'e'):(fz>0?'s':'n'); return {x:x-fx*.22,z:z-fz*.22,f,d}; } } return null; }
 function hallucination(type){ if(!R?.pret||!V.moi) return; const T=THREE, l=['sang','ecriture','ombre','chuchote','pas','visage','murs','rire','porte','lampe','nom','faux'];
@@ -1245,7 +1248,8 @@ function frame(t,dt){ const T=THREE, M=carte(V.cle), d=V.d, st=V.st||{}, q=monJ(
   g.userData.corps.position.y=.72+(j.acc?-.25:0); g.userData.etiq.visible=H(o.x-cx,o.z-cz)<14; }
  autresTorches.sort((a,b)=>H(a[1].x-cx,a[1].z-cz)-H(b[1].x-cx,b[1].z-cz)); R.poolS.forEach((l,i)=>{ const a=autresTorches[i]; if(!a){ l.intensity=0; return; } const [j,o]=a; l.position.set(o.x+Math.cos(o.a)*.22,1.2,o.z-Math.sin(o.a)*.22); const cp2=Math.cos(j.p); l.target.position.set(o.x-Math.sin(o.a)*cp2*4,1.2+Math.sin(j.p)*4,o.z-Math.cos(o.a)*cp2*4); l.intensity=16; });
  /* le Docteur */
- const dd=d.d, doc=R.doc; doc.visible=dd.et!=='off'; if(doc.visible){ const u=doc.userData; if(!R.dp||H(dd.x-R.dp.x,dd.z-R.dp.z)>5) R.dp={x:dd.x,z:dd.z,a:dd.a,ph:0}; const p=R.dp; p.x+=(dd.x-p.x)*Math.min(1,dt*8); p.z+=(dd.z-p.z)*Math.min(1,dt*8); p.a+=angle(dd.a-p.a)*Math.min(1,dt*7);
+ const dd=d.d, doc=R.doc; doc.visible=dd.et!=='off';
+ if(doc.visible&&vivant&&(dd.et==='poursuite'||dd.et==='recherche'||dd.et==='fouille')){ const dist=H(dd.x-cx,dd.z-cz); V.docVoixT=(V.docVoixT??4)-dt; if(dist<13&&V.docVoixT<=0){ V.docVoixT=alea(9,17); const L=VOIX_DOC[dd.et]; let n=Math.floor(Math.random()*L.length); if(n===V.docVoixN) n=(n+1)%L.length; V.docVoixN=n; sousTitre(L[n],'Dr Vasseur',3.2); SON.joue(dd.et==='poursuite'?'rire':'chuchote',dd.x,dd.z,.8); } } if(doc.visible){ const u=doc.userData; if(!R.dp||H(dd.x-R.dp.x,dd.z-R.dp.z)>5) R.dp={x:dd.x,z:dd.z,a:dd.a,ph:0}; const p=R.dp; p.x+=(dd.x-p.x)*Math.min(1,dt*8); p.z+=(dd.z-p.z)*Math.min(1,dt*8); p.a+=angle(dd.a-p.a)*Math.min(1,dt*7);
   doc.position.set(p.x,0,p.z); doc.rotation.y=p.a; const v=dd.v; p.ph+=dt*v*2.6; const sw=Math.sin(p.ph)*Math.min(1,v/1.5)*.55, chasse=dd.et==='poursuite';
   if(u.mixer){ const att=R.docAtt&&performance.now()-R.docAtt<1250, an=att?'attaque':dd.et==='fouille'?'arracher_casier':chasse?'course':v>.3?'marche_lente':dd.et==='recherche'||dd.et==='enquete'?'recherche':'repos';
    jouerAnim(doc,an,{vit:an==='course'?borne(v/3.4,.7,1.4):an==='marche_lente'?borne(v/1.25,.6,1.8):1,boucle:an!=='attaque',fondu:an==='attaque'?.08:.3}); u.mixer.update(dt); }
