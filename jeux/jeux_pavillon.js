@@ -1085,12 +1085,15 @@ function initR(){ const T=THREE, host=$('pv-3d'); const ren=new T.WebGLRenderer(
  const qv=lsG('pv-qual','auto'), auto=qv==='auto';
  R={T,ren,scene,cam,hemi,torche,rebond,uvl,main,lent,rt,pm,ps,pc,pool:[],poolS:[],pret:false,auto,qual:auto?(tactile()?0:1):+qv,fps:60,ft:[],tq:0,bloqueHaut:false,verrou:false,obj:{},portes:[],fix:[],decals:[],av:{},sol:new Map(),fg:[],doc:null,la:0,lp:0,w:0,h:0,fr:0,hal:[]};
  regler(R.qual,true); }
+/* téléphone (qualité basse) : moins de lumières calculées par pixel et rien au-delà du brouillard */
+function lumTel(){ if(!R?.scene) return; const bas=R.qual===0; if(!R.lumZ||performance.now()-R.lumZt>5000){ R.lumZt=performance.now(); R.lumZ=[]; R.scene.traverse(l=>{ if(l.isLight&&!l.isHemisphereLight&&!R.pool.includes(l)&&!R.poolS.includes(l)&&![R.torche,R.rebond,R.uvl,R.jsL].includes(l)) R.lumZ.push(l); }); } for(const l of R.lumZ){ if(bas){ if(l.visible){ l.visible=false; l.userData.q0=1; } } else if(l.userData.q0){ l.visible=true; l.userData.q0=0; } }
+ if(R.jsL) R.jsL.visible=!bas; const f=bas?24:70; if(R.cam&&R.cam.far!==f){ R.cam.far=f; R.cam.updateProjectionMatrix(); } }
 function regler(q,init){ if(!R) return; q=borne(q|0,0,2); const T=THREE, Q=QUAL[q], av=R.qual; R.qual=q;
  R.torche.castShadow=Q.ombre>0; if(Q.ombre){ R.torche.shadow.mapSize.set(Q.ombre,Q.ombre); if(R.torche.shadow.map){ R.torche.shadow.map.dispose(); R.torche.shadow.map=null; } } R.ren.shadowMap.type=q===2?T.PCFSoftShadowMap:T.PCFShadowMap;
  for(const l of R.pool) R.scene.remove(l); R.pool=[]; for(let i=0;i<Q.pool;i++){ const l=new T.PointLight(0xffffff,0,8,2); l.castShadow=false; R.scene.add(l); R.pool.push(l); }
  for(const l of R.poolS) R.scene.remove(l); R.poolS=[]; for(let i=0;i<Q.autres;i++){ const l=new T.SpotLight(0xffecd6,0,18,.5,.6,1.6); l.castShadow=false; R.scene.add(l); R.scene.add(l.target); R.poolS.push(l); }
  R.rt.dispose(); R.rt=new T.WebGLRenderTarget(4,4,{type:q?T.HalfFloatType:T.UnsignedByteType,depthBuffer:true,samples:Q.ms}); R.pm.uniforms.tD.value=R.rt.texture; R.w=0;
- if(!init&&av!==q) R.scene.traverse(o=>{ if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); } }); }
+ lumTel(); if(!init&&av!==q) R.scene.traverse(o=>{ if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); } }); }
 function voile(t,sous){ const v=$('pv-voile'); if(!v) return; v.classList.remove('parti'); const p=$('pv-charge'); if(p) p.innerHTML=t+(sous?'<small>'+sous+'</small>':''); }
 function construireScene(M){ const T=THREE, sc=R.scene; R.cle=V.cle;
  /* le décor fixe, fusionné */
@@ -1278,7 +1281,7 @@ function frame(t,dt){ const T=THREE, M=carte(V.cle), d=V.d, st=V.st||{}, q=monJ(
   if(pr.p.type==='grille') pr.piv.position.y=pr.ang*(pr.p.h-.15); else pr.piv.rotation.y=-pr.ang*1.55*(pr.p.sens||1);
   if(pr.g.userData.sceaux) for(const [f,s1,s2] of pr.g.userData.sceaux){ const br=!!st.f?.[f]; for(const s of [s1,s2]){ const sm=s.userData.sceau||s.children[0]; if(sm&&sm.material){ if(!sm.userData.m0){ sm.material=sm.material.clone(); sm.userData.m0=1; } sm.material.emissive.setRGB(br?0:.25+Math.sin(t/300)*.08,0,0); sm.material.color.set(br?'#1a1212':'#8a0c0c'); sm.scale.setScalar(br?.85:1); } } } }
  /* décor lointain caché (le brouillard l'avale de toute façon) : moins d'appels de dessin */
- if(R.fr%9===0&&R.cull){ const dmax=[24,30,34][R.qual]; for(const g of R.cull){ const loin=H(g.position.x-cx,g.position.z-cz)>dmax; const u=g.userData; if(loin){ if(!u.loin){ u.loin=1; u.visAv=g.visible; } else if(g.visible) u.visAv=true; g.visible=false; } else if(u.loin){ u.loin=0; g.visible=u.visAv!==false; } } }
+ if(performance.now()-(R.lumT||0)>1000){ R.lumT=performance.now(); lumTel(); } if(R.fr%9===0&&R.cull){ const dmax=[24,30,34][R.qual]; for(const g of R.cull){ const loin=H(g.position.x-cx,g.position.z-cz)>dmax; const u=g.userData; if(loin){ if(!u.loin){ u.loin=1; u.visAv=g.visible; } else if(g.visible) u.visAv=true; g.visible=false; } else if(u.loin){ u.loin=0; g.visible=u.visAv!==false; } } }
  /* objets cachés / montrés */
  for(const it of M.inter){ const g=R.obj[it.id]; if(g) g.visible=st.ob?.[it.i]!==0; }
  /* objets posés par terre */
