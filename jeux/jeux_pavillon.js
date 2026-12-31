@@ -359,6 +359,7 @@ function utiliser(j,it){ const l=W.st.inv[j.id]; if(!l?.includes(it)) return; co
 function agirHote(id,a){ const j=W?.j[id]; if(!j) return; const M=carte(W.cle);
  if(a.k2==='tr') return triche(M,j,a);
  if(j.et===2) return;
+ if(a.k2==='ping'&&Number.isFinite(a.x)&&Number.isFinite(a.z)&&Number.isFinite(a.y)){ if((j.tping||0)>W.t) return; j.tping=W.t+1.2; ev('ping',j.k,Math.round(a.x*10),Math.round(a.z*10),Math.round(borne(a.y,0,3)*10),[0,1,2,3].includes(a.g)?a.g:0); return; }
  if(a.k2==='sort'){ if(j.ca>=0) sortirCachette(j); return; }
  if(j.et!==0) return;
  if(a.k2==='po'&&Number.isInteger(a.i)) return actionPorte(M,j,a);
@@ -562,6 +563,7 @@ function dire(t,c='#f2efe6',d=3400){ if(!V) return; V.msgs.push({t,c,f:performan
 function sousTitre(t,qui,d=4){ if(!V) return; V.sts.push({t,qui,f:performance.now()+d*1000}); if(V.sts.length>3) V.sts.shift(); }
 function posSon(x,z){ return x==null?null:[x,z]; }
 function evenement(e){ const [,ty,a,b,c,d]=e, k=monIndex(), mien=a===k||a===-1, M=carte(V.cle);
+ if(ty==='ping'){ const g=e[6]||0; ajouterPing(b/10,d/10,c/10,g,a); SON.joue('clic'); if(a!==k) sousTitre(PINGS[g]||PINGS[0],nomK(a),2.5); return; }
  if(ty==='msg'){ if(mien) dire(b,c||undefined); }
  else if(ty==='non'){ if(a===k){ dire(b,'#ffb3b3',2600); SON.joue('non'); } }
  else if(ty==='st'){ if(mien) { sousTitre(b,c,d); if(!c||/chuchot|\?\?\?|voix/i.test(c)) SON.joue('chuchote',null,null,.5); } }
@@ -604,7 +606,7 @@ addEventListener('keydown',e=>{ if(!enJeu()||/INPUT|TEXTAREA|SELECT/.test(docume
  if(V.ui){ if(uiTouche(e)) e.preventDefault(); return; }
  if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyE','KeyF','KeyR','KeyC','KeyG','KeyH','F1'].includes(c)||/^Digit\d$/.test(c)) e.preventDefault();
  touche[c]=1; if(e.repeat) return; SON.init();
- if(c==='KeyE') appuyerE(); else if(c==='KeyF') basculerLampe(); else if(c==='KeyR') basculerUV(); else if(c==='Tab'||c==='KeyI') ouvrirUI('inv'); else if(c==='KeyG') lacher(); else if(c==='KeyH'||c==='F1') ouvrirUI('aide'); else if(c==='KeyJ') ouvrirUI('carnet'); else if(c==='KeyM') ouvrirUI('plan');
+ if(c==='KeyE') appuyerE(); else if(c==='KeyF') basculerLampe(); else if(c==='KeyR') basculerUV(); else if(c==='Tab'||c==='KeyI') ouvrirUI('inv'); else if(c==='KeyG') lacher(); else if(c==='KeyH'||c==='F1') ouvrirUI('aide'); else if(c==='KeyJ') ouvrirUI('carnet'); else if(c==='KeyM') ouvrirUI('plan'); else if(c==='KeyV') pinger();
  else if(c==='KeyC') V.accT=V.accT?0:1; else if(c==='Space'&&monJ()?.ca>=0) action({k2:'sort'}); else if(c==='KeyT'&&TRICHE) ouvrirUI('triche');
  else if(/^Digit[1-9]$/.test(c)){ const n=+c.slice(5)-1; if(n<inv().length) V.sel=n; } });
 addEventListener('keyup',e=>{ touche[e.code]=0; if(e.code==='KeyE'&&V){ V.eTenu=false; } });
@@ -676,7 +678,7 @@ const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'
 function construireEcran(){ const el=document.createElement('div'); el.className='pv'; el.id='pv';
  el.innerHTML=`<div class="pv-3d" id="pv-3d"></div><div class="pv-ov pv-rouge" id="pv-rouge"></div><canvas class="pv-ov" id="pv-js"></canvas><div class="pv-ov pv-noir" id="pv-noir"></div>
  <div class="pv-viseur" id="pv-viseur"></div><div class="pv-info" id="pv-info"></div>
- <div class="pv-haut"><div class="pv-barres" id="pv-barres"></div><div class="pv-obj" id="pv-obj"></div><div class="pv-coin"><button data-pv="plein" title="Plein écran" aria-label="Plein écran">⛶</button><button data-pv="son" title="Son" aria-label="Couper le son">🔊</button><button data-pv="options" title="Réglages" aria-label="Réglages">⚙️</button><button data-pv="carnet" title="Carnet (J)" aria-label="Carnet">📓</button><button data-pv="plan" title="Plan (M)" aria-label="Plan">🗺️</button><button data-pv="aide" title="Commandes" aria-label="Commandes">❔</button>${TRICHE?'<button data-pv="triche" title="Triche" aria-label="Triche">🧪</button>':''}</div></div>
+ <div class="pv-haut"><div class="pv-barres" id="pv-barres"></div><div class="pv-obj" id="pv-obj"></div><div class="pv-coin"><button data-pv="plein" title="Plein écran" aria-label="Plein écran">⛶</button><button data-pv="son" title="Son" aria-label="Couper le son">🔊</button><button data-pv="options" title="Réglages" aria-label="Réglages">⚙️</button><button data-pv="carnet" title="Carnet (J)" aria-label="Carnet">📓</button><button data-pv="plan" title="Plan (M)" aria-label="Plan">🗺️</button><button data-pv="ping" title="Montrer cet endroit à l’équipe (V)" aria-label="Ping">📍</button><button data-pv="aide" title="Commandes" aria-label="Commandes">❔</button>${TRICHE?'<button data-pv="triche" title="Triche" aria-label="Triche">🧪</button>':''}</div></div>
  <div class="pv-eq" id="pv-eq"></div><div class="pv-msgs" id="pv-msgs"></div><div class="pv-st" id="pv-st"></div><div class="pv-inv" id="pv-inv"></div>
  <div class="pv-tact" id="pv-tact" ${tactile()?'':'hidden'}><div class="pv-joy" id="pv-joy"><i></i></div>
   <div class="pv-bt"><button data-pv="bE" class="gros">✋</button><button data-pv="bL">🔦</button><button data-pv="bU">🟣</button><button data-pv="bC">🏃</button><button data-pv="bA">🧎</button><button data-pv="bI">🎒</button></div></div>
@@ -686,7 +688,7 @@ function construireEcran(){ const el=document.createElement('div'); el.className
  el.addEventListener('click',e=>{ const b=e.target.closest('[data-pv]'); if(!b) return; const k=b.dataset.pv; SON.init();
   /* téléphone : le « clic » qui suit le toucher qui vient d'ouvrir une fenêtre tombe sur un bouton de cette fenêtre (chiffre fantôme) */
   if(V?.ui&&b.closest('#pv-modal')&&performance.now()-(UI.t0||0)<450) return;
-  if(k==='plein') pleinEcran(); else if(k==='son') b.textContent=SON.basculer()?'🔊':'🔇'; else if(k==='aide'||k==='options'||k==='triche'||k==='carnet'||k==='plan') ouvrirUI(k); else if(k.startsWith('cn:')) ouvrirUI('note',{it:+k.slice(3),duCarnet:1});
+  if(k==='plein') pleinEcran(); else if(k==='son') b.textContent=SON.basculer()?'🔊':'🔇'; else if(k==='aide'||k==='options'||k==='triche'||k==='carnet'||k==='plan') ouvrirUI(k); else if(k==='ping') pinger(); else if(k.startsWith('cn:')) ouvrirUI('note',{it:+k.slice(3),duCarnet:1});
   else if(k==='ferme') fermerUI(); else if(k==='bL') basculerLampe(); else if(k==='bU') basculerUV(); else if(k==='bC'){ V.courT=V.courT?0:1; b.classList.toggle('on',!!V.courT); } else if(k==='bA'){ V.accT=V.accT?0:1; b.classList.toggle('on',!!V.accT); } else if(k==='bI') ouvrirUI('inv');
   else if(k.startsWith('sel:')){ V.sel=+k.slice(4); }
   else uiClic(k,b); });
@@ -701,7 +703,7 @@ function construireEcran(){ const el=document.createElement('div'); el.className
  const fin=e=>{ if(e.pointerId===joy.id){ joy.id=null; joy.dx=joy.dy=0; const j=el.querySelector('#pv-joy'); j.classList.remove('on'); j.querySelector('i').style.transform=''; } if(e.pointerId===regard.id){ if(performance.now()-regard.t<250&&H(e.clientX-regard.x0,e.clientY-regard.y0)<10){ appuyerE(); setTimeout(()=>V&&(V.eTenu=false),120); } regard.id=null; } };
  t.addEventListener('pointerup',fin); t.addEventListener('pointercancel',fin);
  el.querySelector('#pv-3d').addEventListener('click',()=>{ if(tactile()||V?.ui) return; if(!R?.verrou){ try{ const p=R?.ren?.domElement.requestPointerLock?.(); p?.catch?.(()=>{}); }catch{} } else appuyerE(); });
- el.querySelector('#pv-3d').addEventListener('mousedown',e=>{ if(e.button===2&&R?.verrou){ basculerLampe(); } });
+ el.querySelector('#pv-3d').addEventListener('mousedown',e=>{ if(e.button===2&&R?.verrou){ basculerLampe(); } else if(e.button===1&&R?.verrou){ e.preventDefault(); pinger(); } });
  el.querySelector('#pv-3d').addEventListener('mouseup',()=>{ if(V) V.eTenu=false; });
  el.querySelector('#pv-3d').addEventListener('contextmenu',e=>e.preventDefault());
  el.querySelector('#pv-3d').addEventListener('wheel',e=>{ if(!V||V.ui) return; e.preventDefault(); selSuivant(e.deltaY>0?1:-1); },{passive:false});
@@ -726,7 +728,7 @@ function dessinerUI(){ const m=$('pv-modal'); if(!m||!V.ui) return; const M=cart
  else if(V.ui==='texte'){ h=`<div class="pv-boite"><h3>${esc(o.titre||it?.texte||'')}</h3>${o.indice?`<p>${fmt(o.indice)}</p>`:''}<form data-pvf="1"><input id="pv-saisie" autocomplete="off" maxlength="40" placeholder="${esc(o.placeholder||'Écris ici…')}"><button class="pri">OK</button></form><button data-pv="ferme">Annuler</button></div>`; }
  else if(V.ui==='inv'){ const l=inv(); h=`<div class="pv-boite pv-sac"><h3>🎒 Inventaire</h3>${l.length?`<div class="pv-grille">${l.map((x,i)=>{ const d=defObjet(x); return `<button data-pv="sel:${i}" class="${i===V.sel?'on':''}"><i>${d.ico}</i>${esc(nomObjet(x))}</button>`; }).join('')}</div>`:'<p>Rien.</p>'}
   ${l[V.sel]?`<p class="pv-desc"><b>${esc(nomObjet(l[V.sel]))}</b> : ${esc(defObjet(l[V.sel]).d||'')}</p><div class="pv-ligne">${defObjet(l[V.sel]).use||OBJETS[l[V.sel]]?.utiliser?'<button data-pv="utiliser" class="pri">Utiliser</button>':''}${l[V.sel]!=='lampe'?'<button data-pv="lacher">Poser par terre</button>':''}</div>`:''}<p class="pv-petit">Choisis un objet, puis vise une chose et appuie sur E pour l’utiliser dessus.</p><button data-pv="ferme">Fermer <small>(Tab)</small></button></div>`; }
- else if(V.ui==='aide'){ h=`<div class="pv-boite pv-aide"><h3>Commandes</h3><table>${[['ZQSD / WASD / flèches','marcher'],['Souris','regarder (clique pour capturer la souris, Échap pour la libérer)'],['Maj','courir (fait du bruit !)'],['Ctrl ou C','s’accroupir (silencieux)'],['E / clic gauche','utiliser, ouvrir, ramasser, lire ; maintenir pour relever un ami ou tenir un levier'],['F / clic droit','allumer / éteindre la lampe'],['R','lampe UV (si tu l’as)'],['Tab ou I','inventaire'],['J','carnet : relire les notes déjà lues'],['M','plan : les endroits déjà explorés'],['Molette ou 1 à 9','choisir l’objet en main'],['G','poser l’objet en main par terre'],['Espace','sortir d’une cachette']].map(([a,b])=>`<tr><td><kbd>${a}</kbd></td><td>${b}</td></tr>`).join('')}</table>
+ else if(V.ui==='aide'){ h=`<div class="pv-boite pv-aide"><h3>Commandes</h3><table>${[['ZQSD / WASD / flèches','marcher'],['Souris','regarder (clique pour capturer la souris, Échap pour la libérer)'],['Maj','courir (fait du bruit !)'],['Ctrl ou C','s’accroupir (silencieux)'],['E / clic gauche','utiliser, ouvrir, ramasser, lire ; maintenir pour relever un ami ou tenir un levier'],['F / clic droit','allumer / éteindre la lampe'],['R','lampe UV (si tu l’as)'],['Tab ou I','inventaire'],['J','carnet : relire les notes déjà lues'],['M','plan : les endroits déjà explorés'],['V ou clic molette','ping : montrer ce que tu regardes à l’équipe'],['Molette ou 1 à 9','choisir l’objet en main'],['G','poser l’objet en main par terre'],['Espace','sortir d’une cachette']].map(([a,b])=>`<tr><td><kbd>${a}</kbd></td><td>${b}</td></tr>`).join('')}</table>
   <p><b>Sur téléphone :</b> pouce gauche = marcher, glisser à droite = regarder, toucher = utiliser, boutons à droite.</p><p><b>Survivre :</b> le Docteur entend ceux qui courent et voit les lampes. Cachez-vous dans les casiers ou sous les lits. Quand les lumières vacillent et que ça gronde, CACHEZ-VOUS. Ne quittez pas des yeux les patients figés. Le noir ronge la santé mentale.</p><button data-pv="ferme" class="pri">Compris</button></div>`; }
  else if(V.ui==='options'){ const q=lsG('pv-qual','auto'); h=`<div class="pv-boite"><h3>Réglages</h3><p>Qualité graphique</p><div class="pv-ligne">${[['auto','Auto'],['0','Bas'],['1','Moyen'],['2','Haut']].map(([v,t])=>`<button data-pv="q:${v}" class="${q===v?'pri':''}">${t}</button>`).join('')}</div><p class="pv-petit">Actuellement : ${['Bas','Moyen','Haut'][R?.qual??1]}${R?.fps?' · '+Math.round(R.fps)+' images/s':''}</p>
   <p>Sensibilité de la souris : <b>${sensi.toFixed(1)}</b></p><div class="pv-ligne"><button data-pv="s:-">−</button><button data-pv="s:+">+</button></div><p>Luminosité</p><div class="pv-ligne"><button data-pv="l:-">−</button><b>${(+lsG('pv-lum','1')).toFixed(1)}</b><button data-pv="l:+">+</button></div><button data-pv="ferme" class="pri">OK</button></div>`; }
@@ -1225,9 +1227,25 @@ function dessinerPlan(M){ const c=$('pv-plan'), G=M.G; if(!c||!G||!V.vu) return;
  x.textAlign='center'; x.textBaseline='middle'; x.font='italic 700 13px Georgia,serif'; x.fillStyle='#5a4630';
  for(const z of M.zones){ const cx=(z.x0+z.x1)/2, cz=(z.z0+z.z1)/2; if(vuA(cx,cz)||[[z.x0+2,z.z0+2],[z.x1-2,z.z1-2]].some(([a,b])=>vuA(a,b))){ const [px,pz]=P(cx,cz); x.fillText(z.nom,px,pz); } }
  const d=V.d, k=monIndex(); (d?.j||[]).forEach((j,n)=>{ if(n===k||j.x==null||j.et===2) return; const [px,pz]=P(j.x,j.z); x.fillStyle='#2f6fd6'; x.beginPath(); x.arc(px,pz,5,0,7); x.fill(); x.font='700 11px system-ui'; x.fillStyle='#1d3d7a'; x.fillText(nomK(n),px,pz-11); });
+ for(const pg of R?.pings||[]){ const [px,pz]=P(pg.x,pg.z); x.font='16px system-ui'; x.fillText('📍',px,pz-6); }
  const m=V.moi; if(m){ const [px,pz]=P(m.x,m.z); x.fillStyle='#d62828'; x.strokeStyle='#fff'; x.lineWidth=2; x.beginPath(); x.arc(px,pz,6,0,7); x.fill(); x.stroke(); }
  x.strokeStyle='#8a7350'; x.lineWidth=2; x.strokeRect(1,1,W0*sc-2,H0*sc-2); }
-function frame(t,dt){ const T=THREE, M=carte(V.cle), d=V.d, st=V.st||{}, q=monJ(), m=V.moi; if(!d||!m) return; explorer(M,m);
+/* ---------- Pings : montrer un endroit à l'équipe ---------- */
+function pinger(){ const M=carte(V.cle), m=V.moi, q=monJ(), G=M.G; if(!m||!q||q.et===2||V.ui||!G) return;
+ const cp=Math.cos(m.p), fx=-Math.sin(m.a)*cp, fy=Math.sin(m.p), fz=-Math.cos(m.a)*cp; let x=m.x, y=m.h, z=m.z;
+ for(let s=0;s<48;s++){ const nx=x+fx*.25, ny=y+fy*.25, nz=z+fz*.25, i=Math.floor((nx-G.x0)/NC), k=Math.floor((nz-G.z0)/NC); if(ny<=0||ny>=2.9||i<0||k<0||i>=G.w||k>=G.h||(G.c[k*G.w+i]&2)) break; x=nx; y=ny; z=nz; }
+ const c=V.cible, g=c?.k==='i'?1:c?.k==='po'?2:c?.k==='s'?3:0; action({k2:'ping',x,z,y:Math.max(0,y),g}); }
+const PINGS=['📍 Ici !','🔎 Regardez ça !','🚪 Cette porte !','🎒 Un objet !'];
+function ajouterPing(x,y,z,g,k){ if(!R?.pret) return; const T=THREE; R.pings??=[]; const col=k===monIndex()?0xffd34a:[0x4fa3ff,0x7dffb0,0xff7de0,0xffa64f][k%4];
+ const grp=new T.Group(), mat=new T.MeshBasicMaterial({color:col,transparent:true,opacity:.55,depthTest:false,depthWrite:false});
+ const rayon=new T.Mesh(new T.CylinderGeometry(.035,.035,3,6,1,true),mat); rayon.position.y=1.5; grp.add(rayon);
+ const anneau=new T.Mesh(new T.RingGeometry(.22,.32,24),mat.clone()); anneau.rotation.x=-Math.PI/2; anneau.position.y=.03; grp.add(anneau);
+ const boule=new T.Mesh(new T.SphereGeometry(.09,10,8),mat.clone()); boule.position.y=Math.max(.15,y); grp.add(boule);
+ grp.position.set(x,0,z); grp.renderOrder=999; grp.traverse(o=>o.renderOrder=999); R.scene.add(grp); R.pings.push({grp,t0:performance.now(),x,z,k});
+ while(R.pings.length>8){ const o=R.pings.shift(); R.scene.remove(o.grp); o.grp.traverse(m=>{ m.geometry?.dispose(); m.material?.dispose(); }); } }
+function majPings(t){ if(!R?.pings) return; for(let i=R.pings.length-1;i>=0;i--){ const p=R.pings[i], a=(t-p.t0)/1000; if(a>8){ R.scene.remove(p.grp); p.grp.traverse(m=>{ m.geometry?.dispose(); m.material?.dispose(); }); R.pings.splice(i,1); continue; }
+  const f=a<7?1:8-a, s=1+.35*Math.sin(a*6); p.grp.children[1].scale.set(s,s,s); p.grp.children.forEach((o,n)=>o.material.opacity=(n===0?.45:.8)*f); } }
+function frame(t,dt){ const T=THREE, M=carte(V.cle), d=V.d, st=V.st||{}, q=monJ(), m=V.moi; if(!d||!m) return; explorer(M,m); majPings(t);
  /* taille */
  const el=R.ren.domElement, w=el.clientWidth||800, h=el.clientHeight||450, Q=QUAL[R.qual];
  if(w!==R.w||h!==R.h){ R.w=w; R.h=h; R.ren.setSize(w,h,false); R.rt.setSize(Math.max(2,Math.round(w*Q.pr*Math.min(2,devicePixelRatio||1))),Math.max(2,Math.round(h*Q.pr*Math.min(2,devicePixelRatio||1)))); R.cam.aspect=w/h; R.cam.updateProjectionMatrix(); R.pm.uniforms.uRes.value.set(R.rt.width,R.rt.height); }
