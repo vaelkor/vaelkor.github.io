@@ -1450,14 +1450,21 @@ function vueReglage(e){ const hote=S.hote===moi, r=e.reg, hum=actifs().filter(i=
  <p class="pv-petit">🎧 Mettez un casque. 🖱️ PC : souris + ZQSD, E pour utiliser. 📱 Téléphone : pouce gauche pour marcher, glisser à droite pour regarder.</p>
  ${manque.length?`<p class="pv-petit" style="color:#ff8a7a">⚠️ Une partie de l’hôpital n’a pas été chargée (${esc(manque.join(', '))}). Recharge la page avant de jouer.</p>`:''}
  ${hote?`<button class="pri large" data-a='{"k2":"go"}' ${manque.length?'disabled':''}>🚪 Entrer dans l’hôpital</button>`:'<p class="centre">L’hôte choisit la difficulté…</p>'}</div>`}; }
+function recordPV(r,ok,mm){ const cle='pv_rec_'+(r.d??1), id=[r.v,r.t,r.res,r.morts].join('/'); let b={}; try{ b=JSON.parse(localStorage.getItem(cle)||'{}'); }catch{}
+ if(recordPV.vu!==id){ recordPV.vu=id; const av=JSON.stringify(b); recordPV.msg='';
+  if(ok){ b.v=(b.v||0)+1; if(!b.t||r.t<b.t){ recordPV.msg=b.t?'🏆 Nouveau record ! Avant : '+mm(b.t):'🏆 Première évasion enregistrée !'; b.t=r.t; } }
+  else if((r.res||0)>(b.e||0)){ recordPV.msg=b.e?'📈 Nouveau record d’énigmes ! Avant : '+b.e:''; b.e=r.res||0; }
+  if(JSON.stringify(b)!==av) try{ localStorage.setItem(cle,JSON.stringify(b)); }catch{} }
+ const l=[]; if(b.t) l.push('meilleur temps <b>'+mm(b.t)+'</b>'); if(b.v) l.push('<b>'+b.v+'</b> évasion'+(b.v>1?'s':'')); if(b.e&&!b.t) l.push('record <b>'+b.e+'</b> énigmes');
+ return `<div class="pv-rec">${recordPV.msg?`<div class="pv-rec-n">${recordPV.msg}</div>`:''}${l.length?`<div>Tes records en ${DIFS[r.d]?.ico||''} ${DIFS[r.d]?.n||''} : ${l.join(' · ')}</div>`:''}</div>`; }
 function vueRes(e){ const r=e.res||{}, ok=r.v==='victoire', mm=s=>Math.floor(s/60)+' min '+String(s%60).padStart(2,'0');
  return {a:`<div class="carte pv-res ${ok?'gagne':'perdu'}"><h2>${ok?'🌅 Vous êtes sortis de Saint-Aubert':'🩸 Saint-Aubert vous a gardés'}</h2>${r.raison&&!ok?`<p>${esc(r.raison)}</p>`:''}
- <div class="pv-stats"><div><b>${mm(r.t||0)}</b>temps</div><div><b>${r.res||0}/${r.tot||0}</b>énigmes</div><div><b>${r.sceaux||0}/3</b>sceaux</div><div><b>${r.morts||0}</b>mort${(r.morts||0)>1?'s':''}</div><div><b>${DIFS[r.d]?.ico||''} ${DIFS[r.d]?.n||''}</b>difficulté</div></div>
+ <div class="pv-stats"><div><b>${mm(r.t||0)}</b>temps</div><div><b>${r.res||0}/${r.tot||0}</b>énigmes</div><div><b>${r.sceaux||0}/3</b>sceaux</div><div><b>${r.morts||0}</b>mort${(r.morts||0)>1?'s':''}</div><div><b>${DIFS[r.d]?.ico||''} ${DIFS[r.d]?.n||''}</b>difficulté</div></div>${recordPV(r,ok,mm)}
  ${(r.j||[]).map(([id,m,et])=>`<div class="rang"><span>${esc(e.noms?.[id]||S.j[id]?.n||'?')}${estBot(id)?' 🤖':''}</span><b>${et===2?'💀':'🙂'} ${m?m+' mort'+(m>1?'s':''):'jamais mort'} · +${Math.round(S.g[id]||0)}</b></div>`).join('')}</div>`}; }
 
 /* ---------- La feuille de style ---------- */
 { const st=document.createElement('style'); st.textContent=`
-.pv-hote{width:100%}.pv{position:relative;width:100%;height:min(78vh,720px);min-height:340px;background:#000;border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;font-family:system-ui,sans-serif;color:#eee}
+.pv-hote{width:100%}.pv-rec{margin:10px 0;text-align:center;opacity:.9;line-height:1.7}.pv-rec-n{font-size:1.15em;font-weight:700;color:#ffd166;text-shadow:0 0 12px rgba(255,180,60,.5)}.pv{position:relative;width:100%;height:min(78vh,720px);min-height:340px;background:#000;border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;font-family:system-ui,sans-serif;color:#eee}
 .pv.plein{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;border-radius:0;z-index:9000}body.pv-plein-body{overflow:hidden}
 .pv-3d,.pv-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.pv-ov{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}#pv-js{display:none}.pv-rouge{display:none}
 .pv-viseur{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff8;box-shadow:0 0 4px #000;pointer-events:none;transition:transform .15s}.pv-viseur.on{transform:scale(2.2);background:#ffe8a8cc}
