@@ -167,7 +167,7 @@ function majMonstre(M,m,dt){ const D=DIFS[W.d], T=MONSTRES[m.ty]; if(W.ph<1) ret
   m.tsp-=dt; if(m.ty===0&&m.tsp<=0){ r.cri=W.t+3.5; m.tsp=22; ev(W,'cri',m.ci); }
   if(m.ty===1&&!m.rire&&m.pv<m.pmax*.5){ m.rire=1; m.pv+=m.pmax*.15; ev(W,'rire',m.ci); }
   if(r.pv<=0){ r.pv=0; r.casse=1; ev(W,'casse',m.ci); m.et=6; const b=s.litsP[0]; m.ch=[[s.porte.x,s.porte.z],[b.x,b.z]]; m.tlv+=D.lv*.35; const pg=compte(r,'p'); if(pg&&m.ty!==2) m.etd=W.t+Math.min(8,1.2+somme(r,'p')*7); return; }
-  if(m.pv<m.pmax*.3){ m.et=3; m.dern=m.ci; m.ci=-1; m.ch=chemin(M,m.x,m.z,M.antre.x,M.antre.z); ev(W,'fuite',m.ty); return; }
+  if(m.pv<m.pmax*.3){ const pr=Math.round(50+25*m.lv); r.occ.forEach(id=>{ const j=id&&W.j[id]; if(j&&j.viv){ j.or+=pr; j.nfuite=(j.nfuite||0)+1; } }); ev(W,'fuite',m.ty,(m.ci+1)*1000+pr); m.et=3; m.dern=m.ci; m.ci=-1; m.ch=chemin(M,m.x,m.z,M.antre.x,M.antre.z); return; }
   if(W.t>m.tc){ m.tc=W.t+8; const old=m.ci; if(Math.random()<D.vise*.5){ choisirCible(M,m); if(m.ci===old){ m.et=2; m.ch=[]; } } }
   return; }
  if(m.et===6){ if(suivre(m,v*.8,dt)){ const r=W.r[m.ci]; r.occ.forEach(id=>id&&tuer(W.j[id])); choisirCible(M,m); } return; }
@@ -378,7 +378,7 @@ function evenement(e){ const [id,ty,a,b]=e, d=V.d, M=d.M, k=monIndex(), moiJ=d.j
  else if(ty==='deux'){ dire(MO(a)+' rejoint la chasse !','#ff3b3b',4200); SON.cri(.7,.5); }
  else if(ty==='cri'){ const s=M.salles[a]; SON.cri(loin(s.porte.x,s.porte.z)*.9,1.4); if(a===maSalle) dire('Son cri a éteint tes tourelles !','#ff9b9b',2200); }
  else if(ty==='rire'){ const s=M.salles[a]; SON.rire(loin(s.porte.x,s.porte.z)); if(a===maSalle) dire('Il se recoud…','#ff9b9b',2000); }
- else if(ty==='fuite'){ dire(MO(a)+' s’enfuit pour se soigner !','#7dffb0',2500); }
+ else if(ty==='fuite'){ const sl=Math.floor((b||0)/1000)-1, pr=(b||0)%1000; if(sl>=0&&sl===maSalle&&moiJ?.viv){ dire('🛡️ TA CHAMBRE A TENU ! '+MO(a)+' s’enfuit… prime +'+pr+' 🪙','#7dffb0',4000); } else dire(MO(a)+' s’enfuit pour se soigner !','#7dffb0',2500); }
  else if(ty==='tue'){ dire(MO(a)+' est vaincu'+(a===0?'e':'')+' !','#7dffb0',4000); SON.cri(.8,.4); }
  else if(ty==='pk'){ if(a===k){ SON.ding(); dire(b===4?'+60 pièces':OBJ['skrf'[b]][0]+' '+OBJ['skrf'[b]][1]+' ramassé','#ffe08a',1600); } }
  else if(ty==='secret'){ dire('Une pièce secrète a été découverte !','#c8a8ff',3000); SON.ding(); }
@@ -432,6 +432,7 @@ function recordCF(r){ if(!V.maMan) return ''; const cle='cf_rec_'+(S.e.d??1), m=
 function tropheesCF(){ const L=W.ids.map(id=>({id,j:W.j[id],vie:Math.max(0,(W.j[id].viv?W.t:(W.j[id].tmort||W.t))-W.tc)})), t=[], max=(f,ok)=>{ let b=null; for(const o of L){ const v=f(o); if(ok(v)&&(!b||v>b.v)) b={o,v}; } return b; };
  let b=max(o=>o.vie,v=>v>0); if(b) t.push(['🕯️','A tenu le plus longtemps',b.o.id,(b.v<60?Math.round(b.v)+' s':Math.floor(b.v/60)+' min '+String(Math.floor(b.v%60)).padStart(2,'0'))]);
  b=max(o=>o.j.gg||0,v=>v>=1); if(b) t.push(['💰','Le plus riche',b.o.id,Math.round(b.v)+' 🪙 gagnées']);
+ b=max(o=>o.j.nfuite||0,v=>v>=1); if(b) t.push(['🛡️','A fait fuir le monstre',b.o.id,b.v+' fois']);
  b=max(o=>o.j.nvol||0,v=>v>=1); if(b) t.push(['🫳','Le pire voleur',b.o.id,b.v+' vol'+(b.v>1?'s':'')]);
  const m=L.filter(o=>!o.j.viv&&o.j.tmort).sort((a,c)=>a.j.tmort-c.j.tmort)[0]; if(m) t.push(['💀','Le premier à tomber',m.id,'au bout de '+Math.round(m.vie)+' s']);
  return t; }
